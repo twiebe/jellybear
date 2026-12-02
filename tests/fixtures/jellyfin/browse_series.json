@@ -1,0 +1,75 @@
+{
+  "Items": [
+    {
+      "Name": "Breaking Bad",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "7a5a4ad312c0f0bb89ff450c0bfc0761",
+      "DateCreated": "2026-10-28T00:56:35.3037053Z",
+      "ChannelId": null,
+      "Overview": "A chemistry teacher turns to making meth.",
+      "Genres": [],
+      "ProductionYear": 2008,
+      "ProviderIds": {
+        "Imdb": "tt0903747",
+        "Tmdb": "1396",
+        "Tvdb": "81189"
+      },
+      "IsFolder": true,
+      "Type": "Series",
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 3,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "7a5a4ad3-12c0-f0bb-89ff-450c0bfc0761",
+        "ItemId": "7a5a4ad312c0f0bb89ff450c0bfc0761"
+      },
+      "RecursiveItemCount": 3,
+      "ChildCount": 1,
+      "AirDays": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Kdev Show",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "c285982ef5b2accd35fa86a92d3e71b0",
+      "DateCreated": "2026-10-24T07:23:21.6127794Z",
+      "ChannelId": null,
+      "Genres": [],
+      "ProductionYear": 2003,
+      "ProviderIds": {},
+      "IsFolder": true,
+      "Type": "Series",
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 3,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "c285982e-f5b2-accd-35fa-86a92d3e71b0",
+        "ItemId": "c285982ef5b2accd35fa86a92d3e71b0"
+      },
+      "RecursiveItemCount": 3,
+      "ChildCount": 1,
+      "AirDays": [],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 2,
+  "StartIndex": 0
+}

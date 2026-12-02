@@ -1,0 +1,54 @@
+{
+  "Items": [
+    {
+      "Name": "Kdev Alpha",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "334c6e0a50df245973358fed7db54cb8",
+      "Etag": "7abfe9551092d4031b56c94bb1817b76",
+      "Container": "mkv",
+      "ChannelId": null,
+      "RunTimeTicks": 6000230000,
+      "ProductionYear": 2001,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "Kdev Beta",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "cedfb6ab7d75f5d40e181822143df219",
+      "Etag": "e37b6403d53e9308327a81d9f32d9feb",
+      "Container": "mkv",
+      "ChannelId": null,
+      "RunTimeTicks": 6000230000,
+      "ProductionYear": 2002,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    },
+    {
+      "Name": "The Matrix",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "27657e067b46664f6b18c7606bf935e7",
+      "Etag": "117ff7592d8cfbe048e8c69d4ae9a4e7",
+      "Container": "mkv",
+      "ChannelId": null,
+      "RunTimeTicks": 6000230000,
+      "ProductionYear": 1999,
+      "IsFolder": false,
+      "Type": "Movie",
+      "VideoType": "VideoFile",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Video"
+    }
+  ],
+  "TotalRecordCount": 3,
+  "StartIndex": 0
+}

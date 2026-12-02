@@ -1,0 +1,25 @@
+"""settings.xml values through xbmcaddon."""
+from __future__ import annotations
+
+from typing import Dict
+
+import xbmcaddon
+
+from ...domain.model import SegmentKind, SegmentMode
+from ...domain.segments import DEFAULT_MODES
+
+# settings.xml list values of segments.*
+_MODES = {0: SegmentMode.BUTTON, 1: SegmentMode.SKIP, 2: SegmentMode.NOTHING}
+
+
+class KodiSettings:
+    def segment_modes(self) -> Dict[SegmentKind, SegmentMode]:
+        addon = xbmcaddon.Addon()
+        modes = {}
+        for kind in SegmentKind:
+            try:
+                value = int(addon.getSetting("segments." + kind.value))
+            except ValueError:
+                value = -1
+            modes[kind] = _MODES.get(value, DEFAULT_MODES[kind])
+        return modes

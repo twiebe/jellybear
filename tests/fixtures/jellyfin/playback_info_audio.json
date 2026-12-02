@@ -1,0 +1,63 @@
+{
+  "MediaSources": [
+    {
+      "Protocol": "File",
+      "Id": "e39e321eb6b1bf6bacd54045cc725978",
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/05 - Encore.mp3",
+      "Type": "Default",
+      "Container": "mp3",
+      "Size": 160661,
+      "Name": "05 - Encore",
+      "IsRemote": false,
+      "ETag": "8babdc1ea55bb2519d7ef27bcdefc61a",
+      "RunTimeTicks": 400000000,
+      "ReadAtNativeFramerate": false,
+      "IgnoreDts": false,
+      "IgnoreIndex": false,
+      "GenPtsInput": false,
+      "SupportsTranscoding": false,
+      "SupportsDirectStream": true,
+      "SupportsDirectPlay": true,
+      "IsInfiniteStream": false,
+      "UseMostCompatibleTranscodingProfile": false,
+      "RequiresOpening": false,
+      "RequiresClosing": false,
+      "RequiresLooping": false,
+      "SupportsProbing": true,
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "MediaAttachments": [],
+      "Formats": [],
+      "Bitrate": 32132,
+      "RequiredHttpHeaders": {},
+      "TranscodingSubProtocol": "http",
+      "HasSegments": false
+    }
+  ],
+  "PlaySessionId": "639c177436984dfc97458cc7b47fe46b"
+}

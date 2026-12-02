@@ -1,0 +1,20 @@
+{
+  "Items": [
+    {
+      "Name": "Kdev Collection",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "9601072e7f95f554fd36b4b331d10200",
+      "Etag": "d79b0533a776ca5240311c41b632a071",
+      "ChannelId": null,
+      "ProductionYear": 2001,
+      "IsFolder": true,
+      "Type": "BoxSet",
+      "DisplayOrder": "PremiereDate",
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

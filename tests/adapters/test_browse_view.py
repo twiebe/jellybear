@@ -1,0 +1,308 @@
+import pytest
+import xbmc
+import xbmcgui
+import xbmcplugin
+
+from jellybear.adapters.kodi import browse_view
+from jellybear.domain.browse import BrowseEntry, Listing
+from jellybear.domain.model import ItemRef, Stream
+
+BASE = "plugin://plugin.video.jellybear/"
+OURS = BASE + "browse/c1/lib"
+
+
+@pytest.fixture(autouse=True)
+def english_browse_texts(monkeypatch):
+    """The browse labels as strings.po (en_gb) has them; other ids answer their number."""
+    import po
+    import xbmcaddon
+    lookup = po.lookup("en_gb")
+    monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
+                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32246 else str(sid))
+
+
+def entry(item_id="m1", kind="Movie", folder=False, media="movie", info=None, resume=(0.0, 0.0),
+          art=None, streams=(), properties=None, title="Title"):
+    return BrowseEntry("c1", item_id, kind, title, folder, media, info or {}, resume,
+                       art or {}, tuple(streams), properties or {})
+
+
+def test_movie_item_has_tag_streams_and_resume():
+    streams = (Stream("video", "hevc", 3840, 2160, 1.78, 7200, 0, "", "hdr10"),
+               Stream("audio", "eac3", 0, 0, 0.0, 7200, 6, "eng", ""),
+               Stream("subtitle", "srt", 0, 0, 0.0, 7200, 0, "ger", ""))
+    art = {"poster": "http://s/p.jpg", "fanart": "http://s/f.jpg"}
+    item = browse_view.list_item(entry(
+        info={"year": 1999, "plot": "p", "genres": ["a"], "rating": 7.5, "playcount": 2,
+              "duration": 7200, "premiered": "1999-03-31"},
+        resume=(600.0, 7200.0), art=art, streams=streams))
+    tag = item.video_tag
+    assert tag.args("setTitle") == [("Title",)]
+    assert tag.args("setMediaType") == [("movie",)]
+    assert tag.args("setYear") == [(1999,)]
+    assert tag.args("setPlot") == [("p",)]
+    assert tag.args("setGenres") == [(["a"],)]
+    assert tag.args("setPlaycount") == [(2,)]
+    assert tag.args("setResumePoint") == [(600.0, 7200.0)]
+    video = tag.args("addVideoStream")[0][0]
+    assert (video.codec, video.width, video.hdrtype) == ("hevc", 3840, "hdr10")
+    assert tag.args("addAudioStream")[0][0].channels == 6
+    assert tag.args("addSubtitleStream")[0][0].language == "ger"
+    assert item.art == art                      # handed over as it is
+    assert item.getProperty("IsPlayable") == "true"
+    assert item.path == BASE + "play/c1/movie/m1"
+
+
+def test_item_without_resume_sets_none():
+    item = browse_view.list_item(entry())
+    assert item.video_tag.args("setResumePoint") == []
+
+
+def test_title_at_its_start_sets_a_zero_resume_point():
+    """Kodi fills a list item without a resume point from its own bookmark of the plugin URL
+    (kdev, Kodi 21 and 22): a title the server has at 0 says so, or Kodi's old one shows."""
+    item = browse_view.list_item(entry(resume=(0.0, 600.0)))
+    assert item.video_tag.args("setResumePoint") == [(0.0, 600.0)]
+
+
+def test_folder_sets_no_resume_point():
+    item = browse_view.list_item(entry("s1", "Series", True, "tvshow", resume=(0.0, 600.0)))
+    assert item.video_tag.args("setResumePoint") == []
+
+
+def test_series_item_is_a_folder_with_counts():
+    props = {"TotalEpisodes": "20", "WatchedEpisodes": "5"}
+    item = browse_view.list_item(entry("s1", "Series", True, "tvshow", properties=props))
+    assert item.is_folder is True
+    assert item.getProperty("IsPlayable") != "true"
+    assert item.getProperty("TotalEpisodes") == "20"
+    assert item.getProperty("WatchedEpisodes") == "5"
+    assert item.video_tag.args("setMediaType") == [("tvshow",)]
+
+
+def test_song_item_uses_the_music_tag():
+    item = browse_view.list_item(entry(
+        "a1", "Audio", False, "song",
+        info={"artist": "Ar", "album": "Al", "tracknumber": 3, "year": 2001, "duration": 200},
+        resume=(5.0, 200.0)))
+    tag = item.recorded_music
+    assert tag.args("setTitle") == [("Title",)]
+    assert tag.args("setMediaType") == [("song",)]
+    assert tag.args("setArtist") == [("Ar",)]
+    assert tag.args("setAlbum") == [("Al",)]
+    assert tag.args("setTrack") == [(3,)]
+    assert item.video_tag.calls == []
+    assert tag.args("setResumePoint") == []
+    assert item.getProperty("IsPlayable") == "true"
+
+
+def test_urls_of_folders_playlists_and_titles():
+    assert browse_view.url_of(entry("f", "Folder", True, "")) == BASE + "browse/c1/f"
+    assert browse_view.url_of(entry("p", "Playlist", True, "")) == BASE + "playlist/c1/p"
+    assert browse_view.url_of(entry("playlists", "Playlists", True, "")) == BASE + "playlists/c1"
+    assert browse_view.url_of(entry("m1")) == BASE + "play/c1/movie/m1"
+
+
+@pytest.mark.parametrize("media, url", [
+    ("movie", "play/c1/movie/i"), ("episode", "play/c1/episode/i"),
+    ("musicvideo", "play/c1/musicvideo/i"), ("song", "play/c1/i"), ("video", "play/c1/i"),
+    ("", "play/c1/i")])
+def test_a_title_plays_from_the_url_its_library_row_holds(media, url):
+    """The same URL as the library row of the item: Kodi's bookmark and watched state of
+    that file show in the folder too."""
+    assert browse_view.url_of(entry("i", media=media)) == BASE + url
+
+
+def test_show_sets_content_and_sorts():
+    browse_view.show(7, Listing("movies", (entry("a"), entry("b", "Folder", True, ""))))
+    assert xbmcplugin.CONTENT == [(7, "movies")]
+    assert [m for _, m in xbmcplugin.SORTS] == [
+        xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
+        xbmcplugin.SORT_METHOD_VIDEO_YEAR, xbmcplugin.SORT_METHOD_DATEADDED]
+    assert [(u, f) for _, u, _, f in xbmcplugin.ITEMS] == [
+        (BASE + "play/c1/movie/a", False), (BASE + "browse/c1/b", True)]
+    assert xbmcplugin.ENDED == [(7, True)]
+    assert xbmcplugin.END_CACHE == [False]
+
+
+def test_show_adds_offscreen_items_in_one_batch():
+    page = BASE + "browse/c1/lib"
+    browse_view.show(7, Listing("movies", (entry("a"), entry("b")), next_start=200), page)
+    assert xbmcplugin.BATCHES == [3]            # both entries and the next page
+    assert [i.offscreen for _, _, i, _ in xbmcplugin.ITEMS] == [True, True, True]
+    assert browse_view.list_item(entry()).offscreen is True
+
+
+def _broken(monkeypatch, bad):
+    real = browse_view._video_tag
+
+    def tag(t, e):
+        if e.item_id == bad:
+            raise TypeError("odd value")
+        real(t, e)
+    monkeypatch.setattr(browse_view, "_video_tag", tag)
+
+
+def test_one_bad_entry_is_skipped_and_logged(monkeypatch):
+    _broken(monkeypatch, "b")
+    browse_view.show(7, Listing("movies", (entry("a"), entry("b"), entry("c"))))
+    assert [u for _, u, _, _ in xbmcplugin.ITEMS] == [BASE + "play/c1/movie/a", BASE + "play/c1/movie/c"]
+    assert xbmcplugin.ENDED == [(7, True)]
+    assert [m for m, _ in xbmc.LOGGED if "skipped browse entry" in m] == [
+        "[jellybear] jellybear.browse_view: skipped browse entry b: TypeError"]
+
+
+def test_a_folder_of_only_bad_entries_shows_the_empty_line(monkeypatch):
+    _broken(monkeypatch, "a")
+    browse_view.show(7, Listing("movies", (entry("a"),)))
+    assert [i.label for _, _, i, _ in xbmcplugin.ITEMS] == ["Nothing here"]
+
+
+def test_play_all_skips_a_bad_entry(monkeypatch):
+    _broken(monkeypatch, "m1")
+    assert browse_view.play_all(Listing("movies", playables(3)), "Video") == 2
+    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [BASE + "play/c1/movie/m0", BASE + "play/c1/movie/m2"]
+
+
+def test_empty_listing_shows_one_line():
+    browse_view.show(7, Listing("videos", ()))
+    assert len(xbmcplugin.ITEMS) == 1
+    _, _, item, folder = xbmcplugin.ITEMS[0]
+    assert item.label == "Nothing here"
+    assert folder is False and item.getProperty("IsPlayable") != "true"
+    assert xbmcplugin.ITEMS[0][1] == BASE + "?action=noop"
+
+
+def test_more_entry_opens_the_next_page():
+    page = BASE + "browse/c1/lib"
+    browse_view.show(7, Listing("movies", (entry("a"),), next_start=200), page)
+    _, url, item, folder = xbmcplugin.ITEMS[-1]
+    assert url == page + "?start=200"
+    assert folder is True
+    assert item.label == "More …"
+    assert item.getProperty("IsPlayable") != "true"
+    assert item.getProperty("SpecialSort") == "bottom"
+
+
+def test_next_page_without_a_page_url_is_refused():
+    with pytest.raises(ValueError):
+        browse_view.show(7, Listing("movies", (entry("a"),), next_start=200))
+
+
+def test_no_more_entry_on_the_last_page():
+    browse_view.show(7, Listing("movies", (entry("a"),)), BASE + "browse/c1/lib")
+    assert len(xbmcplugin.ITEMS) == 1
+
+
+def test_text_hook_is_used():
+    browse_view.show(7, Listing("videos", ()), text=lambda key, values: "T:" + key)
+    assert xbmcplugin.ITEMS[0][2].label == "T:empty"
+
+
+def playables(n):
+    return tuple(entry("m%d" % i) for i in range(n))
+
+
+def test_play_all_fills_the_video_playlist_in_order():
+    mixed = (entry("m1"), entry("f", "Folder", True, ""), entry("m2"))
+    assert browse_view.play_all(Listing("movies", mixed), "Video") == 2
+    (playlist, _), = xbmc.PLAYED
+    assert playlist.type == xbmc.PLAYLIST_VIDEO
+    assert [u for u, _ in playlist.entries] == [BASE + "play/c1/movie/m1", BASE + "play/c1/movie/m2"]
+
+
+def test_play_all_uses_the_music_playlist_for_audio():
+    assert browse_view.play_all(Listing("songs", (entry("a1", "Audio", False, "song"),)),
+                                "Audio") == 1
+    assert xbmc.PLAYED[0][0].type == xbmc.PLAYLIST_MUSIC
+
+
+def test_play_all_queues_every_item_of_a_long_playlist():
+    assert browse_view.play_all(Listing("movies", playables(250)), "Video") == 250
+    assert xbmc.PLAYED[0][0].size() == 250
+
+
+def test_play_all_of_nothing_starts_nothing():
+    assert browse_view.play_all(Listing("movies", ()), "Video") == 0
+    assert xbmc.PLAYED == []
+
+
+@pytest.fixture
+def drop():
+    drops = []
+    d = browse_view.BrowseDrop(drops.append)
+    d.drops = drops
+    return d
+
+
+def test_a_stop_drops_the_listings_of_the_playing_connection(drop):
+    drop.started(ItemRef("c1", "m1"), None, 100.0)
+    drop.stopped()
+    assert drop.drops == ["c1"]
+    drop.started(ItemRef("c2", "m2"), None, 100.0)
+    drop.stopped()
+    assert drop.drops == ["c1", "c2"]
+
+
+def test_a_stop_leaves_the_list_refresh_to_kodi(drop):
+    """Kodi lists the folder again when it leaves the player; a refresh of ours could meet
+    a starting title's busy dialog, and two busy dialogs at once make Kodi exit."""
+    xbmc.INFO_LABELS["Container.FolderPath"] = OURS
+    drop.started(ItemRef("c1", "m1"), None, 100.0)
+    drop.stopped()
+    assert xbmc.BUILTINS == []
+
+
+def test_stop_without_a_start_drops_nothing(drop):
+    drop.stopped()
+    assert drop.drops == []
+
+
+def song(item_id, track=1):
+    return entry(item_id, "Audio", False, "song",
+                 info={"artist": "Ar", "album": "Al", "tracknumber": track}, title="T" + item_id)
+
+
+def test_a_song_in_a_shown_album_is_an_action_not_a_playable_file():
+    """Kodi sends a playable plugin song of a video window to the video info page under
+    selectaction Info; an action item makes it run the plugin in every skin."""
+    browse_view.show(7, Listing("songs", (song("s1"), song("s2", 2))), BASE + "browse/c1/alb")
+    (u1, i1, f1), (u2, _, _) = [(u, i, f) for _, u, i, f in xbmcplugin.ITEMS]
+    assert u1 == BASE + "?action=play_song&connection=c1&item=s1&list=children/alb&title=Ts1"
+    assert "&item=s2&list=children/alb&" in u2 and f1 is False
+    assert i1.getProperty("IsPlayable") == "false"
+    assert i1.path == u1
+    assert i1.recorded_music.args("setMediaType") == [("song",)]      # skins still show a song
+    assert i1.recorded_music.args("setTrack") == [(1,)]
+
+
+def test_a_song_of_a_playlist_names_the_playlist():
+    browse_view.show(7, Listing("songs", (song("s1"),)), BASE + "playlist/c1/pl")
+    assert "&item=s1&list=playlist/pl&" in xbmcplugin.ITEMS[0][1]
+
+
+def test_a_song_of_a_page_without_a_list_plays_alone():
+    browse_view.show(7, Listing("songs", (song("s1"),)))
+    assert xbmcplugin.ITEMS[0][1] == BASE + "?action=play_song&connection=c1&item=s1&title=Ts1"
+
+
+def test_play_all_keeps_the_play_urls_of_songs():
+    browse_view.play_all(Listing("songs", (song("s1"),)), "Audio")
+    assert xbmc.PLAYED[0][0].entries[0][0] == BASE + "play/c1/s1"
+
+
+def test_a_song_of_a_later_page_carries_its_start_and_title():
+    browse_view.show(7, Listing("songs", (entry("s1", "Audio", False, "song", title="A & B"),)),
+                     BASE + "browse/c1/alb", start=200)
+    assert xbmcplugin.ITEMS[0][1] == (
+        BASE + "?action=play_song&connection=c1&item=s1&list=children/alb&start=200&title=A+%26+B")
+
+
+def test_play_song_queues_only_songs_and_the_single_song_has_its_title():
+    mixed = Listing("videos", (song("s1"), entry("m1"), song("s2", 2)))
+    browse_view.play_song(mixed, "c1", "s1")
+    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [BASE + "play/c1/s1", BASE + "play/c1/s2"]
+    browse_view.play_song(None, "c1", "s9", "Nine")
+    (url, item), = xbmc.PLAYED[1][0].entries
+    assert url == BASE + "play/c1/s9" and item.label == "Nine"
+    assert item.recorded_music.args("setTitle") == [("Nine",)]

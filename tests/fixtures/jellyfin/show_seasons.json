@@ -1,0 +1,45 @@
+{
+  "Items": [
+    {
+      "Name": "Season 1",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "2de22dfec8d4f2511a50df3a9ac4cd89",
+      "Etag": "c177ac5a50cb377fdb9ae602d4e9bab7",
+      "DateCreated": "2026-10-28T00:56:35.4746995Z",
+      "SortName": "0001",
+      "Path": "/media/shows/Breaking Bad/Season 01",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "7a5a4ad312c0f0bb89ff450c0bfc0761",
+      "Type": "Season",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 3,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "81189001",
+        "ItemId": "2de22dfec8d4f2511a50df3a9ac4cd89"
+      },
+      "SeriesName": "Breaking Bad",
+      "SeriesId": "7a5a4ad312c0f0bb89ff450c0bfc0761",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

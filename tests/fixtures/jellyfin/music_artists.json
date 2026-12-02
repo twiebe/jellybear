@@ -1,0 +1,190 @@
+{
+  "Items": [
+    {
+      "Name": "The Low Orbit",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "c07b6c75f2b371b87cb6ab9b23b458dc",
+      "Etag": "51bfec90026ba2b96ee2979104df77a8",
+      "DateCreated": "2026-10-30T17:19:14.1038001Z",
+      "SortName": "low orbit",
+      "Path": "/media/music/The Low Orbit",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RunTimeTicks": 0,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "cc7e13db3fa0bedeb99144e11664c3a4",
+      "Type": "MusicArtist",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-The Low Orbit",
+        "ItemId": "c07b6c75f2b371b87cb6ab9b23b458dc"
+      },
+      "ImageTags": {
+        "Primary": "41441b89e9d9896206c42aee92dfd9ff"
+      },
+      "BackdropImageTags": [
+        "af9140bd260dca42b4bec9b9f2bb895e"
+      ],
+      "ImageBlurHashes": {
+        "Backdrop": {
+          "af9140bd260dca42b4bec9b9f2bb895e": "We4N=tZxackEackEe,acf,f5f6fkacflflf5flf6kYe-f5fkf6fQ"
+        },
+        "Primary": {
+          "41441b89e9d9896206c42aee92dfd9ff": "eW5PRrkDRjkDofTOkDt7flWBt:flRjflkCXVflofflaykYflfQfkfQ"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Kaito Mori",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b",
+      "Etag": "6184c6e72a9223d0c18f914f29c7d93e",
+      "DateCreated": "2026-10-30T17:19:14.101517Z",
+      "SortName": "kaito mori",
+      "Path": "/media/music/Kaito Mori",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RunTimeTicks": 0,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "cc7e13db3fa0bedeb99144e11664c3a4",
+      "Type": "MusicArtist",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Kaito Mori",
+        "ItemId": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+      },
+      "ImageTags": {
+        "Primary": "e96ea26d648944d5db874f8413f7e225"
+      },
+      "BackdropImageTags": [
+        "eacc2e1dc5373fab4f9ec0871d61c6f2"
+      ],
+      "ImageBlurHashes": {
+        "Backdrop": {
+          "eacc2e1dc5373fab4f9ec0871d61c6f2": "WF2c~odEZOkpeUkqjGZif6g2e:fkeUe.g2f*e.f6lReof6fQe.f+"
+        },
+        "Primary": {
+          "e96ea26d648944d5db874f8413f7e225": "eB447sp]NZXlo|LxcDx]o|WUyqkVM{W.ofTIbut7kCayggf+fjfkfk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Chrome Saints",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "0e570cd17401def16e6966a5cbd1f426",
+      "Etag": "83f3c40ec9740524e71c367bddb8b462",
+      "DateCreated": "2026-10-30T17:19:14.0988575Z",
+      "SortName": "chrome saints",
+      "Path": "/media/music/Chrome Saints",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RunTimeTicks": 0,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "cc7e13db3fa0bedeb99144e11664c3a4",
+      "Type": "MusicArtist",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Chrome Saints",
+        "ItemId": "0e570cd17401def16e6966a5cbd1f426"
+      },
+      "ImageTags": {
+        "Primary": "c42b388aef605b69d630a5a522c5efa3"
+      },
+      "BackdropImageTags": [
+        "b585fdfaee5d96340c9ad57c57568414"
+      ],
+      "ImageBlurHashes": {
+        "Backdrop": {
+          "b585fdfaee5d96340c9ad57c57568414": "WJN=,+,=Nv,=Nv,=}CNvNvS3NvWWNvNvNvNvNvS3}CS3NvS3S3Wp"
+        },
+        "Primary": {
+          "c42b388aef605b69d630a5a522c5efa3": "eG9r:~^4s9sTni|Y,pxGxFxZ}r$je.n%ae,CsAoLoLof$gsnj@oKjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Neon Drift",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "6a75249748a129bd4c9a87bdad11f465",
+      "Etag": "6e0265c47ff7785b18654f5b8bff00ec",
+      "DateCreated": "2026-10-30T17:19:14.097322Z",
+      "SortName": "neon drift",
+      "Path": "/media/music/Neon Drift",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [],
+      "RunTimeTicks": 0,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "cc7e13db3fa0bedeb99144e11664c3a4",
+      "Type": "MusicArtist",
+      "People": [],
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Artist-Neon Drift",
+        "ItemId": "6a75249748a129bd4c9a87bdad11f465"
+      },
+      "ImageTags": {
+        "Primary": "34cb986dfd99e13c55eb02c00777c382"
+      },
+      "BackdropImageTags": [
+        "eb3ef0d39ad5a3b711104cf9e9d9603e"
+      ],
+      "ImageBlurHashes": {
+        "Backdrop": {
+          "eb3ef0d39ad5a3b711104cf9e9d9603e": "WpN;Gl1?JPw|Ntw|JjJPsWo2WojtNto2sWWojtjt$RSLWoa|juju"
+        },
+        "Primary": {
+          "34cb986dfd99e13c55eb02c00777c382": "eL9rnw|}[c]q]qn5w|$+wgr]xuo2RjoLoMjFsVs;n+n*o2o2jujuju"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 4,
+  "StartIndex": 0
+}

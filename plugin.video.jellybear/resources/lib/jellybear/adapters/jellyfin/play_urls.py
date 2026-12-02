@@ -1,0 +1,44 @@
+"""The URLs Kodi opens to play an item, from the server's PlaybackInfo answer."""
+from __future__ import annotations
+
+from jellybear.domain.errors import ItemError
+from jellybear.domain.model import DIRECT, TRANSCODE, PlaySource
+
+from .kodi_url import for_kodi
+
+
+def _is_audio(source: dict) -> bool:
+    """A song: the source has an audio stream and no video stream. A source whose streams
+    are unknown or only subtitles stays a video, as before."""
+    types = {s.get("Type") for s in source.get("MediaStreams") or []}
+    return "Audio" in types and "Video" not in types
+
+
+def play_source(info: dict, item_id: str, base_url: str, token: str,
+                verify_tls: bool) -> PlaySource:
+    base = base_url.rstrip("/")
+    sources = info.get("MediaSources") or []
+    if not sources:
+        raise ItemError("no media source for %s" % item_id)
+    source = sources[0]
+    ms = source.get("Id", "")
+    session = info.get("PlaySessionId", "")
+    if source.get("TranscodingUrl") and not source.get("SupportsDirectStream"):
+        method, url = TRANSCODE, base + source["TranscodingUrl"]
+    else:
+        method = DIRECT
+        url = ("%s/%s/%s/stream?static=true&mediaSourceId=%s&playSessionId=%s&ApiKey=%s"
+               % (base, "Audio" if _is_audio(source) else "Videos", item_id, ms, session,
+                  token))
+    subs = []
+    for s in source.get("MediaStreams") or []:
+        if s.get("Type") != "Subtitle":
+            continue
+        if s.get("Index") is None:
+            continue
+        if not (s.get("IsExternal") or s.get("DeliveryMethod") == "External"):
+            continue
+        subs.append("%s/Videos/%s/%s/Subtitles/%s/0/Stream.%s?ApiKey=%s"
+                    % (base, item_id, ms, s.get("Index"), s.get("Codec", "srt"), token))
+    return PlaySource(for_kodi(url, verify_tls), tuple(for_kodi(sub, verify_tls) for sub in subs),
+                      session, method, ms)

@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+pythonpath = ["plugin.video.jellybear/resources/lib", "tests/stubs"]
+testpaths = ["tests"]
+markers = ["kdev: needs a running kodi-dev worker"]
+addopts = "-m 'not kdev'"

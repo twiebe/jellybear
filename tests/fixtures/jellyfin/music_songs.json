@@ -1,0 +1,5136 @@
+{
+  "Items": [
+    {
+      "Name": "Encore",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "e39e321eb6b1bf6bacd54045cc725978",
+      "Etag": "c9e01c8a0a9fa141312686e0bbe3d02d",
+      "DateCreated": "2026-10-30T17:19:12.6493188Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0005 - Encore",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "e39e321eb6b1bf6bacd54045cc725978",
+          "Path": "/media/music/The Low Orbit/Night Shift Sessions/05 - Encore.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160661,
+          "Name": "05 - Encore",
+          "IsRemote": false,
+          "ETag": "8babdc1ea55bb2519d7ef27bcdefc61a",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/05 - Encore.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2023,
+      "IndexNumber": 5,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "55b0265fcc7552a59b478dc7924e5398",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "e39e321e-b6b1-bf6b-acd5-4045cc725978",
+        "ItemId": "e39e321eb6b1bf6bacd54045cc725978"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Night Shift Sessions",
+      "AlbumId": "55b0265fcc7552a59b478dc7924e5398",
+      "AlbumPrimaryImageTag": "b8b54d98a3ea622a5e8a3caef154bb21",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Closing Time",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "66962b645dc3733ab71e5150409c60de",
+      "Etag": "aa314acb701acfe00baae13dd1af1665",
+      "DateCreated": "2026-10-30T17:19:12.5030903Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0004 - Closing Time",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "66962b645dc3733ab71e5150409c60de",
+          "Path": "/media/music/The Low Orbit/Night Shift Sessions/04 - Closing Time.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160667,
+          "Name": "04 - Closing Time",
+          "IsRemote": false,
+          "ETag": "b6b5f82a3a44382fd9f6f0e2c4c8a7c1",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/04 - Closing Time.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2023,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "55b0265fcc7552a59b478dc7924e5398",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Night Shift Sessions-0004Closing Time",
+        "ItemId": "66962b645dc3733ab71e5150409c60de"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Night Shift Sessions",
+      "AlbumId": "55b0265fcc7552a59b478dc7924e5398",
+      "AlbumPrimaryImageTag": "b8b54d98a3ea622a5e8a3caef154bb21",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Neon Ballad",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "ed356303b8b053d558562c802e93334c",
+      "Etag": "dd069e96fca3a1fe102645c97c04c24d",
+      "DateCreated": "2026-10-30T17:19:12.352041Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Neon Ballad",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "ed356303b8b053d558562c802e93334c",
+          "Path": "/media/music/The Low Orbit/Night Shift Sessions/03 - Neon Ballad.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160666,
+          "Name": "03 - Neon Ballad",
+          "IsRemote": false,
+          "ETag": "172dc515d001afaa4606eb074e233fe0",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/03 - Neon Ballad.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2023,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "55b0265fcc7552a59b478dc7924e5398",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Night Shift Sessions-0003Neon Ballad",
+        "ItemId": "ed356303b8b053d558562c802e93334c"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Night Shift Sessions",
+      "AlbumId": "55b0265fcc7552a59b478dc7924e5398",
+      "AlbumPrimaryImageTag": "b8b54d98a3ea622a5e8a3caef154bb21",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Elevator Bossa",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "955db9765a88072c57ed28017d265776",
+      "Etag": "80254714b92178bf5603abc6447b1e1f",
+      "DateCreated": "2026-10-30T17:19:12.2112632Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Elevator Bossa",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "955db9765a88072c57ed28017d265776",
+          "Path": "/media/music/The Low Orbit/Night Shift Sessions/02 - Elevator Bossa.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160669,
+          "Name": "02 - Elevator Bossa",
+          "IsRemote": false,
+          "ETag": "3a95c4e33ca10dbab917699b3d60a576",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/02 - Elevator Bossa.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2023,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "55b0265fcc7552a59b478dc7924e5398",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Night Shift Sessions-0002Elevator Bossa",
+        "ItemId": "955db9765a88072c57ed28017d265776"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Night Shift Sessions",
+      "AlbumId": "55b0265fcc7552a59b478dc7924e5398",
+      "AlbumPrimaryImageTag": "b8b54d98a3ea622a5e8a3caef154bb21",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Coffee at Four",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "bb50bb3e9667fc0ad7eaf4d4f585237f",
+      "Etag": "75d848f27f54c1b6b9f62ec72402c854",
+      "DateCreated": "2026-10-30T17:19:12.0817152Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Coffee at Four",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "bb50bb3e9667fc0ad7eaf4d4f585237f",
+          "Path": "/media/music/The Low Orbit/Night Shift Sessions/01 - Coffee at Four.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160669,
+          "Name": "01 - Coffee at Four",
+          "IsRemote": false,
+          "ETag": "7cfc7d0298267dda22d94c0ff64d18b5",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions/01 - Coffee at Four.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2023,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "55b0265fcc7552a59b478dc7924e5398",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Night Shift Sessions-0001Coffee at Four",
+        "ItemId": "bb50bb3e9667fc0ad7eaf4d4f585237f"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Night Shift Sessions",
+      "AlbumId": "55b0265fcc7552a59b478dc7924e5398",
+      "AlbumPrimaryImageTag": "b8b54d98a3ea622a5e8a3caef154bb21",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Late Transmission",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "3067946187480571e4573f47bf8ae060",
+      "Etag": "27dc20eef36ae73f7ae7792b67ee3687",
+      "DateCreated": "2026-10-30T17:19:11.9470295Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Late Transmission",
+      "PremiereDate": "2018-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "3067946187480571e4573f47bf8ae060",
+          "Path": "/media/music/The Low Orbit/Blue Satellite/03 - Late Transmission.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160666,
+          "Name": "03 - Late Transmission",
+          "IsRemote": false,
+          "ETag": "a66b936e62cb27bfa7b6d94a83535af3",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Blue Satellite/03 - Late Transmission.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2018,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Blue Satellite-0003Late Transmission",
+        "ItemId": "3067946187480571e4573f47bf8ae060"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Blue Satellite",
+      "AlbumId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "AlbumPrimaryImageTag": "2cbdf7d3aef4925b58254c331971b183",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "2cbdf7d3aef4925b58254c331971b183": "eJ4f37pLSPWakDTObyt8o#f,tno#WBWCfkXCbIoeoffkkXf+fkflfk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Moonlit Relay",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "da037428cbc0cb18cbd51fd586b891a0",
+      "Etag": "e9ebddb9febcae727c0aab9e071e349b",
+      "DateCreated": "2026-10-30T17:19:11.7899101Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Moonlit Relay",
+      "PremiereDate": "2018-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "da037428cbc0cb18cbd51fd586b891a0",
+          "Path": "/media/music/The Low Orbit/Blue Satellite/02 - Moonlit Relay.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160662,
+          "Name": "02 - Moonlit Relay",
+          "IsRemote": false,
+          "ETag": "a2d12d3ba0e2a77296ca767c485a17e7",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Blue Satellite/02 - Moonlit Relay.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2018,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Blue Satellite-0002Moonlit Relay",
+        "ItemId": "da037428cbc0cb18cbd51fd586b891a0"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Blue Satellite",
+      "AlbumId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "AlbumPrimaryImageTag": "2cbdf7d3aef4925b58254c331971b183",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "2cbdf7d3aef4925b58254c331971b183": "eJ4f37pLSPWakDTObyt8o#f,tno#WBWCfkXCbIoeoffkkXf+fkflfk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Orbit Waltz",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "6e5f104a73f558cd3735ae755d67f28c",
+      "Etag": "8ab1fdc4a05fcb8a7348c2d22143b8ef",
+      "DateCreated": "2026-10-30T17:19:11.6631087Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Orbit Waltz",
+      "PremiereDate": "2018-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "6e5f104a73f558cd3735ae755d67f28c",
+          "Path": "/media/music/The Low Orbit/Blue Satellite/01 - Orbit Waltz.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160660,
+          "Name": "01 - Orbit Waltz",
+          "IsRemote": false,
+          "ETag": "1bef4bc10d7bc08a6e49fdf78cb4a104",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/The Low Orbit/Blue Satellite/01 - Orbit Waltz.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2018,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Blue Satellite-0001Orbit Waltz",
+        "ItemId": "6e5f104a73f558cd3735ae755d67f28c"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "Album": "Blue Satellite",
+      "AlbumId": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "AlbumPrimaryImageTag": "2cbdf7d3aef4925b58254c331971b183",
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "2cbdf7d3aef4925b58254c331971b183": "eJ4f37pLSPWakDTObyt8o#f,tno#WBWCfkXCbIoeoffkkXf+fkflfk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Quiet Protocol",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "6cdc8b5c7e08db12f207e02e19ff4f73",
+      "Etag": "c0a3ce72f48e58d8866e97fb089dfbea",
+      "DateCreated": "2026-10-30T17:19:11.5466223Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0004 - Quiet Protocol",
+      "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "6cdc8b5c7e08db12f207e02e19ff4f73",
+          "Path": "/media/music/Kaito Mori/Tidal Code/04 - Quiet Protocol.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160656,
+          "Name": "04 - Quiet Protocol",
+          "IsRemote": false,
+          "ETag": "10dd1e1a997648b85986a7251dbd2afb",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Kaito Mori/Tidal Code/04 - Quiet Protocol.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Ambient"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2020,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Ambient",
+          "Id": "7566ee57563df93ee76cce4f2c4349a7"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Kaito Mori-Tidal Code-0004Quiet Protocol",
+        "ItemId": "6cdc8b5c7e08db12f207e02e19ff4f73"
+      },
+      "Artists": [
+        "Kaito Mori"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "Album": "Tidal Code",
+      "AlbumId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "AlbumPrimaryImageTag": "29999d645f908129a13bd86a2cd196b8",
+      "AlbumArtist": "Kaito Mori",
+      "AlbumArtists": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "29999d645f908129a13bd86a2cd196b8": "e44em,tU9YWJ%MAuXR-=tRIU.lo|E0R*x[PBbuxuozRjcWg2f*f*fk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Rain on Glass",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "8478c783cac2db8328486e601b6beaeb",
+      "Etag": "daa5b2072946ca0075e753ab1dcdcfb8",
+      "DateCreated": "2026-10-30T17:19:11.4218259Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Rain on Glass",
+      "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "8478c783cac2db8328486e601b6beaeb",
+          "Path": "/media/music/Kaito Mori/Tidal Code/03 - Rain on Glass.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160655,
+          "Name": "03 - Rain on Glass",
+          "IsRemote": false,
+          "ETag": "b36b9ab7b982d9406faa1b8e173b467a",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Kaito Mori/Tidal Code/03 - Rain on Glass.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Ambient"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2020,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Ambient",
+          "Id": "7566ee57563df93ee76cce4f2c4349a7"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Kaito Mori-Tidal Code-0003Rain on Glass",
+        "ItemId": "8478c783cac2db8328486e601b6beaeb"
+      },
+      "Artists": [
+        "Kaito Mori"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "Album": "Tidal Code",
+      "AlbumId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "AlbumPrimaryImageTag": "29999d645f908129a13bd86a2cd196b8",
+      "AlbumArtist": "Kaito Mori",
+      "AlbumArtists": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "29999d645f908129a13bd86a2cd196b8": "e44em,tU9YWJ%MAuXR-=tRIU.lo|E0R*x[PBbuxuozRjcWg2f*f*fk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Server Garden",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "d23edf6a3be166cc56b5097d07776dca",
+      "Etag": "3cb56f761f9ea474941828a82caafee1",
+      "DateCreated": "2026-10-30T17:19:11.2841656Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Server Garden",
+      "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "d23edf6a3be166cc56b5097d07776dca",
+          "Path": "/media/music/Kaito Mori/Tidal Code/02 - Server Garden.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160655,
+          "Name": "02 - Server Garden",
+          "IsRemote": false,
+          "ETag": "e9027b84c482f24e4e4355cdb7176944",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Kaito Mori/Tidal Code/02 - Server Garden.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Ambient"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2020,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Ambient",
+          "Id": "7566ee57563df93ee76cce4f2c4349a7"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Kaito Mori-Tidal Code-0002Server Garden",
+        "ItemId": "d23edf6a3be166cc56b5097d07776dca"
+      },
+      "Artists": [
+        "Kaito Mori"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "Album": "Tidal Code",
+      "AlbumId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "AlbumPrimaryImageTag": "29999d645f908129a13bd86a2cd196b8",
+      "AlbumArtist": "Kaito Mori",
+      "AlbumArtists": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "29999d645f908129a13bd86a2cd196b8": "e44em,tU9YWJ%MAuXR-=tRIU.lo|E0R*x[PBbuxuozRjcWg2f*f*fk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Low Tide",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "842751c2540d578d0be89ffc6540314f",
+      "Etag": "183434df6e7a5ff7ab50d58e8f4cff5d",
+      "DateCreated": "2026-10-30T17:19:11.1460551Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Low Tide",
+      "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "842751c2540d578d0be89ffc6540314f",
+          "Path": "/media/music/Kaito Mori/Tidal Code/01 - Low Tide.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160650,
+          "Name": "01 - Low Tide",
+          "IsRemote": false,
+          "ETag": "cc97126e04a565748fe01e9b160e47c3",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32130,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Kaito Mori/Tidal Code/01 - Low Tide.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Ambient"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2020,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Ambient",
+          "Id": "7566ee57563df93ee76cce4f2c4349a7"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Kaito Mori-Tidal Code-0001Low Tide",
+        "ItemId": "842751c2540d578d0be89ffc6540314f"
+      },
+      "Artists": [
+        "Kaito Mori"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "Album": "Tidal Code",
+      "AlbumId": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "AlbumPrimaryImageTag": "29999d645f908129a13bd86a2cd196b8",
+      "AlbumArtist": "Kaito Mori",
+      "AlbumArtists": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "29999d645f908129a13bd86a2cd196b8": "e44em,tU9YWJ%MAuXR-=tRIU.lo|E0R*x[PBbuxuozRjcWg2f*f*fk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Black Box",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "60a992a13f462293350ecc10de542522",
+      "Etag": "77b72915033a9de81fdc1e01980d8043",
+      "DateCreated": "2026-10-30T17:19:11.0222729Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Black Box",
+      "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "60a992a13f462293350ecc10de542522",
+          "Path": "/media/music/Chrome Saints/Signal Lost/03 - Black Box.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160655,
+          "Name": "03 - Black Box",
+          "IsRemote": false,
+          "ETag": "ab5148e540388534fd036cea2511ea34",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Signal Lost/03 - Black Box.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2021,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Signal Lost-0003Black Box",
+        "ItemId": "60a992a13f462293350ecc10de542522"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Signal Lost",
+      "AlbumId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "AlbumPrimaryImageTag": "718b4218f8301828eb94984d9faa1e32",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "718b4218f8301828eb94984d9faa1e32": "eGQs,OuqRl}pRS*+azkAjHfjRmkAazj@a|}pjHfjoKazRlfjfQf7fQ"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Copper Saints",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "64e972ee55eb7a083f2bb30ce2dd8923",
+      "Etag": "dab1e64db5dd5a24243088bc3c5bf7b8",
+      "DateCreated": "2026-10-30T17:19:10.8676927Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Copper Saints",
+      "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "64e972ee55eb7a083f2bb30ce2dd8923",
+          "Path": "/media/music/Chrome Saints/Signal Lost/02 - Copper Saints.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160659,
+          "Name": "02 - Copper Saints",
+          "IsRemote": false,
+          "ETag": "c53d98ff6bf91fc93c0a0e529cb8bd4a",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Signal Lost/02 - Copper Saints.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2021,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Signal Lost-0002Copper Saints",
+        "ItemId": "64e972ee55eb7a083f2bb30ce2dd8923"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Signal Lost",
+      "AlbumId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "AlbumPrimaryImageTag": "718b4218f8301828eb94984d9faa1e32",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "718b4218f8301828eb94984d9faa1e32": "eGQs,OuqRl}pRS*+azkAjHfjRmkAazj@a|}pjHfjoKazRlfjfQf7fQ"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Dead Channel",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "1a090dd11a6cb28a2582aa990b942a2c",
+      "Etag": "6ed6a7884fb5cdc64c06e8d094a13255",
+      "DateCreated": "2026-10-30T17:19:10.7539119Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Dead Channel",
+      "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "1a090dd11a6cb28a2582aa990b942a2c",
+          "Path": "/media/music/Chrome Saints/Signal Lost/01 - Dead Channel.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160658,
+          "Name": "01 - Dead Channel",
+          "IsRemote": false,
+          "ETag": "b69905abdc20098e8601c29a54d7c102",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Signal Lost/01 - Dead Channel.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2021,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Signal Lost-0001Dead Channel",
+        "ItemId": "1a090dd11a6cb28a2582aa990b942a2c"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Signal Lost",
+      "AlbumId": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "AlbumPrimaryImageTag": "718b4218f8301828eb94984d9faa1e32",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "718b4218f8301828eb94984d9faa1e32": "eGQs,OuqRl}pRS*+azkAjHfjRmkAazj@a|}pjHfjoKazRlfjfQf7fQ"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Wreckage",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "b38d6539db20af5893aec16b2ae33b6f",
+      "Etag": "f164cdb9ede928254ba3ae4ef5f23eff",
+      "DateCreated": "2026-10-30T17:19:10.6702275Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0006 - Wreckage",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "b38d6539db20af5893aec16b2ae33b6f",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/06 - Wreckage.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160657,
+          "Name": "06 - Wreckage",
+          "IsRemote": false,
+          "ETag": "aaf2f2d6899e5658725df230d064e21b",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/06 - Wreckage.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 6,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0006Wreckage",
+        "ItemId": "b38d6539db20af5893aec16b2ae33b6f"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Hollow Crown",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "c4257ca7fbec877ee663d97adccff431",
+      "Etag": "669da7e2485bfcc5f4d4283bcfab3c53",
+      "DateCreated": "2026-10-30T17:19:10.5703096Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0005 - Hollow Crown",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "c4257ca7fbec877ee663d97adccff431",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/05 - Hollow Crown.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160661,
+          "Name": "05 - Hollow Crown",
+          "IsRemote": false,
+          "ETag": "f90321a42444474a7be2558ac290ca50",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/05 - Hollow Crown.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 5,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0005Hollow Crown",
+        "ItemId": "c4257ca7fbec877ee663d97adccff431"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Ghost Engine",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "43cb298a1d8b189edd22315f899c6153",
+      "Etag": "1a9b6d6c9531526c652668638ecdfce1",
+      "DateCreated": "2026-10-30T17:19:10.4641058Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0004 - Ghost Engine",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "43cb298a1d8b189edd22315f899c6153",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/04 - Ghost Engine.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160661,
+          "Name": "04 - Ghost Engine",
+          "IsRemote": false,
+          "ETag": "19a09faa9d40e3129fc8022f75e86ab7",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/04 - Ghost Engine.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0004Ghost Engine",
+        "ItemId": "43cb298a1d8b189edd22315f899c6153"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Steel Psalm",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "6069e9b1a718b2670a3dc9e0e8c65424",
+      "Etag": "47973e1840e9ebbcd4dd2de6f9d724c6",
+      "DateCreated": "2026-10-30T17:19:10.381682Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Steel Psalm",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "6069e9b1a718b2670a3dc9e0e8c65424",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/03 - Steel Psalm.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160660,
+          "Name": "03 - Steel Psalm",
+          "IsRemote": false,
+          "ETag": "5b6a6e735e567462d872ed8efdc1f6a8",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/03 - Steel Psalm.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0003Steel Psalm",
+        "ItemId": "6069e9b1a718b2670a3dc9e0e8c65424"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Burning Wire",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "11ce78c9945f8f2ca04769f43947f309",
+      "Etag": "0e80679282aa1b46cc6cdfdb394dec31",
+      "DateCreated": "2026-10-30T17:19:10.2730816Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Burning Wire",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "11ce78c9945f8f2ca04769f43947f309",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/02 - Burning Wire.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160661,
+          "Name": "02 - Burning Wire",
+          "IsRemote": false,
+          "ETag": "56e395d7e0576364028649a13cb8c1e3",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/02 - Burning Wire.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0002Burning Wire",
+        "ItemId": "11ce78c9945f8f2ca04769f43947f309"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Iron Choir",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "c719df9ec220ea9a507ebdd689ebf62e",
+      "Etag": "bc863e2a2f1f5ca2b252798bdf1fe198",
+      "DateCreated": "2026-10-30T17:19:10.1795354Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Iron Choir",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "c719df9ec220ea9a507ebdd689ebf62e",
+          "Path": "/media/music/Chrome Saints/Rust and Glory/01 - Iron Choir.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160659,
+          "Name": "01 - Iron Choir",
+          "IsRemote": false,
+          "ETag": "9e89d5f87f298ccbde80e603e783a089",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Chrome Saints/Rust and Glory/01 - Iron Choir.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2016,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "71474ad23a716f3030314da15e2a1253",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory-0001Iron Choir",
+        "ItemId": "c719df9ec220ea9a507ebdd689ebf62e"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "Album": "Rust and Glory",
+      "AlbumId": "71474ad23a716f3030314da15e2a1253",
+      "AlbumPrimaryImageTag": "3f6dfc8e968760e0ecb6352f6ae41d3b",
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Static Love",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "5e765a290c83b62e47bbef4a0cbafd29",
+      "Etag": "98e0832a04a9b3fd6817c742d5699584",
+      "DateCreated": "2026-10-30T17:19:10.0620897Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0004 - Static Love",
+      "PremiereDate": "2022-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "5e765a290c83b62e47bbef4a0cbafd29",
+          "Path": "/media/music/Neon Drift/Pulse City/04 - Static Love.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160655,
+          "Name": "04 - Static Love",
+          "IsRemote": false,
+          "ETag": "ed67fb66806acb9bd4fd7ab2a82f8a92",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Pulse City/04 - Static Love.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2022,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ef73941ba8ace98dbffd2801e00eb013",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Pulse City-0004Static Love",
+        "ItemId": "5e765a290c83b62e47bbef4a0cbafd29"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Pulse City",
+      "AlbumId": "ef73941ba8ace98dbffd2801e00eb013",
+      "AlbumPrimaryImageTag": "810e923695cee09641f4c2103e756852",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "810e923695cee09641f4c2103e756852": "eLSx.E_dj1}Yi*_wn.g1nmfketkUjIfkfj}YnmfkoLf8i%fkfjf8bG"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Skyline Drive",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "e52ab5130b4a8dd28e9e499820aae574",
+      "Etag": "1774b710c8f46b329122651753116e8b",
+      "DateCreated": "2026-10-30T17:19:09.9426229Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Skyline Drive",
+      "PremiereDate": "2022-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "e52ab5130b4a8dd28e9e499820aae574",
+          "Path": "/media/music/Neon Drift/Pulse City/03 - Skyline Drive.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160657,
+          "Name": "03 - Skyline Drive",
+          "IsRemote": false,
+          "ETag": "af43478a71066d05af07bdaba5c02f86",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32131,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Pulse City/03 - Skyline Drive.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2022,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ef73941ba8ace98dbffd2801e00eb013",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Pulse City-0003Skyline Drive",
+        "ItemId": "e52ab5130b4a8dd28e9e499820aae574"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Pulse City",
+      "AlbumId": "ef73941ba8ace98dbffd2801e00eb013",
+      "AlbumPrimaryImageTag": "810e923695cee09641f4c2103e756852",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "810e923695cee09641f4c2103e756852": "eLSx.E_dj1}Yi*_wn.g1nmfketkUjIfkfj}YnmfkoLf8i%fkfjf8bG"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Neon Veins",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "b90857b0a17dbac20cb582cb95f70549",
+      "Etag": "a6fc11bbeb20b6a98d254a8b229619bd",
+      "DateCreated": "2026-10-30T17:19:09.8490352Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Neon Veins",
+      "PremiereDate": "2022-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "b90857b0a17dbac20cb582cb95f70549",
+          "Path": "/media/music/Neon Drift/Pulse City/02 - Neon Veins.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160654,
+          "Name": "02 - Neon Veins",
+          "IsRemote": false,
+          "ETag": "f8f1ecc4c8ca39d1c3988dbe87470b53",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32130,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Pulse City/02 - Neon Veins.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2022,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ef73941ba8ace98dbffd2801e00eb013",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Pulse City-0002Neon Veins",
+        "ItemId": "b90857b0a17dbac20cb582cb95f70549"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Pulse City",
+      "AlbumId": "ef73941ba8ace98dbffd2801e00eb013",
+      "AlbumPrimaryImageTag": "810e923695cee09641f4c2103e756852",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "810e923695cee09641f4c2103e756852": "eLSx.E_dj1}Yi*_wn.g1nmfketkUjIfkfj}YnmfkoLf8i%fkfjf8bG"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Overdrive",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "a1415fc9ba19cf54ea2f249ecbc90f5a",
+      "Etag": "c530b8760e42b1794f9de628d25785ee",
+      "DateCreated": "2026-10-30T17:19:09.7771818Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Overdrive",
+      "PremiereDate": "2022-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "a1415fc9ba19cf54ea2f249ecbc90f5a",
+          "Path": "/media/music/Neon Drift/Pulse City/01 - Overdrive.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160653,
+          "Name": "01 - Overdrive",
+          "IsRemote": false,
+          "ETag": "29db1a24e5088ee7fa7f660eaf8c6cde",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32130,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Pulse City/01 - Overdrive.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2022,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "ef73941ba8ace98dbffd2801e00eb013",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Pulse City-0001Overdrive",
+        "ItemId": "a1415fc9ba19cf54ea2f249ecbc90f5a"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Pulse City",
+      "AlbumId": "ef73941ba8ace98dbffd2801e00eb013",
+      "AlbumPrimaryImageTag": "810e923695cee09641f4c2103e756852",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "810e923695cee09641f4c2103e756852": "eLSx.E_dj1}Yi*_wn.g1nmfketkUjIfkfj}YnmfkoLf8i%fkfjf8bG"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Last Train Home",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "50e6edc2f2d466942ae8d06a2a385cec",
+      "Etag": "93be1426e2cfb24d2cac5fa9d4ce90a1",
+      "DateCreated": "2026-10-30T17:19:09.6779254Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0005 - Last Train Home",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "50e6edc2f2d466942ae8d06a2a385cec",
+          "Path": "/media/music/Neon Drift/Afterglow Avenue/05 - Last Train Home.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160665,
+          "Name": "05 - Last Train Home",
+          "IsRemote": false,
+          "ETag": "07046cbe2667589b685382fc94348315",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32133,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Afterglow Avenue/05 - Last Train Home.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2019,
+      "IndexNumber": 5,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue-0005Last Train Home",
+        "ItemId": "50e6edc2f2d466942ae8d06a2a385cec"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Afterglow Avenue",
+      "AlbumId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "AlbumPrimaryImageTag": "ce12d11c60a770b82e296af91ad8b47b",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Arcade Heart",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "dcca9025680ed6fc982aa0d26152baed",
+      "Etag": "8bb4c5b6dc7b23ee430f24654c1f5e8c",
+      "DateCreated": "2026-10-30T17:19:09.5718423Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0004 - Arcade Heart",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "dcca9025680ed6fc982aa0d26152baed",
+          "Path": "/media/music/Neon Drift/Afterglow Avenue/04 - Arcade Heart.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160662,
+          "Name": "04 - Arcade Heart",
+          "IsRemote": false,
+          "ETag": "7b62c5176f016a0520290b2ea49fa875",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Afterglow Avenue/04 - Arcade Heart.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2019,
+      "IndexNumber": 4,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue-0004Arcade Heart",
+        "ItemId": "dcca9025680ed6fc982aa0d26152baed"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Afterglow Avenue",
+      "AlbumId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "AlbumPrimaryImageTag": "ce12d11c60a770b82e296af91ad8b47b",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Laser Rain",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "5a42b9b41c499dfcb082c4cc5a77d215",
+      "Etag": "045aa153d0a9b62cdeec6aa20e9dd06a",
+      "DateCreated": "2026-10-30T17:19:09.4620517Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0003 - Laser Rain",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "5a42b9b41c499dfcb082c4cc5a77d215",
+          "Path": "/media/music/Neon Drift/Afterglow Avenue/03 - Laser Rain.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160660,
+          "Name": "03 - Laser Rain",
+          "IsRemote": false,
+          "ETag": "ef9effea0c9727d2142d855ccda305b3",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Afterglow Avenue/03 - Laser Rain.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2019,
+      "IndexNumber": 3,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue-0003Laser Rain",
+        "ItemId": "5a42b9b41c499dfcb082c4cc5a77d215"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Afterglow Avenue",
+      "AlbumId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "AlbumPrimaryImageTag": "ce12d11c60a770b82e296af91ad8b47b",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Chrome Sunset",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "da438e64e3f82394628bd57652c1a032",
+      "Etag": "a52a4ce2b7cadfff54f3728e61ed3cdf",
+      "DateCreated": "2026-10-30T17:19:09.3668327Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0002 - Chrome Sunset",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "da438e64e3f82394628bd57652c1a032",
+          "Path": "/media/music/Neon Drift/Afterglow Avenue/02 - Chrome Sunset.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160663,
+          "Name": "02 - Chrome Sunset",
+          "IsRemote": false,
+          "ETag": "7b8323b8959a60843fd0df702b33b8e5",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Afterglow Avenue/02 - Chrome Sunset.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2019,
+      "IndexNumber": 2,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue-0002Chrome Sunset",
+        "ItemId": "da438e64e3f82394628bd57652c1a032"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Afterglow Avenue",
+      "AlbumId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "AlbumPrimaryImageTag": "ce12d11c60a770b82e296af91ad8b47b",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    },
+    {
+      "Name": "Midnight Grid",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "f46c742aa46f1a088b9e31c3ff6ac00c",
+      "Etag": "02dc3aa052d092fbef711d32d3e841ad",
+      "DateCreated": "2026-10-30T17:19:09.2582682Z",
+      "HasLyrics": false,
+      "Container": "mp3",
+      "SortName": "0001 - Midnight Grid",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "MediaSources": [
+        {
+          "Protocol": "File",
+          "Id": "f46c742aa46f1a088b9e31c3ff6ac00c",
+          "Path": "/media/music/Neon Drift/Afterglow Avenue/01 - Midnight Grid.mp3",
+          "Type": "Default",
+          "Container": "mp3",
+          "Size": 160663,
+          "Name": "01 - Midnight Grid",
+          "IsRemote": false,
+          "ETag": "e1253d95d8122186bd2cceaa06257413",
+          "RunTimeTicks": 400000000,
+          "ReadAtNativeFramerate": false,
+          "IgnoreDts": false,
+          "IgnoreIndex": false,
+          "GenPtsInput": false,
+          "SupportsTranscoding": true,
+          "SupportsDirectStream": true,
+          "SupportsDirectPlay": true,
+          "IsInfiniteStream": false,
+          "UseMostCompatibleTranscodingProfile": false,
+          "RequiresOpening": false,
+          "RequiresClosing": false,
+          "RequiresLooping": false,
+          "SupportsProbing": true,
+          "MediaStreams": [
+            {
+              "Codec": "mp3",
+              "TimeBase": "1/14112000",
+              "VideoRange": "Unknown",
+              "VideoRangeType": "Unknown",
+              "AudioSpatialFormat": "None",
+              "LocalizedDefault": "Default",
+              "LocalizedExternal": "External",
+              "LocalizedOriginal": "Original",
+              "DisplayTitle": "MP3 - Mono",
+              "IsInterlaced": false,
+              "ChannelLayout": "mono",
+              "BitRate": 32000,
+              "Channels": 1,
+              "SampleRate": 22050,
+              "IsDefault": false,
+              "IsForced": false,
+              "IsHearingImpaired": false,
+              "IsOriginal": false,
+              "Type": "Audio",
+              "Index": 0,
+              "IsExternal": false,
+              "IsTextSubtitleStream": false,
+              "SupportsExternalStream": false
+            }
+          ],
+          "MediaAttachments": [],
+          "Formats": [],
+          "Bitrate": 32132,
+          "RequiredHttpHeaders": {},
+          "TranscodingSubProtocol": "http",
+          "DefaultAudioStreamIndex": 0,
+          "HasSegments": false
+        }
+      ],
+      "Path": "/media/music/Neon Drift/Afterglow Avenue/01 - Midnight Grid.mp3",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 400000000,
+      "ProductionYear": 2019,
+      "IndexNumber": 1,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": false,
+      "ParentId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Type": "Audio",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue-0001Midnight Grid",
+        "ItemId": "f46c742aa46f1a088b9e31c3ff6ac00c"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "Album": "Afterglow Avenue",
+      "AlbumId": "7213f6aa3aa5cde84d92f8695658fa67",
+      "AlbumPrimaryImageTag": "ce12d11c60a770b82e296af91ad8b47b",
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "MediaStreams": [
+        {
+          "Codec": "mp3",
+          "TimeBase": "1/14112000",
+          "VideoRange": "Unknown",
+          "VideoRangeType": "Unknown",
+          "AudioSpatialFormat": "None",
+          "LocalizedDefault": "Default",
+          "LocalizedExternal": "External",
+          "LocalizedOriginal": "Original",
+          "DisplayTitle": "MP3 - Mono",
+          "IsInterlaced": false,
+          "ChannelLayout": "mono",
+          "BitRate": 32000,
+          "Channels": 1,
+          "SampleRate": 22050,
+          "IsDefault": false,
+          "IsForced": false,
+          "IsHearingImpaired": false,
+          "IsOriginal": false,
+          "Type": "Audio",
+          "Index": 0,
+          "IsExternal": false,
+          "IsTextSubtitleStream": false,
+          "SupportsExternalStream": false
+        }
+      ],
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Audio"
+    }
+  ],
+  "TotalRecordCount": 30,
+  "StartIndex": 0
+}

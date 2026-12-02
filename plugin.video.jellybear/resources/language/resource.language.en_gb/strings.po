@@ -1,0 +1,545 @@
+# Kodi Media Center language file
+# Addon Name: Jellybear
+# Addon id: plugin.video.jellybear
+# Addon Provider: Jellybear
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.jellybear\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 00:00+0000\n"
+"PO-Revision-Date: 2026-11-30 00:00+0000\n"
+"Last-Translator: Jellybear\n"
+"Language-Team: English\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#32000"
+msgid "Jellybear"
+msgstr ""
+
+msgctxt "#32001"
+msgid "Connection"
+msgstr ""
+
+msgctxt "#32002"
+msgid "Manage connections …"
+msgstr ""
+
+msgctxt "#32003"
+msgid "Add Jellyfin servers and users, name them, pick their libraries, or remove a connection."
+msgstr ""
+
+msgctxt "#32010"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#32011"
+msgid "Skipping"
+msgstr ""
+
+msgctxt "#32012"
+msgid "Intro"
+msgstr ""
+
+msgctxt "#32013"
+msgid "Recap"
+msgstr ""
+
+msgctxt "#32014"
+msgid "Credits"
+msgstr ""
+
+msgctxt "#32015"
+msgid "Preview"
+msgstr ""
+
+msgctxt "#32016"
+msgid "Commercials"
+msgstr ""
+
+msgctxt "#32017"
+msgid "Show button"
+msgstr ""
+
+msgctxt "#32018"
+msgid "Skip automatically"
+msgstr ""
+
+msgctxt "#32019"
+msgid "Nothing"
+msgstr ""
+
+msgctxt "#32020"
+msgid "What happens when an intro starts. \"Show button\" needs a skin with skip buttons; without one it acts like \"Nothing\"."
+msgstr ""
+
+msgctxt "#32021"
+msgid "What happens when a recap of earlier episodes starts. \"Show button\" needs a skin with skip buttons; without one it acts like \"Nothing\"."
+msgstr ""
+
+msgctxt "#32022"
+msgid "What happens when the credits start. Skipping them ends the file and plays the next one. \"Show button\" needs a skin with skip buttons; without one it acts like \"Nothing\"."
+msgstr ""
+
+msgctxt "#32023"
+msgid "What happens when a preview of the next episode starts. \"Show button\" needs a skin with skip buttons; without one it acts like \"Nothing\"."
+msgstr ""
+
+msgctxt "#32024"
+msgid "What happens when a commercial break starts. \"Show button\" needs a skin with skip buttons; without one it acts like \"Nothing\"."
+msgstr ""
+
+msgctxt "#32030"
+msgid "Advanced"
+msgstr ""
+
+msgctxt "#32031"
+msgid "Rebuild library …"
+msgstr ""
+
+msgctxt "#32032"
+msgid "Removes only Jellybear's own titles from the Kodi library and fetches them again from the server. Titles from other sources stay untouched."
+msgstr ""
+
+msgctxt "#32100"
+msgid "Jellyfin server"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Enter address …"
+msgstr ""
+
+msgctxt "#32102"
+msgid "Server address"
+msgstr ""
+
+msgctxt "#32103"
+msgid "{name} ({version})"
+msgstr ""
+
+msgctxt "#32104"
+msgid "{label} – too old"
+msgstr ""
+
+msgctxt "#32105"
+msgid "Jellyfin 12 required"
+msgstr ""
+
+msgctxt "#32106"
+msgid "{name} runs Jellyfin {version}. Jellybear needs Jellyfin 12 or newer. Please update the server, then connect again."
+msgstr ""
+
+msgctxt "#32107"
+msgid "Certificate"
+msgstr ""
+
+msgctxt "#32108"
+msgid "The server's certificate is not trusted (self-signed?). Connect anyway?"
+msgstr ""
+
+msgctxt "#32109"
+msgid "Server unreachable"
+msgstr ""
+
+msgctxt "#32110"
+msgid "{address} does not answer. Check the address and that the server is running."
+msgstr ""
+
+msgctxt "#32111"
+msgid "Sign in with"
+msgstr ""
+
+msgctxt "#32112"
+msgid "Quick Connect"
+msgstr ""
+
+msgctxt "#32113"
+msgid "User name and password"
+msgstr ""
+
+msgctxt "#32114"
+msgid "Enter this code in Jellyfin under \"Quick Connect\": {code}"
+msgstr ""
+
+msgctxt "#32115"
+msgid "The code has expired. Please try again."
+msgstr ""
+
+msgctxt "#32116"
+msgid "User"
+msgstr ""
+
+msgctxt "#32117"
+msgid "Other user …"
+msgstr ""
+
+msgctxt "#32118"
+msgid "User name"
+msgstr ""
+
+msgctxt "#32119"
+msgid "Password"
+msgstr ""
+
+msgctxt "#32120"
+msgid "Sign-in failed"
+msgstr ""
+
+msgctxt "#32121"
+msgid "The user name or password is wrong."
+msgstr ""
+
+msgctxt "#32122"
+msgid "Remember password"
+msgstr ""
+
+msgctxt "#32123"
+msgid "Lets Jellybear sign in again when the server has ended the session. The password is stored unencrypted in the add-on data."
+msgstr ""
+
+msgctxt "#32124"
+msgid "Libraries"
+msgstr ""
+
+msgctxt "#32125"
+msgid "Done"
+msgstr ""
+
+msgctxt "#32126"
+msgid "{name}: {mode}"
+msgstr ""
+
+msgctxt "#32127"
+msgid "Sync"
+msgstr ""
+
+msgctxt "#32128"
+msgid "Off"
+msgstr ""
+
+msgctxt "#32129"
+msgid "Already chosen via {connection}"
+msgstr ""
+
+msgctxt "#32130"
+msgid "{server} ({user})"
+msgstr ""
+
+msgctxt "#32131"
+msgid "Other library add-ons"
+msgstr ""
+
+msgctxt "#32132"
+msgid "{addons} is installed as well. A reset there also removes Jellybear's titles, and Jellybear brings them back by itself."
+msgstr ""
+
+msgctxt "#32133"
+msgid "PlexKodiConnect"
+msgstr ""
+
+msgctxt "#32134"
+msgid "Jellyfin for Kodi"
+msgstr ""
+
+msgctxt "#32136"
+msgid "Setup failed"
+msgstr ""
+
+msgctxt "#32137"
+msgid "The server answered with an error. Nothing was saved. Please try again later."
+msgstr ""
+
+msgctxt "#32140"
+msgid "{name}: please sign in again"
+msgstr ""
+
+msgctxt "#32141"
+msgid "This Kodi version is not known to Jellybear yet"
+msgstr ""
+
+msgctxt "#32142"
+msgid "{library}: {done} of {total}"
+msgstr ""
+
+msgctxt "#32150"
+msgid "Rebuild library"
+msgstr ""
+
+msgctxt "#32151"
+msgid "Jellybear removes its own titles from the Kodi library and fetches them again from the server. Watched state and progress come back from the server. Continue?"
+msgstr ""
+
+msgctxt "#32152"
+msgid "The Jellybear service is not running. Restart Kodi, then try again."
+msgstr ""
+
+msgctxt "#32160"
+msgid "Manage connections"
+msgstr ""
+
+msgctxt "#32161"
+msgid "Add connection"
+msgstr ""
+
+msgctxt "#32162"
+msgid "Remember password: {state}"
+msgstr ""
+
+msgctxt "#32163"
+msgid "Check HTTPS certificate: {state}"
+msgstr ""
+
+msgctxt "#32164"
+msgid "Libraries …"
+msgstr ""
+
+msgctxt "#32165"
+msgid "Sign in again"
+msgstr ""
+
+msgctxt "#32166"
+msgid "Remove connection"
+msgstr ""
+
+msgctxt "#32167"
+msgid "{name} will be removed. Its titles disappear from Kodi and Jellybear signs out of the server. Continue?"
+msgstr ""
+
+msgctxt "#32168"
+msgid "On"
+msgstr ""
+
+msgctxt "#32169"
+msgid "Off"
+msgstr ""
+
+msgctxt "#32170"
+msgid "This is another user. Add it as its own connection with “Add connection”."
+msgstr ""
+
+msgctxt "#32171"
+msgid "The certificate is still not trusted. Checking stays off."
+msgstr ""
+
+msgctxt "#32172"
+msgid "{name}: coming in a later version"
+msgstr ""
+
+msgctxt "#32173"
+msgid "{name} was chosen through {connection} in the meantime and stays off here."
+msgstr ""
+
+msgctxt "#32174"
+msgid "Name: {name}"
+msgstr ""
+
+msgctxt "#32175"
+msgid "Name of the connection"
+msgstr ""
+
+msgctxt "#32180"
+msgid "{count} items cannot be synced – try again"
+msgstr ""
+
+msgctxt "#32181"
+msgid "Not synced"
+msgstr ""
+
+msgctxt "#32182"
+msgid "{names}[CR][CR]Try again now?"
+msgstr ""
+
+msgctxt "#32183"
+msgid "… and {count} more"
+msgstr ""
+
+msgctxt "#32184"
+msgid "{ok} items synced, {left} still failing"
+msgstr ""
+
+msgctxt "#32185"
+msgid "Nothing to retry"
+msgstr ""
+
+msgctxt "#32190"
+msgid "Jellybear …"
+msgstr ""
+
+msgctxt "#32191"
+msgid "Add to favourites"
+msgstr ""
+
+msgctxt "#32192"
+msgid "Remove from favourites"
+msgstr ""
+
+msgctxt "#32193"
+msgid "Refresh metadata"
+msgstr ""
+
+msgctxt "#32194"
+msgid "Added to favourites"
+msgstr ""
+
+msgctxt "#32195"
+msgid "Removed from favourites"
+msgstr ""
+
+msgctxt "#32196"
+msgid "Metadata is being refreshed"
+msgstr ""
+
+msgctxt "#32197"
+msgid "Reloaded from the server; only an admin can make the server search again"
+msgstr ""
+
+msgctxt "#32198"
+msgid "Not a Jellybear title"
+msgstr ""
+
+msgctxt "#32199"
+msgid "The server refused this"
+msgstr ""
+
+msgctxt "#32200"
+msgid "That did not work, please try again"
+msgstr ""
+
+msgctxt "#32201"
+msgid "jellybear.db is from a newer version. Please delete the file or update Jellybear."
+msgstr ""
+
+msgctxt "#32202"
+msgid "jellybear.db is damaged. Please delete the file."
+msgstr ""
+
+msgctxt "#32240"
+msgid "Browse"
+msgstr ""
+
+msgctxt "#32241"
+msgid "Playlists"
+msgstr ""
+
+msgctxt "#32242"
+msgid "Play all"
+msgstr ""
+
+msgctxt "#32243"
+msgid "Nothing here"
+msgstr ""
+
+msgctxt "#32244"
+msgid "{name}: server not reachable"
+msgstr ""
+
+msgctxt "#32245"
+msgid "{name} ({connection})"
+msgstr ""
+
+msgctxt "#32246"
+msgid "More …"
+msgstr ""
+
+msgctxt "#32280"
+msgid "Remove Jellyfin for Kodi's entries"
+msgstr ""
+
+msgctxt "#32281"
+msgid "Jellybear removes the titles that Jellyfin for Kodi put into the Kodi library. Jellybear's own titles, local titles and other add-ons' titles stay. Then disable or uninstall Jellyfin for Kodi. Remove them now?"
+msgstr ""
+
+msgctxt "#32282"
+msgid "Jellyfin for Kodi is installed. Its titles would show twice next to Jellybear's. Remove its entries from the Kodi library now?"
+msgstr ""
+
+msgctxt "#32283"
+msgid "Removing Jellyfin for Kodi's entries…"
+msgstr ""
+
+msgctxt "#32284"
+msgid "{count} entries of Jellyfin for Kodi removed."
+msgstr ""
+
+msgctxt "#32285"
+msgid "{count} entries removed. Jellyfin for Kodi is still enabled: disable or uninstall it now, or it writes its titles again."
+msgstr ""
+
+msgctxt "#32286"
+msgid "Nothing of Jellyfin for Kodi left to remove."
+msgstr ""
+
+msgctxt "#32287"
+msgid "Jellyfin for Kodi's database cannot be read right now. Nothing was removed."
+msgstr ""
+
+msgctxt "#32288"
+msgid "{count} entries could not be removed. Try again later from Jellybear's menu."
+msgstr ""
+
+msgctxt "#32289"
+msgid "{count} music entries stay until Kodi's music library is available."
+msgstr ""
+
+msgctxt "#32300"
+msgid "Welcome to Jellybear"
+msgstr ""
+
+msgctxt "#32301"
+msgid "Jellybear brings your Jellyfin server into Kodi. For each library you choose: Sync puts the titles into Kodi's library, so they show on Home, in widgets and skins. Browse shows them live from the server and stores nothing in Kodi."
+msgstr ""
+
+msgctxt "#32302"
+msgid "Set up"
+msgstr ""
+
+msgctxt "#32303"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#32304"
+msgid "Jellyfin for Kodi found"
+msgstr ""
+
+msgctxt "#32305"
+msgid "Jellyfin for Kodi and Jellybear write into the same Kodi library, so your titles would show twice.[CR]We strongly advise two steps: first remove its titles in Jellyfin for Kodi with \"Remove libraries\". Then disable that add-on. Then set up Jellybear."
+msgstr ""
+
+msgctxt "#32306"
+msgid "Open Jellyfin for Kodi"
+msgstr ""
+
+msgctxt "#32307"
+msgid "Continue anyway"
+msgstr ""
+
+msgctxt "#32308"
+msgid "Jellyfin for Kodi is empty. Disable it now?"
+msgstr ""
+
+msgctxt "#32320"
+msgid "Remove {count} entries of a former Jellybear install (or another profile)"
+msgstr ""
+
+msgctxt "#32321"
+msgid "Remove entries of a former install"
+msgstr ""
+
+msgctxt "#32322"
+msgid "{count} entries in the Kodi library belong to no connection of this profile. They come from a former Jellybear install, or from another Kodi profile that shares this database. That profile would lose its Jellybear titles. Remove them?"
+msgstr ""
+
+msgctxt "#32323"
+msgid "Removing the entries…"
+msgstr ""
+
+msgctxt "#32324"
+msgid "Kodi uses another database (e.g. MySQL/MariaDB). Jellybear does not sync then. Browsing works."
+msgstr ""
+
+msgctxt "#32325"
+msgid "Kodi keeps music in another database (e.g. MySQL/MariaDB). Jellybear does not sync music then. Browsing works."
+msgstr ""

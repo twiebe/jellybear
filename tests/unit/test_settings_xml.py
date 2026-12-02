@@ -1,0 +1,72 @@
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from po import lookup
+
+ADDON = Path(__file__).resolve().parents[2] / "plugin.video.jellybear"
+DE = lookup("de_de")
+SEGMENTS = ["segments.intro", "segments.recap", "segments.outro", "segments.preview",
+            "segments.commercial"]
+
+
+def root():
+    return ET.parse(ADDON / "resources" / "settings.xml").getroot()
+
+
+def settings():
+    return list(root().iter("setting"))
+
+
+def label(element):
+    return DE(int(element.get("label")))
+
+
+def test_settings_xml_has_exactly_the_v01_options():
+    r = root()
+    assert r.get("version") == "1"
+    by_id = {s.get("id"): s for s in settings()}
+    assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS}
+    assert [by_id[i].findtext("default") for i in SEGMENTS] == ["0", "0", "0", "2", "1"]
+    for i in SEGMENTS:
+        s = by_id[i]
+        assert s.get("type") == "integer"
+        options = [(label(o), o.text) for o in s.iter("option")]
+        assert options == [("Knopf zeigen", "0"), ("Automatisch überspringen", "1"),
+                           ("Nichts", "2")]
+        assert s.find("control").get("type") == "list"
+    assert [label(by_id[i]) for i in SEGMENTS] == ["Intro", "Rückblick", "Abspann", "Vorschau",
+                                                   "Werbung"]
+
+
+def test_categories_in_order_with_their_settings():
+    cats = list(root().iter("category"))
+    assert [label(c) for c in cats] == ["Verbindung", "Wiedergabe", "Erweitert"]
+    assert [[s.get("id") for s in c.iter("setting")] for c in cats] == [
+        ["connection.setup"], SEGMENTS, ["library.rebuild"]]
+    groups = [g for g in cats[1].iter("group")]
+    assert [label(g) for g in groups] == ["Überspringen"]
+
+
+def test_connection_setup_is_the_first_setting():
+    first_category = root().find("section").find("category")
+    first = next(first_category.iter("setting"))
+    assert first.get("id") == "connection.setup"
+    assert first.findtext("level") == "0"
+    assert first.get("type") == "action"
+    assert label(first) == "Verbindungen verwalten …"
+    assert first.findtext("data") == "RunPlugin(plugin://plugin.video.jellybear/?action=setup)"
+
+
+def test_rebuild_is_an_expert_action():
+    s = [s for s in settings() if s.get("id") == "library.rebuild"][0]
+    assert s.get("type") == "action"
+    assert s.findtext("level") == "3"
+    assert label(s) == "Bibliothek neu aufbauen …"
+    assert s.findtext("data") == "RunPlugin(plugin://plugin.video.jellybear/?action=rebuild)"
+
+
+def test_every_visible_setting_has_help():
+    for s in settings():
+        assert s.get("help"), s.get("id")
+        assert DE(int(s.get("help"))), s.get("id")
+        assert s.findtext("level") in ("0", "1", "2", "3")

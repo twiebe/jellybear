@@ -1,0 +1,39 @@
+{
+  "Items": [
+    {
+      "Name": "Season 1",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "9c876af63b92c203ca765a720edb8ec0",
+      "DateCreated": "2026-10-24T07:23:21.8802742Z",
+      "ChannelId": null,
+      "Genres": [],
+      "IndexNumber": 1,
+      "ProviderIds": {},
+      "IsFolder": true,
+      "Type": "Season",
+      "Studios": [],
+      "GenreItems": [],
+      "UserData": {
+        "PlayedPercentage": 0,
+        "UnplayedItemCount": 3,
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "c285982e-f5b2-accd-35fa-86a92d3e71b0001",
+        "ItemId": "9c876af63b92c203ca765a720edb8ec0"
+      },
+      "RecursiveItemCount": 3,
+      "ChildCount": 3,
+      "SeriesName": "Kdev Show",
+      "SeriesId": "c285982ef5b2accd35fa86a92d3e71b0",
+      "ImageTags": {},
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {},
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 1,
+  "StartIndex": 0
+}

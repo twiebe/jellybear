@@ -1,0 +1,559 @@
+{
+  "Items": [
+    {
+      "Name": "Night Shift Sessions",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "55b0265fcc7552a59b478dc7924e5398",
+      "Etag": "14bfb22aa8d8bc2d304ad2fa75986e4f",
+      "DateCreated": "2026-10-30T17:19:14.6707207Z",
+      "SortName": "night shift sessions",
+      "PremiereDate": "2023-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/The Low Orbit/Night Shift Sessions",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 2000000000,
+      "ProductionYear": 2023,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "c07b6c75f2b371b87cb6ab9b23b458dc",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Night Shift Sessions",
+        "ItemId": "55b0265fcc7552a59b478dc7924e5398"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "b8b54d98a3ea622a5e8a3caef154bb21"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "b8b54d98a3ea622a5e8a3caef154bb21": "eERxB;.6A0~SNfyC5tETR:Nf175tEmNfR:.6EmI^j^WYA0ETNfjcjc"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Blue Satellite",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "3dcdb8898435c9f299ae69ccb30cb2d2",
+      "Etag": "558a6a5df551df1865a634f115a4639d",
+      "DateCreated": "2026-10-30T17:19:14.6694718Z",
+      "SortName": "blue satellite",
+      "PremiereDate": "2018-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/The Low Orbit/Blue Satellite",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Jazz"
+      ],
+      "RunTimeTicks": 1200000000,
+      "ProductionYear": 2018,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "c07b6c75f2b371b87cb6ab9b23b458dc",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "The Low Orbit",
+          "Id": "8bf4477fc62431c218e10461202b3cfa",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Jazz",
+          "Id": "2140463cde27a6027db244a43a5f704a"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "The Low Orbit-Blue Satellite",
+        "ItemId": "3dcdb8898435c9f299ae69ccb30cb2d2"
+      },
+      "Artists": [
+        "The Low Orbit"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "AlbumArtist": "The Low Orbit",
+      "AlbumArtists": [
+        {
+          "Name": "The Low Orbit",
+          "Id": "c07b6c75f2b371b87cb6ab9b23b458dc"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "2cbdf7d3aef4925b58254c331971b183"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "2cbdf7d3aef4925b58254c331971b183": "eJ4f37pLSPWakDTObyt8o#f,tno#WBWCfkXCbIoeoffkkXf+fkflfk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Tidal Code",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "7b0424af0dfbd5c3dbfeea2165406e33",
+      "Etag": "ba2d210af14a9c5c551629923c20da53",
+      "DateCreated": "2026-10-30T17:19:14.6498914Z",
+      "SortName": "tidal code",
+      "PremiereDate": "2020-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/Kaito Mori/Tidal Code",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Ambient"
+      ],
+      "RunTimeTicks": 1600000000,
+      "ProductionYear": 2020,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "16c0bfe3d28e900029f9e5ea6fd5ec1b",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Kaito Mori",
+          "Id": "72b7fd211ba71a615603ab27291b782b",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Ambient",
+          "Id": "7566ee57563df93ee76cce4f2c4349a7"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Kaito Mori-Tidal Code",
+        "ItemId": "7b0424af0dfbd5c3dbfeea2165406e33"
+      },
+      "Artists": [
+        "Kaito Mori"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "AlbumArtist": "Kaito Mori",
+      "AlbumArtists": [
+        {
+          "Name": "Kaito Mori",
+          "Id": "16c0bfe3d28e900029f9e5ea6fd5ec1b"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "29999d645f908129a13bd86a2cd196b8"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "29999d645f908129a13bd86a2cd196b8": "e44em,tU9YWJ%MAuXR-=tRIU.lo|E0R*x[PBbuxuozRjcWg2f*f*fk"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Signal Lost",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "ac1777de74cbeea193be35dbdfb6ac9f",
+      "Etag": "29ffdcaa1f9d7c6f054ce93f3602edc1",
+      "DateCreated": "2026-10-30T17:19:14.1573545Z",
+      "SortName": "signal lost",
+      "PremiereDate": "2021-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/Chrome Saints/Signal Lost",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 1200000000,
+      "ProductionYear": 2021,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "0e570cd17401def16e6966a5cbd1f426",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Signal Lost",
+        "ItemId": "ac1777de74cbeea193be35dbdfb6ac9f"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "718b4218f8301828eb94984d9faa1e32"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "718b4218f8301828eb94984d9faa1e32": "eGQs,OuqRl}pRS*+azkAjHfjRmkAazj@a|}pjHfjoKazRlfjfQf7fQ"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Rust and Glory",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "71474ad23a716f3030314da15e2a1253",
+      "Etag": "619760cbc8147508cd2002e011c7f3c6",
+      "DateCreated": "2026-10-30T17:19:14.1567443Z",
+      "SortName": "rust and glory",
+      "PremiereDate": "2016-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/Chrome Saints/Rust and Glory",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Rock"
+      ],
+      "RunTimeTicks": 2400000000,
+      "ProductionYear": 2016,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "0e570cd17401def16e6966a5cbd1f426",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Chrome Saints",
+          "Id": "cf163d103123d868582ce3b0fb3c13bc",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Rock",
+          "Id": "56fb6975193af0b35d4dc8edf77a419d"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Chrome Saints-Rust and Glory",
+        "ItemId": "71474ad23a716f3030314da15e2a1253"
+      },
+      "Artists": [
+        "Chrome Saints"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "AlbumArtist": "Chrome Saints",
+      "AlbumArtists": [
+        {
+          "Name": "Chrome Saints",
+          "Id": "0e570cd17401def16e6966a5cbd1f426"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "3f6dfc8e968760e0ecb6352f6ae41d3b"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "3f6dfc8e968760e0ecb6352f6ae41d3b": "ePA[W#}7=F$kwu,.$fspn%s.s-n%juoLayspsmoKjZoLoJoKjujtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Afterglow Avenue",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "7213f6aa3aa5cde84d92f8695658fa67",
+      "Etag": "b77af6d3a60fd50a020704a432b95f49",
+      "DateCreated": "2026-10-30T17:19:14.1211533Z",
+      "SortName": "afterglow avenue",
+      "PremiereDate": "2019-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/Neon Drift/Afterglow Avenue",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 2000000000,
+      "ProductionYear": 2019,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "6a75249748a129bd4c9a87bdad11f465",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Afterglow Avenue",
+        "ItemId": "7213f6aa3aa5cde84d92f8695658fa67"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "ce12d11c60a770b82e296af91ad8b47b"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "ce12d11c60a770b82e296af91ad8b47b": "eSA@yn|}=2$S$Q=3,uwysVsow|sVo0jtjuw}sWo2o2o2sVsVo1jtjt"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    },
+    {
+      "Name": "Pulse City",
+      "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+      "Id": "ef73941ba8ace98dbffd2801e00eb013",
+      "Etag": "f1dfb423692967ecf2295a8b5f0aef0c",
+      "DateCreated": "2026-10-30T17:19:14.1203431Z",
+      "SortName": "pulse city",
+      "PremiereDate": "2022-01-01T00:00:00.0000000Z",
+      "Path": "/media/music/Neon Drift/Pulse City",
+      "ChannelId": null,
+      "Taglines": [],
+      "Genres": [
+        "Synthwave"
+      ],
+      "RunTimeTicks": 1600000000,
+      "ProductionYear": 2022,
+      "RemoteTrailers": [],
+      "ProviderIds": {},
+      "IsFolder": true,
+      "ParentId": "6a75249748a129bd4c9a87bdad11f465",
+      "Type": "MusicAlbum",
+      "People": [
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "AlbumArtist"
+        },
+        {
+          "Name": "Neon Drift",
+          "Id": "30c70018df056dd56d5dc5ec533ccbc9",
+          "Role": "",
+          "Type": "Artist"
+        }
+      ],
+      "Studios": [],
+      "GenreItems": [
+        {
+          "Name": "Synthwave",
+          "Id": "9b55bc3eb759bd59313ad00aa6b5894f"
+        }
+      ],
+      "UserData": {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": false,
+        "Played": false,
+        "Key": "Neon Drift-Pulse City",
+        "ItemId": "ef73941ba8ace98dbffd2801e00eb013"
+      },
+      "Artists": [
+        "Neon Drift"
+      ],
+      "ArtistItems": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "AlbumArtist": "Neon Drift",
+      "AlbumArtists": [
+        {
+          "Name": "Neon Drift",
+          "Id": "6a75249748a129bd4c9a87bdad11f465"
+        }
+      ],
+      "ImageTags": {
+        "Primary": "810e923695cee09641f4c2103e756852"
+      },
+      "BackdropImageTags": [],
+      "ImageBlurHashes": {
+        "Primary": {
+          "810e923695cee09641f4c2103e756852": "eLSx.E_dj1}Yi*_wn.g1nmfketkUjIfkfj}YnmfkoLf8i%fkfjf8bG"
+        }
+      },
+      "Chapters": [],
+      "LocationType": "FileSystem",
+      "MediaType": "Unknown"
+    }
+  ],
+  "TotalRecordCount": 7,
+  "StartIndex": 0
+}
