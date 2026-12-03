@@ -166,7 +166,7 @@ def test_widgets_refresh_without_source_scan(worker):
         def plot():
             return worker.rpc("VideoLibrary.GetMovieDetails", {
                 "movieid": beta["movieid"], "properties": ["plot"]})["moviedetails"]["plot"]
-        # Jellyfin holds LibraryChanged for LibraryUpdateDuration (30 s by default), restarted
+        # Jellyfin holds LibraryChanged for LibraryUpdateDuration (the seed sets 2 s), restarted
         # by every further change
         wait_for(lambda: plot() == new, 45, "changed plot in Kodi", interval=0.5)
         wait_for(lambda: OUR_SCAN in log_since(worker, offset), 10, "our scan", interval=0.5)

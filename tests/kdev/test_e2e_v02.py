@@ -461,7 +461,7 @@ def alpha_poster(worker, kdev, two_connections):
                                headers=dict(auth, **{"Content-Type": "image/png"}), timeout=30)
     assert answer.status_code == 204, answer.status_code
     try:
-        # Jellyfin announces it after LibraryUpdateDuration (30 s)
+        # Jellyfin announces it after LibraryUpdateDuration (the seed sets 2 s)
         wait_for(lambda: _our_art(worker), 90, "poster in our rows", interval=1)
         # the catch-up at a start writes what changed since its watermark: let one start
         # take the poster, so the next one leaves Kdev Alpha's rows to the rewrite

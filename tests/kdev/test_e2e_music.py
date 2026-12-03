@@ -119,7 +119,7 @@ def test_album_rename_arrives(worker, synced):
     assert album_title(worker, albumid) == old
     worker.jf("POST", "/Items/%s" % item, dict(dto, Name=new))
     try:
-        # Jellyfin holds LibraryChanged for LibraryUpdateDuration (30 s by default)
+        # Jellyfin holds LibraryChanged for LibraryUpdateDuration (the seed sets 2 s)
         wait_for(lambda: album_title(worker, albumid) == new, 60, "album renamed in Kodi",
                  interval=1)
         assert mapped(worker, "album")[item] == albumid
@@ -457,7 +457,7 @@ def test_every_album_opens_while_its_songs_are_slow(worker, kdev, synced, via_fa
     restart_kodi(worker, kdev, lambda: _set_mode(worker, "off"))
     wait_for(lambda: not mapped(worker, "album") and not our_songs(worker), 60,
              "our music removed", interval=1)
-    kdev("fault", "add", "includeItemTypes=Audio", "--delay", "60", "--times", "1")
+    kdev("fault", "add", "includeItemTypes=Audio", "--delay", "20", "--times", "1")
     restart_kodi(worker, kdev, lambda: _set_mode(worker, "sync"))
     try:
         # the artists are in, the first song page waits in the fault proxy

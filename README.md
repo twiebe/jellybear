@@ -41,7 +41,8 @@ mounted as the add-on, one pool per Kodi version:
 
 Sign each worker in with two connections: `tester` with Movies and `nopass` with Shows
 (each `--add USER[:LIB,LIB…]` is one connection with its own device id; without `--add` it
-is `tester:Movies,Shows`). The seed also sets Kodi's video and music databases back to the pool's
+is `tester:Movies,Shows`). The seed sets the worker Jellyfin's `LibraryUpdateDuration` to 2 s,
+so metadata edits reach Kodi without the 30 s wait. It also sets Kodi's video and music databases back to the pool's
 template: Jellybear leaves alone the rows of a connection the new `jellybear.db` never
 knew. It refuses the shared `pool-*` workers. Kodi must be stopped while the profile is
 written; remove its container rather than only stopping it, since a restarted container
@@ -83,6 +84,10 @@ Run the Kodi 21 and the Kodi 22 worker one after the other, not at the same time
 so the seed reaches Jellyfin, removes Kodi, seeds as listed above, stops when the seed fails,
 marks Nightcity's tour done, starts Kodi and runs the file. Output and kodi.log go to
 `kdev-out/`.
+
+`tools/kdev_full.sh [PYTEST ARGS]` runs every file: it starts both Kodis first, then a Kodi 21
+and a Kodi 22 lane side by side (workers -0, onboarding on -2), about 20 min; a summary lands in
+`kdev-out/full-DATE/summary.txt`.
 
 The workers run Nightcity from its live checkout. When that skin shows its tour at start,
 the tour covers every window the tests open and they time out. Mark it done in the worker's

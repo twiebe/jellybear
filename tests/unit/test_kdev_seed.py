@@ -154,12 +154,13 @@ def test_seed_stores_browse_mode(kdev_seed, tmp_path, monkeypatch):
     data = worker / "data"
     (data / "kodi" / "userdata" / "Database").mkdir(parents=True)
     (data / "seed.json").write_text(json.dumps({
-        "users": {"tester": {"id": "u1", "password": "p"}},
+        "users": {"tester": {"id": "u1", "password": "p"}}, "admin": {"api_key": "k"},
         "libraries": {"Movies": "l1", "Shows": "l2"}}))
     (worker / "ports.env").write_text("JELLYFIN_PORT=1\n")
     monkeypatch.setattr(kdev_seed, "KDEV", str(tmp_path))
     monkeypatch.setattr(kdev_seed, "_kodi_running", lambda instance: False)
     monkeypatch.setattr(kdev_seed, "fresh_video_db", lambda d: None)
+    monkeypatch.setattr(kdev_seed, "_short_library_updates", lambda base, key: None)
     monkeypatch.setattr(kdev_seed.requests, "get",
                         lambda *a, **k: _Json(200, {"ServerName": "kdev"}))
     monkeypatch.setattr(kdev_seed.requests, "post", lambda *a, **k: _Json(200, {
@@ -174,3 +175,22 @@ def test_seed_stores_browse_mode(kdev_seed, tmp_path, monkeypatch):
     finally:
         con.close()
     assert rows == [("l1", "sync"), ("l2", "browse")]
+
+
+def test_the_worker_jellyfin_announces_library_changes_after_2_s(kdev_seed, monkeypatch):
+    """The seed posts the server configuration back with LibraryUpdateDuration 2, once."""
+    posted = []
+    config = {"LibraryUpdateDuration": 30, "ServerName": "kdev"}
+    monkeypatch.setattr(kdev_seed.requests, "get", lambda *a, **k: _Json(200, dict(config)))
+    monkeypatch.setattr(kdev_seed.requests, "post",
+                        lambda url, json, headers, timeout: posted.append(
+                            (url, json, headers)) or _Json(204, {}))
+
+    kdev_seed._short_library_updates("http://jf", "key")
+    assert posted == [("http://jf/System/Configuration",
+                       {"LibraryUpdateDuration": 2, "ServerName": "kdev"},
+                       {"Authorization": kdev_seed._auth("kdev-seed", "key")})]
+
+    config["LibraryUpdateDuration"] = 2
+    kdev_seed._short_library_updates("http://jf", "key")
+    assert len(posted) == 1

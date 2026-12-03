@@ -82,6 +82,21 @@ def _ok(answer: requests.Response, what: str) -> requests.Response:
     return answer
 
 
+LIBRARY_UPDATE_SECONDS = 2
+
+
+def _short_library_updates(base: str, api_key: str) -> None:
+    """Jellyfin holds back LibraryChanged for LibraryUpdateDuration (30 s by default): the
+    metadata tests waited for it again and again. The worker's Jellyfin announces after 2 s."""
+    headers = {"Authorization": _auth("kdev-seed", api_key)}   # Jellyfin 12 refuses X-Emby-Token
+    config = _ok(requests.get(base + "/System/Configuration", headers=headers, timeout=30),
+                 "server configuration").json()
+    if config.get("LibraryUpdateDuration") != LIBRARY_UPDATE_SECONDS:
+        config["LibraryUpdateDuration"] = LIBRARY_UPDATE_SECONDS
+        _ok(requests.post(base + "/System/Configuration", json=config, headers=headers,
+                          timeout=30), "server configuration")
+
+
 def _kodi_running(instance: str) -> bool:
     out = subprocess.run(["docker", "ps", "-q", "--filter",
                           "name=^kodi-dev-%s-kodi-1$" % instance],
@@ -166,6 +181,7 @@ def seed(instance: str, adds: Sequence[Add], replace: bool = True) -> List[str]:
         if answer["User"]["Id"] != seed_data["users"][user]["id"]:
             raise SystemExit("user id %s differs from seed.json" % answer["User"]["Id"])
         signed.append((user, libs, device_id, password, answer))
+    _short_library_updates(base, seed_data["admin"]["api_key"])
 
     folder = addon_data(instance)
     os.makedirs(folder, exist_ok=True)

@@ -18,15 +18,20 @@ for W in jellybear-0 jellybear22-0; do
 done
 echo "images and workers up: $(( $(date +%s) - t0 )) s" > "$KDEV_OUT/summary.txt"
 
+last() {    # the result line of one file, or why its seed stopped
+    if [ -f "$KDEV_OUT/$1-$2.txt" ]; then tail -1 "$KDEV_OUT/$1-$2.txt" | tr -d '='
+    else echo "no run: $(tail -1 "$KDEV_OUT/$1-$2.seed.txt" 2>/dev/null)"; fi
+}
+
 lane() {    # lane MAIN_WORKER ONBOARDING_WORKER [PYTEST ARGS]
     M=$1; O=$2; shift 2
     for F in $FILES; do
         s=$(date +%s); tools/kdev_run.sh "$M" "$F" "$@" >/dev/null 2>&1; rc=$?
-        echo "$M $F rc=$rc $(( $(date +%s) - s )) s: $(tail -1 "$KDEV_OUT/$M-$F.txt" | tr -d '=')"
+        echo "$M $F rc=$rc $(( $(date +%s) - s )) s: $(last "$M" "$F")"
     done
     docker rm -f "kodi-dev-$M-kodi-1" >/dev/null 2>&1
     s=$(date +%s); tools/kdev_run.sh "$O" test_e2e_onboarding.py "$@" >/dev/null 2>&1; rc=$?
-    echo "$O test_e2e_onboarding.py rc=$rc $(( $(date +%s) - s )) s: $(tail -1 "$KDEV_OUT/$O-test_e2e_onboarding.py.txt" | tr -d '=')"
+    echo "$O test_e2e_onboarding.py rc=$rc $(( $(date +%s) - s )) s: $(last "$O" test_e2e_onboarding.py)"
     docker rm -f "kodi-dev-$O-kodi-1" >/dev/null 2>&1
 }
 
