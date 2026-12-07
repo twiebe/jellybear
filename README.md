@@ -104,6 +104,13 @@ device (or mark it watched in Jellyfin's web page), then start Kodi: within a fe
 the start the episode shows as watched, without Refresh. A resume point set elsewhere shows
 too.
 
+Open a Browse library with more than 200 titles: it is one list, without "Mehr …", and the
+skin's jump reaches every letter.
+
+Disable your user in Jellyfin's dashboard while Kodi runs, open Jellybear (the library is
+gone, "not reachable"), enable the user again and open Jellybear once more: within about
+10 s the library is back, no new sign-in needed (`kodi.log`: "re-login of ... succeeded").
+
 ## Owner test of v0.3.2
 
 What only the box and a real server can show. Install the 0.3.2 zip over 0.3.1.
@@ -214,8 +221,8 @@ library that 0.2.1 stored as Off stays Off until you switch it on in the library
 21. In Jellyfin's web client, mark that episode watched. Open the season again: it shows
     watched, with no resume bar. Start it again from the context menu: Kodi does not ask to resume and it starts
     at 0:00.
-22. Open a library with more than 200 titles set to Browse. "Mehr …" ("More …") is the last line, also
-    after you sort by name, descending.
+22. Open a library with more than 200 titles set to Browse. Every title is in the one list, with no
+    "Mehr …" ("More …") line; the skin's jump and a sort by name, descending, cover all of them.
 23. Open Playlists, a playlist, then "Alle abspielen" ("Play all"). The playlist plays in order, and Kodi's
     playlist shows every title. On a playlist with only songs, the music playlist is used.
 24. Open Add-ons, Music add-ons (or Video add-ons), Jellybear, your music library set to
