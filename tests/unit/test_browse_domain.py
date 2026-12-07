@@ -48,9 +48,9 @@ def test_listing_round_trips_through_json():
     stream = Stream("video", "h264", 640, 360, 1.7778, 100, 0, "", "hdr10")
     full = entry(info={"plot": "p", "genres": ["a", "b"], "year": 2001}, resume=(12.5, 100.0),
                  art={"poster": "http://x/p"}, streams=(stream,), properties={"TotalEpisodes": "3"})
-    listing = Listing("movies", (full, entry("episode")), next_start=200)
+    listing = Listing("movies", (full, entry("episode")))
     back = listing_from_json(listing_to_json(listing))
     assert back == listing
     assert isinstance(back.entries, tuple) and isinstance(back.entries[0].streams, tuple)
     assert back.entries[0].resume == (12.5, 100.0)
-    assert listing_from_json(listing_to_json(Listing("files", ()))).next_start is None
+    assert listing_from_json(listing_to_json(Listing("files", ()))) == Listing("files", ())

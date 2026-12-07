@@ -125,7 +125,6 @@ BROWSE_PLAY_ALL = 32242
 BROWSE_EMPTY = 32243
 BROWSE_UNREACHABLE = 32244      # {name}
 BROWSE_WITH_CONNECTION = 32245  # {name} {connection}
-BROWSE_MORE = 32246
 # removing what jellyfin-kodi put into the Kodi library (32280-32299)
 MOVE_ENTRY = 32280              # root entry and dialog heading
 MOVE_TEXT = 32281
@@ -164,7 +163,7 @@ _SYNC_KEYS = {"sync_progress": SYNC_PROGRESS}
 # browse_view.TEXT keys
 _BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "play_all": BROWSE_PLAY_ALL,
                 "empty": BROWSE_EMPTY, "unreachable": BROWSE_UNREACHABLE,
-                "with_connection": BROWSE_WITH_CONNECTION, "more": BROWSE_MORE}
+                "with_connection": BROWSE_WITH_CONNECTION}
 
 
 def get(string_id: int) -> str:

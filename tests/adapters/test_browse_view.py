@@ -127,9 +127,9 @@ def test_show_sets_content_and_sorts():
 
 def test_show_adds_offscreen_items_in_one_batch():
     page = BASE + "browse/c1/lib"
-    browse_view.show(7, Listing("movies", (entry("a"), entry("b")), next_start=200), page)
-    assert xbmcplugin.BATCHES == [3]            # both entries and the next page
-    assert [i.offscreen for _, _, i, _ in xbmcplugin.ITEMS] == [True, True, True]
+    browse_view.show(7, Listing("movies", (entry("a"), entry("b"))), page)
+    assert xbmcplugin.BATCHES == [2]
+    assert [i.offscreen for _, _, i, _ in xbmcplugin.ITEMS] == [True, True]
     assert browse_view.list_item(entry()).offscreen is True
 
 
@@ -173,25 +173,13 @@ def test_empty_listing_shows_one_line():
     assert xbmcplugin.ITEMS[0][1] == BASE + "?action=noop"
 
 
-def test_more_entry_opens_the_next_page():
-    page = BASE + "browse/c1/lib"
-    browse_view.show(7, Listing("movies", (entry("a"),), next_start=200), page)
-    _, url, item, folder = xbmcplugin.ITEMS[-1]
-    assert url == page + "?start=200"
-    assert folder is True
-    assert item.label == "More …"
-    assert item.getProperty("IsPlayable") != "true"
-    assert item.getProperty("SpecialSort") == "bottom"
-
-
-def test_next_page_without_a_page_url_is_refused():
-    with pytest.raises(ValueError):
-        browse_view.show(7, Listing("movies", (entry("a"),), next_start=200))
-
-
-def test_no_more_entry_on_the_last_page():
-    browse_view.show(7, Listing("movies", (entry("a"),)), BASE + "browse/c1/lib")
-    assert len(xbmcplugin.ITEMS) == 1
+def test_a_big_folder_is_one_list_without_a_more_row():
+    """The skin's own jump and sort need the whole folder in one container."""
+    entries = tuple(entry("m%04d" % i, title="m%04d" % i) for i in range(1000))
+    browse_view.show(7, Listing("movies", entries), BASE + "browse/c1/lib")
+    assert xbmcplugin.BATCHES == [1000]
+    assert [i.label for _, _, i, _ in xbmcplugin.ITEMS] == ["m%04d" % i for i in range(1000)]
+    assert not any("start=" in u or i.getProperty("SpecialSort") for _, u, i, _ in xbmcplugin.ITEMS)
 
 
 def test_text_hook_is_used():
@@ -291,11 +279,11 @@ def test_play_all_keeps_the_play_urls_of_songs():
     assert xbmc.PLAYED[0][0].entries[0][0] == BASE + "play/c1/s1"
 
 
-def test_a_song_of_a_later_page_carries_its_start_and_title():
+def test_a_song_carries_its_list_and_title():
     browse_view.show(7, Listing("songs", (entry("s1", "Audio", False, "song", title="A & B"),)),
-                     BASE + "browse/c1/alb", start=200)
+                     BASE + "browse/c1/alb")
     assert xbmcplugin.ITEMS[0][1] == (
-        BASE + "?action=play_song&connection=c1&item=s1&list=children/alb&start=200&title=A+%26+B")
+        BASE + "?action=play_song&connection=c1&item=s1&list=children/alb&title=A+%26+B")
 
 
 def test_play_song_queues_only_songs_and_the_single_song_has_its_title():

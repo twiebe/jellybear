@@ -19,31 +19,29 @@ def service(*sources, **kw):
     return BrowseService(sources_of(mapping), clock, **kw), clock
 
 
-def test_children_come_one_page_at_a_time():
+def test_a_folder_comes_whole_in_one_listing():
     src = FakeBrowseSource(total=1203)
     svc, _ = service(src)
-    first = svc.listing("c1", "children/P", 0)
-    assert len(first.entries) == 200 and first.next_start == 200
-    last = svc.listing("c1", "children/P", 1200)
-    assert len(last.entries) == 3 and last.next_start is None
-    assert src.calls == [("children", "P", 0, 200), ("children", "P", 1200, 200)]
+    listing = svc.listing("c1", "children/P")
+    assert len(listing.entries) == 1203
+    assert listing.entries[0].item_id == "P-0" and listing.entries[-1].item_id == "P-1202"
+    svc.listing("c1", "children/P")
+    assert src.calls == [("children", "P")]
 
 
-def test_pages_are_cached_by_start():
-    src = FakeBrowseSource(total=450)
+def test_a_folder_of_10000_is_still_cached():
+    src = FakeBrowseSource(total=10000)
     svc, _ = service(src)
-    svc.listing("c1", "children/P", 0)
-    svc.listing("c1", "children/P", 200)
-    svc.listing("c1", "children/P", 0)
-    svc.listing("c1", "children/P", 200)
-    assert len(src.calls) == 2
+    svc.listing("c1", "children/P")
+    svc.listing("c1", "children/P")
+    assert len(src.calls) == 1
 
 
 def test_playlist_listing_is_whole():
     src = FakeBrowseSource(playlist_items=[make_entry("i%d" % i) for i in range(250)])
     svc, _ = service(src)
     listing = svc.listing("c1", "playlist/L")
-    assert len(listing.entries) == 250 and listing.next_start is None
+    assert len(listing.entries) == 250
     assert src.calls == [("playlist_items", "L")]
 
 
@@ -309,13 +307,12 @@ def test_a_source_swapped_while_it_is_looked_up_is_not_cached():
     assert len(svc.listing("c1", "children/P").entries) == 2
 
 
-@pytest.mark.parametrize("path,start", [
-    ("children/../x", 0), ("children/", 0), ("nope", 0), ("views", 5), ("playlist/L", 1),
-    ("playlists", 1), ("children/a/b", 0), ("", 0), ("children/P", -1)])
-def test_bad_path_raises_value_error(path, start):
+@pytest.mark.parametrize("path", [
+    "children/../x", "children/", "nope", "children/a/b", "", "playlist/", "views/x"])
+def test_bad_path_raises_value_error(path):
     svc, _ = service(FakeBrowseSource())
     with pytest.raises(ValueError):
-        svc.listing("c1", path, start)
+        svc.listing("c1", path)
 
 
 def test_listing_does_not_hold_the_lock_while_fetching():
@@ -458,14 +455,14 @@ def test_a_bug_in_the_fetch_is_refused_and_logged(exc, caplog):
 
 
 @pytest.mark.parametrize("req", [
-    {"path": "children/../x"}, {"path": "nope"}, {"start": -1}, {"start": "5"},
-    {"path": "views", "start": 3}, {"start": True}, {"start": 1.0}, {"path": 5},
+    {"path": "children/../x"}, {"path": "nope"}, {"path": 5},
     {"connection_id": 5}, {"connection_id": None}])
 def test_bad_path_is_a_bad_request(req):
     svc, _ = service(FakeBrowseSource(total=1))
     assert ask(svc, **req) == {"ok": False, "error": "bad request"}
 
 
-def test_ipc_start_is_optional():
-    svc, _ = service(FakeBrowseSource(total=1))
-    assert ask(svc)["ok"] is True
+def test_ipc_ignores_a_start_of_a_0_3_2_plugin():
+    svc, _ = service(FakeBrowseSource(total=250))
+    out = ask(svc, start=200)
+    assert out["ok"] is True and len(listing_from_json(out["listing"]).entries) == 250

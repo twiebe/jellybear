@@ -287,7 +287,7 @@ def _default_browse_connections():
     return composition.read_connections()
 
 
-def _fetch(cid: str, path: str, start: int, request, browse, browse_choices) -> Tuple[Optional[Listing], str]:
+def _fetch(cid: str, path: str, request, browse, browse_choices) -> Tuple[Optional[Listing], str]:
     """One browse listing and, when there is none, why: ``unreachable`` or ``""``."""
     try:
         known = cid in browse_choices()
@@ -297,12 +297,12 @@ def _fetch(cid: str, path: str, start: int, request, browse, browse_choices) -> 
     if not known:
         _LOG.info("browse of %s: connection unknown or leaving", cid)
         return None, ""
-    message = {"op": "browse", "connection_id": cid, "path": path, "start": start}
+    message = {"op": "browse", "connection_id": cid, "path": path}
     try:
         answer = request(message, timeout=BROWSE_TIMEOUT, max_answer=ipc.MAX_BROWSE_ANSWER)
     except ipc.IpcServiceDown as exc:
         _LOG.info("service not running for browse (%s), listing in-process", exc)
-        return _fallback_listing(cid, path, start, browse)
+        return _fallback_listing(cid, path, browse)
     except ipc.IpcTimeout as exc:   # the service still fetches: a second fetch here doubles it
         _LOG.info("browse of %s: %s", path, exc)
         return None, "unreachable"
@@ -320,17 +320,17 @@ def _fetch(cid: str, path: str, start: int, request, browse, browse_choices) -> 
     # or starting): browse_choices above knows it
     if error in ("unknown op", "unknown connection"):
         _LOG.info("browse of %s: service answered %s, listing in-process", path, error)
-        return _fallback_listing(cid, path, start, browse)
+        return _fallback_listing(cid, path, browse)
     if error == "unreachable":
         return None, "unreachable"
     _LOG.warning("browse of %s: service answered %s", path, error)
     return None, ""
 
 
-def _fallback_listing(cid: str, path: str, start: int, browse) -> Tuple[Optional[Listing], str]:
+def _fallback_listing(cid: str, path: str, browse) -> Tuple[Optional[Listing], str]:
     from jellybear.app.browse_service import BadBrowsePath, UnknownConnection
     try:
-        return (browse or _default_browse)().listing(cid, path, start), ""
+        return (browse or _default_browse)().listing(cid, path), ""
     except (ConnectionLost, AuthRejected):
         return None, "unreachable"
     except (BadBrowsePath, UnknownConnection, ServerRefused) as exc:
@@ -355,10 +355,10 @@ def _notify_unreachable(ui, name: str, text) -> None:
     ui.notify(text("unreachable", {"name": name}))
 
 
-def _listing(cid, path, start, request, browse, browse_choices, ui=None, connections=None,
+def _listing(cid, path, request, browse, browse_choices, ui=None, connections=None,
              text=strings.browse_text) -> Optional[Listing]:
     """The listing, or None (shown as the ``empty`` line); an unreachable server is notified."""
-    listing, why = _fetch(cid, path, start, request, browse, browse_choices)
+    listing, why = _fetch(cid, path, request, browse, browse_choices)
     if why == "unreachable":
         name = _name_of(cid, connections) if connections else cid
         _notify_unreachable(ui or _default_ui(), name, text)
@@ -404,7 +404,7 @@ def _views_of_all(conns, request, browse, choices) -> list:
 
     def fetch(i: int, cid: str) -> None:
         try:
-            out[i] = _fetch(cid, "views", 0, request, browse, lambda: choices)
+            out[i] = _fetch(cid, "views", request, browse, lambda: choices)
         except Exception:
             _LOG.warning("browse of %s failed", cid, exc_info=True)
     threads = [threading.Thread(target=fetch, args=(i, c.id), name="jellybear-root-%d" % i,
@@ -455,20 +455,12 @@ def _root(handle: int, request, connections, failures, browse=None, browse_choic
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=stored)
 
 
-def _start_of(query: str) -> Optional[int]:
-    """The ``start`` of a browse URL: absent is 0, anything but one plain number is None."""
-    values = parse_qs(query.lstrip("?"), keep_blank_values=True).get("start", ["0"])
-    if len(values) != 1 or not re.fullmatch(r"[0-9]{1,9}", values[0]):
-        return None
-    return int(values[0])
-
-
-def _show(handle, listing, page_url, text, lead=None, start=0) -> None:
+def _show(handle, listing, page_url, text, lead=None) -> None:
     for url, label in lead or ():
         line = xbmcgui.ListItem(label=label)
         line.setProperty("IsPlayable", "false")
         xbmcplugin.addDirectoryItem(handle, url, line, isFolder=False)
-    browse_view.show(handle, listing or Listing("files", ()), page_url, text, start)
+    browse_view.show(handle, listing or Listing("files", ()), page_url, text)
 
 
 def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
@@ -477,27 +469,26 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
     if not url.startswith(browse_view.FOLDER_URLS):
         return False
     query = inline or (argv[2] if len(argv) > 2 else "")
-    start = _start_of(query)
     choices = browse_choices or _default_browse_choices
     ui = ui or _default_ui()
     connections = connections or _default_browse_connections
     lead = ()
-    if (m := _BROWSE.match(url)) and start is not None:
+    if m := _BROWSE.match(url):      # a ?start= of a 0.3.2 "More" page opens the whole folder
         cid, path = m.group(1), "children/" + m.group(2)
     elif (m := _PLAYLISTS.match(url)) and not query.strip("?"):
-        cid, path, start = m.group(1), "playlists", 0
+        cid, path = m.group(1), "playlists"
     elif (m := _PLAYLIST.match(url)) and not query.strip("?"):
-        cid, path, start = m.group(1), "playlist/" + m.group(2), 0
+        cid, path = m.group(1), "playlist/" + m.group(2)
         lead = [("%s?action=play_all&connection=%s&playlist=%s" % (ROOT, cid, m.group(2)),
                  text("play_all", {}))]
     else:
         _LOG.warning("bad browse url")
         xbmcplugin.endOfDirectory(handle, False)
         return True
-    listing = _listing(cid, path, start, request, browse, choices, ui, connections, text)
+    listing = _listing(cid, path, request, browse, choices, ui, connections, text)
     if lead and not (listing and any(not e.folder for e in listing.entries)):
         lead = ()           # nothing to play: only the empty line
-    _show(handle, listing, url, text, lead, start or 0)
+    _show(handle, listing, url, text, lead)
     return True
 
 
@@ -507,7 +498,7 @@ def _play_all(query: str, request, ui, connections, browse, browse_choices, text
     if not (re.fullmatch(_ID, cid) and re.fullmatch(_ID, playlist)):
         _LOG.warning("play_all with bad ids")
         return
-    listing = _listing(cid, "playlist/" + playlist, 0, request, browse,
+    listing = _listing(cid, "playlist/" + playlist, request, browse,
                        browse_choices or _default_browse_choices, ui or _default_ui(),
                        connections or _default_browse_connections, text)
     if listing is None:
@@ -521,15 +512,14 @@ _LIST = re.compile(r"\A(?:children|playlist)/%s\Z" % _ID)
 
 
 def _song_query(query: str):
-    """(connection, item, list path, start, title) of a play_song query; None when it is bad."""
+    """(connection, item, list path, title) of a play_song query; None when it is bad. A
+    ``start`` of a 0.3.2 row is left out: the list is whole now."""
     values = parse_qs(query.lstrip("?"))
     cid, item = values.get("connection", [""])[0], values.get("item", [""])[0]
     path, title = values.get("list", [""])[0], values.get("title", [""])[0]
-    start = _start_of(query)
-    if (not (re.fullmatch(_ID, cid) and re.fullmatch(_ID, item)) or start is None
-            or (path and not _LIST.match(path))):
+    if not (re.fullmatch(_ID, cid) and re.fullmatch(_ID, item)) or (path and not _LIST.match(path)):
         return None
-    return cid, item, path, start, title
+    return cid, item, path, title
 
 
 def _play_song(query: str, request, ui, connections, browse, browse_choices, text) -> None:
@@ -538,10 +528,10 @@ def _play_song(query: str, request, ui, connections, browse, browse_choices, tex
     if parsed is None:
         _LOG.warning("play_song with bad ids")
         return
-    cid, item, path, start, title = parsed
+    cid, item, path, title = parsed
     listing = None
     if path:
-        listing = _listing(cid, path, start, request, browse,
+        listing = _listing(cid, path, request, browse,
                            browse_choices or _default_browse_choices, ui or _default_ui(),
                            connections or _default_browse_connections, text)
     browse_view.play_song(listing, cid, item, title)

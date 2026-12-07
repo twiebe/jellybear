@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import threading
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from jellybear.domain.browse import BrowseEntry
 from jellybear.domain.model import Library
@@ -39,10 +39,9 @@ class FakeBrowseSource:
         self._enter("views")
         return list(self.libraries)
 
-    def children(self, parent_id: str, start: int, limit: int) -> Tuple[List[BrowseEntry], int]:
-        self._enter("children", parent_id, start, limit)
-        stop = min(start + limit, self.total)
-        return [make_entry("%s-%d" % (parent_id, i)) for i in range(start, stop)], self.total
+    def children(self, parent_id: str) -> List[BrowseEntry]:
+        self._enter("children", parent_id)
+        return [make_entry("%s-%d" % (parent_id, i)) for i in range(self.total)]
 
     def playlists(self, view_id: str) -> List[BrowseEntry]:
         self._enter("playlists", view_id)

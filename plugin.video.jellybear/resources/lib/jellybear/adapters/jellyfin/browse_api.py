@@ -4,7 +4,7 @@ The wire layer only. It returns raw item dicts; the browse adapter above maps th
 """
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List
 
 from jellybear import log
 from jellybear.adapters.jellyfin.artwork import ArtUrls
@@ -44,20 +44,16 @@ class JellyfinBrowse:
             views.append(Library(i["Id"], i.get("Name", ""), i.get("CollectionType") or ""))
         return views
 
-    def children(self, parent_id: str, start: int, limit: int) -> Tuple[List[dict], int]:
-        answer = self._client.get("/Items", {
+    def children(self, parent_id: str) -> List[dict]:
+        return self._all("/Items", {
             "parentId": parent_id,
             "recursive": "false",
             "userId": self._user_id,
             "sortBy": "ParentIndexNumber,IndexNumber,SortName",
-            "startIndex": start,
-            "limit": limit,
             "fields": BROWSE_FIELDS,
             "enableUserData": "true",
             "enableTotalRecordCount": "true",
-        }, timeout=TIMEOUT)
-        items = _items(answer)
-        return items, _total(answer, len(items))
+        })
 
     def playlists(self, view_id: str) -> List[dict]:
         answer = self._client.get("/Items", {
@@ -71,16 +67,19 @@ class JellyfinBrowse:
         return _items(answer)
 
     def playlist_items(self, playlist_id: str) -> List[dict]:
+        return self._all("/Playlists/%s/Items" % playlist_id, {
+            "userId": self._user_id,
+            "fields": BROWSE_FIELDS,
+            "enableUserData": "true",
+        })
+
+    def _all(self, path: str, params: dict) -> List[dict]:
+        """Every item of a listing, read in pages of PAGE_SIZE, in server order."""
         raws: List[dict] = []
         start = 0
         while True:
-            answer = self._client.get("/Playlists/%s/Items" % playlist_id, {
-                "userId": self._user_id,
-                "startIndex": start,
-                "limit": PAGE_SIZE,
-                "fields": BROWSE_FIELDS,
-                "enableUserData": "true",
-            }, timeout=TIMEOUT)
+            answer = self._client.get(path, dict(params, startIndex=start, limit=PAGE_SIZE),
+                                      timeout=TIMEOUT)
             page = _items(answer)
             raws.extend(page)
             start += PAGE_SIZE
@@ -111,9 +110,8 @@ class JellyfinBrowseSource:
     def views(self) -> List[Library]:
         return self._api.views()
 
-    def children(self, parent_id: str, start: int, limit: int) -> Tuple[List[BrowseEntry], int]:
-        raws, total = self._api.children(parent_id, start, limit)
-        return self._entries(raws), total
+    def children(self, parent_id: str) -> List[BrowseEntry]:
+        return self._entries(self._api.children(parent_id))
 
     def playlists(self, view_id: str) -> List[BrowseEntry]:
         return self._entries(self._api.playlists(view_id))

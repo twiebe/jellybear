@@ -495,14 +495,14 @@ class Browse:
             raise self.answer
         if self.answer is not None:
             return self.answer
-        got = self.listings[(msg["connection_id"], msg["path"], msg["start"])]
+        got = self.listings[(msg["connection_id"], msg["path"])]
         if isinstance(got, Exception):
             raise got
         return {"ok": True, "listing": listing_to_json(got)}
 
-    def listing(self, cid, path, start=0):
-        self.fallback_calls.append((cid, path, start))
-        return self.listings[(cid, path, start)]
+    def listing(self, cid, path):
+        self.fallback_calls.append((cid, path))
+        return self.listings[(cid, path)]
 
 
 def browse_run(url, browse, choices=None, conns=None, query="", ui=None, handle=3, failures=None,
@@ -526,18 +526,18 @@ def shown():
 
 
 def test_root_lists_browse_libraries_playlists_then_setup():
-    b = Browse({("c1", "views", 0): views_of("c1", "v1", "v2", playlists=2)})
+    b = Browse({("c1", "views"): views_of("c1", "v1", "v2", playlists=2)})
     browse_run(ROOT, b, choices={"c1": {"v1"}}, failures=lambda: failed(2))
     assert shown() == [
         (ROOT + "?action=retry", "32180", False),
         (BR + "c1/v1", "v1", True),
         (ROOT + "playlists/c1", "Playlists", True),
         (ROOT + "?action=setup", "32002", False)]
-    assert b.sent[0][0] == {"op": "browse", "connection_id": "c1", "path": "views", "start": 0}
+    assert b.sent[0][0] == {"op": "browse", "connection_id": "c1", "path": "views"}
 
 
 def test_root_orders_error_move_libraries_playlists_setup():
-    b = Browse({("c1", "views", 0): views_of("c1", "v1", "v2", playlists=2)})
+    b = Browse({("c1", "views"): views_of("c1", "v1", "v2", playlists=2)})
     browse_run(ROOT, b, choices={"c1": {"v1"}}, failures=lambda: failed(2),
                move=Move(pending=True))
     assert shown() == [
@@ -549,8 +549,8 @@ def test_root_orders_error_move_libraries_playlists_setup():
 
 
 def test_root_labels_with_the_connection_when_there_are_two():
-    b = Browse({("c1", "views", 0): views_of("c1", "v1", playlists=1),
-                ("c2", "views", 0): views_of("c2", "w1", playlists=1)})
+    b = Browse({("c1", "views"): views_of("c1", "v1", playlists=1),
+                ("c2", "views"): views_of("c2", "w1", playlists=1)})
     browse_run(ROOT, b, choices={"c1": {"v1"}, "c2": {"w1"}},
                conns=Conns([conn("c1", "Home"), conn("c2", "Work")]))
     assert [l for _, l, _ in shown()] == [
@@ -558,7 +558,7 @@ def test_root_labels_with_the_connection_when_there_are_two():
 
 
 def test_root_survives_one_failing_connection():
-    b = Browse({("c1", "views", 0): RuntimeError("boom"), ("c2", "views", 0): views_of("c2", "w1")})
+    b = Browse({("c1", "views"): RuntimeError("boom"), ("c2", "views"): views_of("c2", "w1")})
     browse_run(ROOT, b, choices={"c1": {"v1"}, "c2": {"w1"}},
                conns=Conns([conn("c1", "Home"), conn("c2", "Work")]))
     assert [l for _, l, _ in shown()] == ["w1 (Work)", "32002"]
@@ -568,7 +568,7 @@ def test_root_survives_one_failing_connection():
 def test_root_shows_a_named_connection_by_its_name():
     named = conn("c1", "Home")
     named.name = "Büro"
-    b = Browse({("c1", "views", 0): views_of("c1", "v1"), ("c2", "views", 0): views_of("c2", "w1")})
+    b = Browse({("c1", "views"): views_of("c1", "v1"), ("c2", "views"): views_of("c2", "w1")})
     browse_run(ROOT, b, choices={"c1": {"v1"}, "c2": {"w1"}},
                conns=Conns([named, conn("c2", "Work")]))
     assert [l for _, l, _ in shown()] == ["v1 (Büro)", "w1 (Work)", "32002"]
@@ -595,8 +595,8 @@ def test_root_asks_its_connections_at_the_same_time():
             else:
                 c2_asked.set()
             return super().request(msg, timeout, max_answer)
-    b = Slow({("c1", "views", 0): views_of("c1", "v1", playlists=1),
-              ("c2", "views", 0): views_of("c2", "w1", playlists=1)})
+    b = Slow({("c1", "views"): views_of("c1", "v1", playlists=1),
+              ("c2", "views"): views_of("c2", "w1", playlists=1)})
     browse_run(ROOT, b, choices={"c1": {"v1"}, "c2": {"w1"}},
                conns=Conns([conn("c1", "Home"), conn("c2", "Work")]))
     assert overlap == [True]
@@ -624,7 +624,7 @@ def test_the_fallback_is_built_once_when_connections_ask_at_once():
     import threading
     import time
     from fakes import FakeUi
-    b = Browse({("c1", "views", 0): views_of("c1", "v1"), ("c2", "views", 0): views_of("c2", "w1")},
+    b = Browse({("c1", "views"): views_of("c1", "v1"), ("c2", "views"): views_of("c2", "w1")},
                answer=ipc.IpcServiceDown("no port"))
     built = []
 
@@ -649,7 +649,7 @@ def test_root_skips_one_bad_library_entry(monkeypatch):
             raise TypeError("odd")
         return real(e)
     monkeypatch.setattr(browse_view, "list_item", item)
-    b = Browse({("c1", "views", 0): views_of("c1", "v1", "v2", playlists=1)})
+    b = Browse({("c1", "views"): views_of("c1", "v1", "v2", playlists=1)})
     browse_run(ROOT, b, choices={"c1": {"v1", "v2"}})
     assert [l for _, l, _ in shown()] == ["v2", "Playlists", "32002"]
     assert xbmcplugin.ENDED[-1] == (3, True)
@@ -685,41 +685,43 @@ def test_noop_action_does_nothing():
 
 
 def test_browse_route_lists_children():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"), entry("c1", "f", True)))})
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"), entry("c1", "f", True)))})
     browse_run(BR + "c1/p", b)
     assert shown() == [(ROOT + "play/c1/movie/m1", "m1", False), (BR + "c1/f", "f", True)]
-    assert b.sent[0] == ({"op": "browse", "connection_id": "c1", "path": "children/p", "start": 0},
+    assert b.sent[0] == ({"op": "browse", "connection_id": "c1", "path": "children/p"},
                          30, ipc.MAX_BROWSE_ANSWER)
     assert xbmcplugin.ENDED[-1] == (3, True)
 
 
-def test_browse_route_passes_start():
-    nxt = Listing("movies", (entry("c1", "m1"),), next_start=400)
-    b = Browse({("c1", "children/p", 200): nxt})
-    browse_run(BR + "c1/p", b, query="?start=200")
-    assert b.sent[0][0]["start"] == 200
-    assert shown()[-1][0] == BR + "c1/p?start=400"
-    browse_run(BR + "c1/p?start=200", b)         # the query may also ride in the url
-    assert b.sent[-1][0]["start"] == 200
+def test_a_more_page_of_0_3_2_opens_the_whole_folder():
+    """A ?start= kept from a 0.3.2 "More" row (favourite, history) lists the whole folder."""
+    whole = Listing("movies", tuple(entry("c1", "m%d" % i) for i in range(250)))
+    b = Browse({("c1", "children/p"): whole})
+    for url, query in ((BR + "c1/p", "?start=200"), (BR + "c1/p?start=200", ""),
+                       (BR + "c1/p", "?start=x")):
+        xbmcplugin.ITEMS.clear()
+        browse_run(url, b, query=query)
+        assert b.sent[-1][0] == {"op": "browse", "connection_id": "c1", "path": "children/p"}
+        assert len(shown()) == 250 and "start=" not in shown()[-1][0]
 
 
 def test_browse_falls_back_without_service():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer=ipc.IpcServiceDown("no port"))
     browse_run(BR + "c1/p", b)
-    assert b.fallback_calls == [("c1", "children/p", 0)]
+    assert b.fallback_calls == [("c1", "children/p")]
     assert [l for _, l, _ in shown()] == ["m1"]
 
 
 def test_browse_falls_back_when_nothing_listens():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer=ipc.IpcServiceDown("refused"))
     browse_run(BR + "c1/p", b)
-    assert b.fallback_calls == [("c1", "children/p", 0)]
+    assert b.fallback_calls == [("c1", "children/p")]
 
 
 def test_a_slow_service_is_unreachable_without_a_second_fetch():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer=ipc.IpcTimeout("slow"))
     ui = browse_run(BR + "c1/p", b)
     assert b.fallback_calls == []
@@ -728,7 +730,7 @@ def test_a_slow_service_is_unreachable_without_a_second_fetch():
 
 
 def test_a_broken_answer_shows_empty_without_a_second_fetch():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer=ipc.IpcError("bad answer"))
     ui = browse_run(BR + "c1/p", b)
     assert b.fallback_calls == [] and ui.of("notify") == []
@@ -745,22 +747,22 @@ def test_a_slow_service_in_the_root_is_one_notice():
 
 def test_a_connection_the_service_does_not_know_yet_lists_in_process():
     """I3: right after setup, or before the service added its connections."""
-    b = Browse({("c1", "views", 0): views_of("c1", "v1"),
-                ("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "views"): views_of("c1", "v1"),
+                ("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer={"ok": False, "error": "unknown connection"})
     browse_run(ROOT, b, choices={"c1": {"v1"}})
     assert [l for _, l, _ in shown()] == ["v1", "32002"]
     xbmcplugin.reset()
     browse_run(BR + "c1/p", b)
     assert [l for _, l, _ in shown()] == ["m1"]
-    assert b.fallback_calls == [("c1", "views", 0), ("c1", "children/p", 0)]
+    assert b.fallback_calls == [("c1", "views"), ("c1", "children/p")]
 
 
 def test_browse_falls_back_on_unknown_op():
-    b = Browse({("c1", "children/p", 0): Listing("movies", (entry("c1", "m1"),))},
+    b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer={"ok": False, "error": "unknown op"})
     browse_run(BR + "c1/p", b)
-    assert b.fallback_calls == [("c1", "children/p", 0)]
+    assert b.fallback_calls == [("c1", "children/p")]
 
 
 def test_unknown_connection_shows_empty_list():
@@ -786,13 +788,13 @@ def test_unreachable_subfolder_notifies_and_shows_empty():
 
 
 def test_playlists_route():
-    b = Browse({("c1", "playlists", 0): Listing("files", (entry("c1", "pl", True, kind="Playlist"),))})
+    b = Browse({("c1", "playlists"): Listing("files", (entry("c1", "pl", True, kind="Playlist"),))})
     browse_run(ROOT + "playlists/c1", b)
     assert shown() == [(ROOT + "playlist/c1/pl", "pl", True)]
 
 
 def test_playlist_route_starts_with_play_all():
-    b = Browse({("c1", "playlist/pl", 0): Listing("movies", (entry("c1", "m1"),))})
+    b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"),))})
     browse_run(ROOT + "playlist/c1/pl", b)
     assert shown() == [(ROOT + "?action=play_all&connection=c1&playlist=pl", "Play all", False),
                        (ROOT + "play/c1/movie/m1", "m1", False)]
@@ -800,7 +802,7 @@ def test_playlist_route_starts_with_play_all():
 
 
 def test_play_all_action_plays_the_playlist():
-    b = Browse({("c1", "playlist/pl", 0): Listing("movies", (entry("c1", "m1"), entry("c1", "m2")))})
+    b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"), entry("c1", "m2")))})
     browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
     (playlist, _), = xbmc.PLAYED
     assert playlist.type == xbmc.PLAYLIST_VIDEO
@@ -810,11 +812,11 @@ def test_play_all_action_plays_the_playlist():
 
 def test_play_all_of_songs_uses_the_music_playlist():
     songs = Listing("songs", (entry("c1", "s1", media="song"), entry("c1", "s2", media="song")))
-    b = Browse({("c1", "playlist/pl", 0): songs})
+    b = Browse({("c1", "playlist/pl"): songs})
     browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
     assert xbmc.PLAYED[0][0].type == xbmc.PLAYLIST_MUSIC
     mixed = Listing("videos", (entry("c1", "s1", media="song"), entry("c1", "m1")))
-    b = Browse({("c1", "playlist/pl", 0): mixed})
+    b = Browse({("c1", "playlist/pl"): mixed})
     browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
     assert xbmc.PLAYED[1][0].type == xbmc.PLAYLIST_VIDEO
 
@@ -826,9 +828,8 @@ def test_play_all_with_bad_ids_does_nothing():
 
 
 @pytest.mark.parametrize("url, query", [
-    (BR + "x/../y", ""), (BR + "c1/p", "?start=-1"), (BR + "c1/p", "?start=x"),
-    (BR + "c1/p/extra", ""), (BR + "c1", ""), (ROOT + "playlists/c1/x", ""),
-    (ROOT + "playlist/c1", ""), (BR + "c1/p", "?start=1&start=2")])
+    (BR + "x/../y", ""), (BR + "c1/p/extra", ""), (BR + "c1", ""),
+    (ROOT + "playlists/c1/x", ""), (ROOT + "playlist/c1", "")])
 def test_bad_browse_url_fails_quietly(url, query):
     b = Browse()
     browse_run(url, b, query=query)
@@ -849,7 +850,7 @@ def test_play_route_unchanged():
     (None, [ROOT + "?action=noop"])])
 def test_playlist_without_playables_has_no_play_all(listing, urls):
     b = Browse(answer={"ok": False, "error": "refused"}) if listing is None \
-        else Browse({("c1", "playlist/pl", 0): listing})
+        else Browse({("c1", "playlist/pl"): listing})
     browse_run(ROOT + "playlist/c1/pl", b)
     assert [u for u, _, _ in shown()] == urls
     assert not any("action=play_all" in u for u, _, _ in shown())
@@ -882,7 +883,7 @@ def test_unreachable_notice_survives_an_unreadable_connection_list():
 
 def test_the_fallback_is_built_once_per_run():
     from fakes import FakeUi
-    b = Browse({("c1", "views", 0): views_of("c1", "v1"), ("c2", "views", 0): views_of("c2", "w1")},
+    b = Browse({("c1", "views"): views_of("c1", "v1"), ("c2", "views"): views_of("c2", "w1")},
                answer=ipc.IpcServiceDown("no port"))
     built = []
 
@@ -898,9 +899,9 @@ def test_the_fallback_is_built_once_per_run():
 
 def test_the_injected_text_labels_everything():
     from fakes import FakeUi
-    b = Browse({("c1", "views", 0): views_of("c1", "v1", playlists=1),
-                ("c1", "playlist/pl", 0): Listing("movies", (entry("c1", "m1"),)),
-                ("c1", "children/e", 0): Listing("movies", ())})
+    b = Browse({("c1", "views"): views_of("c1", "v1", playlists=1),
+                ("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"),)),
+                ("c1", "children/e"): Listing("movies", ())})
     seen = []
 
     def text(key, values):
@@ -1289,7 +1290,7 @@ def song_entry(item_id, track):
 
 def test_play_song_plays_the_album_from_that_song_on():
     album = Listing("songs", tuple(song_entry("s%d" % n, n) for n in (1, 2, 3, 4)))
-    b = Browse({("c1", "children/alb", 0): album})
+    b = Browse({("c1", "children/alb"): album})
     browse_run(ROOT, b, query="?action=play_song&connection=c1&item=s2&list=children/alb",
                handle=-1)
     (playlist, _), = xbmc.PLAYED
@@ -1308,7 +1309,7 @@ def test_play_song_without_a_list_plays_that_song():
 
 
 def test_play_song_not_in_its_list_plays_that_song():
-    b = Browse({("c1", "children/alb", 0): Listing("songs", (song_entry("s1", 1),))})
+    b = Browse({("c1", "children/alb"): Listing("songs", (song_entry("s1", 1),))})
     browse_run(ROOT, b, query="?action=play_song&connection=c1&item=s9&list=children/alb",
                handle=-1)
     assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [ROOT + "play/c1/s9"]
@@ -1342,15 +1343,16 @@ def test_play_song_resolved_by_kodi_with_bad_ids_fails_cleanly():
     assert [ok for _, ok, _ in xbmcplugin.RESOLVED] == [False] and xbmc.PLAYED == []
 
 
-def test_play_song_fetches_the_page_it_came_from():
-    page2 = Listing("songs", (song_entry("s7", 7), song_entry("s8", 8)))
-    b = Browse({("c1", "children/alb", 200): page2})
+def test_a_song_row_of_0_3_2_with_a_start_plays_from_the_whole_list():
+    album = Listing("songs", (song_entry("s7", 7), song_entry("s8", 8), song_entry("s9", 9)))
+    b = Browse({("c1", "children/alb"): album})
     browse_run(ROOT, b, query="?action=play_song&connection=c1&item=s8&list=children/alb&start=200",
                handle=-1)
-    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [ROOT + "play/c1/s8"]
+    assert b.sent[-1][0]["path"] == "children/alb" and "start" not in b.sent[-1][0]
+    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [ROOT + "play/c1/s8", ROOT + "play/c1/s9"]
 
 
-def test_a_later_page_lists_songs_with_its_start():
-    b = Browse({("c1", "children/p", 200): Listing("songs", (song_entry("s7", 7),))})
-    browse_run(BR + "c1/p", b, query="?start=200")
-    assert "&list=children/p&start=200&" in shown()[0][0]
+def test_song_rows_name_their_list_without_a_start():
+    b = Browse({("c1", "children/p"): Listing("songs", (song_entry("s7", 7),))})
+    browse_run(BR + "c1/p", b)
+    assert "&list=children/p&title=" in shown()[0][0]

@@ -440,10 +440,6 @@ msgctxt "#32245"
 msgid "{name} ({connection})"
 msgstr "{name} ({connection})"
 
-msgctxt "#32246"
-msgid "More …"
-msgstr "Mehr …"
-
 msgctxt "#32280"
 msgid "Remove Jellyfin for Kodi's entries"
 msgstr "Einträge von Jellyfin für Kodi entfernen"

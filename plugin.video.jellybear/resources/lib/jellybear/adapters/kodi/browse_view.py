@@ -40,24 +40,23 @@ def url_of(entry: BrowseEntry) -> str:
     return "%splay/%s/%s" % (BASE, cid, item)
 
 
-def list_path_of(page_url: str, start: int = 0) -> Tuple[str, int]:
-    """(path, start) of the page the songs are listed on: ``children/<id>`` or
-    ``playlist/<id>``, and where the page starts; ("", 0) for any other page."""
+def list_path_of(page_url: str) -> str:
+    """The list the songs of a page are on: ``children/<id>`` or ``playlist/<id>``; "" for
+    any other page."""
     m = _PAGE_LIST.match(page_url)
     if not m:
-        return "", 0
-    return ("children/" if m.group(1) == "browse" else "playlist/") + m.group(2), start
+        return ""
+    return ("children/" if m.group(1) == "browse" else "playlist/") + m.group(2)
 
 
-def song_url(entry: BrowseEntry, song_list: Tuple[str, int] = ("", 0)) -> str:
+def song_url(entry: BrowseEntry, song_list: str = "") -> str:
     """A song's row in a listing: an action, so Kodi runs the plugin on a click in any skin
     (a playable plugin song in a video window goes to the video info page under
     selectaction Info and nothing starts)."""
-    path, start = song_list
     url = "%s?action=%s&connection=%s&item=%s" % (BASE, PLAY_SONG_ACTION, entry.connection_id,
                                                  entry.item_id)
-    if path:
-        url += "&list=" + path + ("&start=%d" % start if start else "")
+    if song_list:
+        url += "&list=" + song_list
     return url + "&" + urlencode({"title": entry.title})
 
 
@@ -110,14 +109,14 @@ def _is_song_row(entry: BrowseEntry) -> bool:
     return entry.media == "song" and not entry.folder
 
 
-def _row_url(entry: BrowseEntry, song_list: Optional[Tuple[str, int]]) -> str:
+def _row_url(entry: BrowseEntry, song_list: Optional[str]) -> str:
     if song_list is not None and _is_song_row(entry):
         return song_url(entry, song_list)
     return url_of(entry)
 
 
-def list_item(entry: BrowseEntry, song_list: Optional[Tuple[str, int]] = None) -> xbmcgui.ListItem:
-    """``song_list`` not None: a song is an action row ((path, start) of its list, ("", 0) for none)."""
+def list_item(entry: BrowseEntry, song_list: Optional[str] = None) -> xbmcgui.ListItem:
+    """``song_list`` not None: a song is an action row (the path of its list, "" for none)."""
     action = song_list is not None and _is_song_row(entry)
     item = xbmcgui.ListItem(entry.title, path=_row_url(entry, song_list), offscreen=True)
     if entry.media in _MUSIC:
@@ -136,7 +135,7 @@ def list_item(entry: BrowseEntry, song_list: Optional[Tuple[str, int]] = None) -
 
 
 def items_of(entries: Iterable[BrowseEntry],
-             song_list: Optional[Tuple[str, int]] = None) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
+             song_list: Optional[str] = None) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
     """(url, list item, is folder) of each entry; one Kodi refuses is skipped and logged."""
     out = []
     for entry in entries:
@@ -149,24 +148,16 @@ def items_of(entries: Iterable[BrowseEntry],
 
 
 def show(handle: int, listing: Listing, page_url: str = "",
-         text: Callable[[str, dict], str] = strings.browse_text, start: int = 0) -> None:
+         text: Callable[[str, dict], str] = strings.browse_text) -> None:
     xbmcplugin.setContent(handle, listing.content)
     for method in (xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
                    xbmcplugin.SORT_METHOD_VIDEO_YEAR, xbmcplugin.SORT_METHOD_DATEADDED):
         xbmcplugin.addSortMethod(handle, method)
-    if listing.next_start is not None and not page_url:
-        raise ValueError("a listing with a next page needs its page_url")
-    items = items_of(listing.entries, list_path_of(page_url, start))
+    items = items_of(listing.entries, list_path_of(page_url))
     if not items:
         line = xbmcgui.ListItem(text("empty", {}), offscreen=True)
         line.setProperty("IsPlayable", "false")
         items.append((BASE + "?action=" + NOOP_ACTION, line, False))
-    if listing.next_start is not None:
-        more = xbmcgui.ListItem(text("more", {}), offscreen=True)
-        more.setIsFolder(True)
-        more.setProperty("IsPlayable", "false")
-        more.setProperty("SpecialSort", "bottom")
-        items.append(("%s?start=%d" % (page_url, listing.next_start), more, True))
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 

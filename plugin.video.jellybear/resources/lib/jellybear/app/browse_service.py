@@ -8,7 +8,7 @@ from typing import Callable, Dict, Tuple
 
 from .. import log
 from ..domain.browse import (
-    BROWSE_TYPES, PAGE_SIZE, Listing, content_of, listing_to_json,
+    BROWSE_TYPES, Listing, content_of, listing_to_json,
     playlists_entry, view_entry,
 )
 from ..domain.errors import AuthRejected, ConnectionLost, ServerRefused
@@ -21,7 +21,7 @@ _CHILDREN = re.compile(r"children/(%s)\Z" % _ID)
 _PLAYLIST = re.compile(r"playlist/(%s)\Z" % _ID)
 
 _PLAYLISTS = "playlists"
-MAX_ENTRIES = 5000      # cache bound: entries over all listings, not listings
+MAX_ENTRIES = 10000     # cache bound: entries over all listings, not listings (a folder is whole)
 DOWN_SECONDS = 30.0     # a server that just failed answers "unreachable" at once this long
 
 
@@ -30,10 +30,10 @@ class UnknownConnection(KeyError):
 
 
 class BadBrowsePath(ValueError):
-    """The path or start is not one browse serves."""
+    """The path is not one browse serves."""
 
 
-_Key = Tuple[str, str, int]
+_Key = Tuple[str, str]
 
 
 class BrowseService:
@@ -50,12 +50,11 @@ class BrowseService:
         self._down: Dict[str, float] = {}   # connection id: monotonic time of its ConnectionLost
         self._epoch = 0                     # bumped by clear()
 
-    def listing(self, connection_id: str, path: str, start: int = 0) -> Listing:
+    def listing(self, connection_id: str, path: str) -> Listing:
         children = _CHILDREN.match(path)
         playlist = _PLAYLIST.match(path)
-        if start < 0 or (start != 0 and not children) or not (
-                children or playlist or path in ("views", "playlists")):
-            raise BadBrowsePath("bad browse path: %r start %r" % (path, start))
+        if not (children or playlist or path in ("views", "playlists")):
+            raise BadBrowsePath("bad browse path: %r" % (path,))
         # before the lookup: a source swapped in after it drops, and its old answer is not kept
         with self._lock:
             token = (self._epoch, self._generation.get(connection_id, 0))
@@ -63,7 +62,7 @@ class BrowseService:
             source = self._sources(connection_id)
         except KeyError as error:
             raise UnknownConnection(connection_id) from error
-        key = (connection_id, path, start)
+        key = (connection_id, path)
         with self._lock:
             now = self._clock.monotonic()
             hit = self._cache.get(key)
@@ -76,7 +75,7 @@ class BrowseService:
             if lost is not None and now - lost < DOWN_SECONDS:
                 raise ConnectionLost("down a moment ago")
         try:
-            result = self._fetch(source, connection_id, path, start, children, playlist)
+            result = self._fetch(source, connection_id, path, children, playlist)
         except ConnectionLost:
             with self._lock:
                 if token == (self._epoch, self._generation.get(connection_id, 0)):
@@ -131,11 +130,10 @@ class BrowseService:
         self._entries -= _cost(self._cache.pop(key)[1])
 
     @staticmethod
-    def _fetch(source: BrowseSource, cid: str, path: str, start: int, children, playlist) -> Listing:
+    def _fetch(source: BrowseSource, cid: str, path: str, children, playlist) -> Listing:
         if children:
-            entries, total = source.children(children.group(1), start, PAGE_SIZE)
-            more = start + PAGE_SIZE
-            return Listing(content_of(entries), tuple(entries), more if more < total else None)
+            entries = source.children(children.group(1))
+            return Listing(content_of(entries), tuple(entries))
         if playlist:
             entries = source.playlist_items(playlist.group(1))
             return Listing(content_of(entries), tuple(entries))
@@ -164,12 +162,11 @@ def _playlists(source: BrowseSource, views) -> list:
 
 def ipc_handler(service: BrowseService) -> Callable[[dict], dict]:
     def handle(request: dict) -> dict:
-        cid, path, start = request.get("connection_id"), request.get("path"), request.get("start", 0)
-        if (not isinstance(cid, str) or not isinstance(path, str) or isinstance(start, bool)
-                or not isinstance(start, int) or start < 0):
+        cid, path = request.get("connection_id"), request.get("path")
+        if not isinstance(cid, str) or not isinstance(path, str):
             return {"ok": False, "error": "bad request"}
         try:
-            return {"ok": True, "listing": listing_to_json(service.listing(cid, path, start))}
+            return {"ok": True, "listing": listing_to_json(service.listing(cid, path))}
         except BadBrowsePath:
             return {"ok": False, "error": "bad request"}
         except UnknownConnection:

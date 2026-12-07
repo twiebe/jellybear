@@ -102,7 +102,6 @@ BROWSE_TEXTS = [
     ("BROWSE_UNREACHABLE", 32244, "{name}: server not reachable",
      "{name}: Server nicht erreichbar"),
     ("BROWSE_WITH_CONNECTION", 32245, "{name} ({connection})", "{name} ({connection})"),
-    ("BROWSE_MORE", 32246, "More …", "Mehr …"),
 ]
 
 
@@ -121,7 +120,7 @@ def test_browse_text_covers_every_browse_key(monkeypatch):
     german = {key: strings.browse_text(key, values) for key in strings._BROWSE_KEYS}
     assert german == {"playlists": "Playlists", "play_all": "Alle abspielen",
                       "empty": "Hier ist nichts", "unreachable": "Filme: Server nicht erreichbar",
-                      "with_connection": "Filme (Wohnzimmer)", "more": "Mehr …"}
+                      "with_connection": "Filme (Wohnzimmer)"}
 
 
 def test_the_plugin_labels_browse_in_the_users_language(monkeypatch):

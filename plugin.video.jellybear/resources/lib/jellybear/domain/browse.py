@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import dataclass
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Dict, Iterable, Tuple
 
 from jellybear.domain.model import Library, Stream
 
@@ -38,7 +38,6 @@ class BrowseEntry:
 class Listing:
     content: str
     entries: Tuple[BrowseEntry, ...]
-    next_start: Optional[int] = None    # where the next page starts; None on the last page
 
 
 def content_of(entries: Iterable[BrowseEntry]) -> str:
@@ -76,11 +75,10 @@ def _entry_from(data: dict) -> BrowseEntry:
 
 
 def listing_to_json(listing: Listing) -> str:
-    return json.dumps({"content": listing.content, "next_start": listing.next_start,
+    return json.dumps({"content": listing.content,
                        "entries": [_entry_dict(e) for e in listing.entries]})
 
 
 def listing_from_json(text: str) -> Listing:
     data = json.loads(text)
-    return Listing(data["content"], tuple(_entry_from(e) for e in data["entries"]),
-                   data["next_start"])
+    return Listing(data["content"], tuple(_entry_from(e) for e in data["entries"]))

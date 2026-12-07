@@ -21,7 +21,7 @@ from kdev_helpers import (OURS, close_dialogs, jellybear_db, label, log_offset, 
 
 pytestmark = pytest.mark.kdev
 
-SETUP, PLAYLISTS, PLAY_ALL, MORE = 32002, 32241, 32242, 32246
+SETUP, PLAYLISTS, PLAY_ALL = 32002, 32241, 32242
 
 
 def _series(worker) -> str:
@@ -96,7 +96,6 @@ def test_show_tree_down_to_episodes(worker):
         "title", "season", "episode", "showtitle", "runtime", "streamdetails", "resume"])
     assert [(e["label"], e["season"], e["episode"]) for e in episodes] == [
         ("Pilot", 1, 1), ("Second", 1, 2), ("Third", 1, 3)]
-    assert label(worker, MORE) not in [e["label"] for e in episodes]     # under 200
     for e in episodes:
         assert e["filetype"] == "file" and e["type"] == "episode"
         assert e["file"].startswith(OURS + "play/%s/" % cid)
@@ -106,21 +105,18 @@ def test_show_tree_down_to_episodes(worker):
         assert e["streamdetails"]["audio"][0]["codec"] == "aac"
 
 
-def test_a_big_folder_pages_with_more(worker, kdev):
-    """Bulk (1000 movies, not chosen: a folder URL needs only a known connection):
-    200 per view, "More …" last, also when Kodi sorts by name descending (SpecialSort)."""
+def test_a_big_folder_lists_whole(worker, kdev):
+    """Bulk (1000 movies, not chosen: a folder URL needs only a known connection): all 1000
+    in one list with no "More" row, so the skin's jump and Kodi's sort see the whole folder.
+    A ?start= of a 0.3.2 "More" row opens the whole folder too."""
     views = worker.jf("GET", "/UserViews?userId=%s" % worker.user_id)["Items"]
     bulk = browse_url(cid_of_tester(worker),
                       next(v["Id"] for v in views if v["Name"] == "Bulk"))
-    more = label(worker, MORE)
-    page = directory(worker, bulk)
-    assert len(page) == 201 and page[0]["label"] == "Bulk 0000"
-    assert page[-1]["label"] == more and page[-1]["file"] == bulk + "?start=200"
-    assert page[-1]["filetype"] == "directory"
-    following = directory(worker, page[-1]["file"])
-    assert following[0]["label"] == "Bulk 0200" and following[-1]["file"] == bulk + "?start=400"
-    last = directory(worker, bulk + "?start=800")
-    assert len(last) == 200 and more not in [e["label"] for e in last]
+    whole = directory(worker, bulk)
+    # the music e2e renames a title on the same worker: the number is the order
+    assert [e["label"][:9] for e in whole] == ["Bulk %04d" % i for i in range(1000)]
+    assert {e["filetype"] for e in whole} == {"file"}
+    assert len(directory(worker, bulk + "?start=200")) == 1000
 
     open_folder(worker, kdev, bulk)
     try:
@@ -128,10 +124,11 @@ def test_a_big_folder_pages_with_more(worker, kdev):
         kdev("builtin", "Container.SetSortDirection")
         order = "Container.SortOrder"
         wait_for(lambda: labels(worker, order)[order] == "Descending", 5, "descending")
-        shown = labels(worker, "Container.ListItemAbsolute(1).Label",
-                       "Container.ListItemAbsolute(201).Label")
-        assert shown == {"Container.ListItemAbsolute(1).Label": "Bulk 0199",
-                         "Container.ListItemAbsolute(201).Label": more}
+        shown = labels(worker, "Container.NumItems", "Container.ListItemAbsolute(1).Label",
+                       "Container.ListItemAbsolute(1000).Label")
+        assert shown == {"Container.NumItems": "1000",
+                         "Container.ListItemAbsolute(1).Label": "Bulk 0999",
+                         "Container.ListItemAbsolute(1000).Label": "Bulk 0000"}
     finally:
         kdev("builtin", "Container.SetSortDirection")       # Kodi keeps it for the path
         close_dialogs(kdev)

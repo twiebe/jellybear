@@ -48,20 +48,44 @@ def browse(fake):
 
 def test_children_query(browse, fake):
     fake.answers["/Items"] = fixture("browse_movies.json")
-    raws, total = browse.children("P", 200, 200)
+    raws = browse.children("P")
     assert fake.calls == [Call("/Items", {
         "parentId": "P", "recursive": "false", "userId": "U1",
-        "sortBy": "ParentIndexNumber,IndexNumber,SortName", "startIndex": 200, "limit": 200,
+        "sortBy": "ParentIndexNumber,IndexNumber,SortName", "startIndex": 0, "limit": 200,
         "fields": BROWSE_FIELDS, "enableUserData": "true", "enableTotalRecordCount": "true"})]
     assert raws == fixture("browse_movies.json")["Items"]
-    assert total == fixture("browse_movies.json")["TotalRecordCount"]
 
 
 def test_children_of_every_level(browse, fake):
     for name in ("browse_series", "browse_seasons", "browse_episodes"):
         fake.answers["/Items"] = fixture(name + ".json")
-        raws, total = browse.children("P", 0, 5)
-        assert [r["Name"] for r in raws] and total == len(raws)
+        assert [r["Name"] for r in browse.children("P")]
+
+
+def test_a_big_folder_comes_whole_in_server_order(browse, fake):
+    """Kodi gets every child at once: the skin's own jump and sort see the whole folder."""
+    everything = [{"Id": "i%d" % n} for n in range(1003)]
+
+    def page(params):
+        start = params["startIndex"]
+        return {"Items": everything[start:start + params["limit"]], "TotalRecordCount": 1003}
+
+    fake.answers["/Items"] = page
+    assert browse.children("P") == everything
+    assert [c.params["startIndex"] for c in fake.calls] == [0, 200, 400, 600, 800, 1000]
+    assert {c.params["parentId"] for c in fake.calls} == {"P"}
+
+
+def test_a_folder_without_a_total_reads_until_a_short_page(browse, fake):
+    everything = [{"Id": "i%d" % n} for n in range(250)]
+
+    def page(params):
+        start = params["startIndex"]
+        return {"Items": everything[start:start + params["limit"]], "TotalRecordCount": None}
+
+    fake.answers["/Items"] = page
+    assert browse.children("P") == everything
+    assert [c.params["startIndex"] for c in fake.calls] == [0, 200]
 
 
 def test_views_include_the_playlists_view(browse, fake):
@@ -118,24 +142,24 @@ def test_playlist_items_without_a_total_read_until_a_short_page(browse, fake):
 
 def test_a_null_total_does_not_raise(browse, fake):
     fake.answers["/Items"] = {"Items": [{"Id": "a"}], "TotalRecordCount": None}
-    assert browse.children("P", 0, 10) == ([{"Id": "a"}], 1)
+    assert browse.children("P") == [{"Id": "a"}]
     fake.answers["/Playlists/PL/Items"] = {"Items": [{"Id": "a"}], "TotalRecordCount": None}
     assert browse.playlist_items("PL") == [{"Id": "a"}]
 
 
 def test_empty_answers(browse, fake):
     assert browse.views() == []
-    assert browse.children("P", 0, 10) == ([], 0)
+    assert browse.children("P") == []
     assert browse.playlists("V") == []
     assert browse.playlist_items("PL") == []
     fake.answers["/Items"] = {}
-    assert browse.children("P", 0, 10) == ([], 0)
+    assert browse.children("P") == []
 
 
 @pytest.mark.parametrize("error", [ServerRefused(500), ConnectionLost("down")])
 def test_server_errors_pass_through(browse, fake, error):
     fake.error = error
-    for call in (browse.views, lambda: browse.children("P", 0, 1),
+    for call in (browse.views, lambda: browse.children("P"),
                  lambda: browse.playlists("V"), lambda: browse.playlist_items("PL")):
         with pytest.raises(type(error)):
             call()
@@ -144,13 +168,12 @@ def test_server_errors_pass_through(browse, fake, error):
 class FakeBrowse:
     def __init__(self):
         self.raws = fixture("browse_movies.json")["Items"]
-        self.total = 3
 
     def views(self):
         return [Library("V1", "Movies", "movies")]
 
-    def children(self, parent_id, start, limit):
-        return list(self.raws), self.total
+    def children(self, parent_id):
+        return list(self.raws)
 
     def playlists(self, view_id):
         return fixture("browse_playlists.json")["Items"]
@@ -165,10 +188,10 @@ def source():
     return JellyfinBrowseSource(api, "c1", ArtUrls("https://jf.example", 1080)), api
 
 
-def test_source_returns_entries_and_total(source):
+def test_source_returns_entries(source):
     src, _ = source
-    entries, total = src.children("P", 0, 200)
-    assert [e.title for e in entries][0] == "Kdev Alpha" and len(entries) == 3 and total == 3
+    entries = src.children("P")
+    assert [e.title for e in entries][0] == "Kdev Alpha" and len(entries) == 3
     assert {e.connection_id for e in entries} == {"c1"}
     assert src.views() == [Library("V1", "Movies", "movies")]
     assert [e.kind for e in src.playlists("V")] == ["Playlist"] * 4
@@ -181,13 +204,13 @@ def test_source_skips_a_bad_raw(source, caplog):
     logger = log.get("browse")          # does not propagate: hook the capture in
     logger.addHandler(caplog.handler)
     try:
-        entries, total = src.children("P", 0, 200)
+        entries = src.children("P")
     finally:
         logger.removeHandler(caplog.handler)
-    assert len(entries) == 2 and total == 3
+    assert len(entries) == 2
     assert api.raws[1]["Name"] in caplog.text
     api.raws[0] = "junk"
-    assert len(src.children("P", 0, 200)[0]) == 1
+    assert len(src.children("P")) == 1
 
 
 def test_views_skip_one_without_an_id(browse, fake, caplog):
@@ -209,7 +232,7 @@ def test_every_read_waits_at_most_15_s(browse, fake):
                     "/Items": {"Items": [], "TotalRecordCount": 0},
                     "/Playlists/pl/Items": {"Items": [], "TotalRecordCount": 0}}
     browse.views()
-    browse.children("p", 0, 10)
+    browse.children("p")
     browse.playlists("v")
     browse.playlist_items("pl")
     assert fake.timeouts == [(5, 15)] * 4
