@@ -60,6 +60,7 @@ FAILED_RETRY = (60.0, 120.0, 300.0, 900.0)
 ART_RETRY = 60.0               # after a failed artwork page
 REMOVAL_RETRY = 60.0            # after a failed removal of a connection's rows
 RENEW_RETRY = 60.0              # ConnectionService.renew keeps its own backoff
+RENEW_ASKED = 10.0              # a 401 the user met while signed out: sign in now, this often
 KEPT_RETRY = 2 * 60.0           # without sync there is no reconnect to send kept reports;
                                 # play state the server did not get goes on this beat too
 # connections whose rebuild from the settings is not done yet: a rebuild stopped between
@@ -257,7 +258,7 @@ class _SyncClock:
 
 class Service:
     def __init__(self, *, commands: "queue.Queue", clock: Clock, mapping: MappingStore,
-                 make_parts: MakeParts, servers: Servers, renew: Callable[[str], bool],
+                 make_parts: MakeParts, servers: Servers, renew: Callable[..., bool],
                  playback, userdata, signal, state: Callable[[], KodiState],
                  notify: Callable[[str], None], text: Callable[[int], str] = strings.get,
                  sync_enabled: bool = True, rebuild=None, ipc=None,
@@ -660,8 +661,13 @@ class Service:
             self._request(rt.conn.id, str(cmd.value or "request"))
         elif cmd.op == "auth" and rt is not None and not rt.leaving:
             # once per outage; a 401 of a server replaced since is stale
-            if not rt.auth_failed and cmd.value in (None, rt.parts.server):
+            if cmd.value not in (None, rt.parts.server):
+                pass
+            elif not rt.auth_failed:
                 self._auth_rejected(rt)
+            elif self._clock.monotonic() - rt.last_renew >= RENEW_ASKED:
+                # signed out and the user browses or plays: perhaps enabled again meanwhile
+                self._auth_rejected(rt, now=True)
         elif cmd.op == "rebuild":
             if self._sync_enabled and self._rebuild is not None:
                 self._mapping.meta_set(REBUILD_KEY, ",".join(rt.conn.id for rt in self._active()))
@@ -1389,11 +1395,11 @@ class Service:
     def _store_busy(self) -> bool:
         return self._clock.monotonic() < self._busy_until
 
-    def _auth_rejected(self, rt: _Runtime) -> None:
+    def _auth_rejected(self, rt: _Runtime, now: bool = False) -> None:
         rt.auth_failed = True
         rt.last_renew = self._clock.monotonic()
         try:
-            renewed = self._renew(rt.conn.id)
+            renewed = self._renew(rt.conn.id, now=now)
         except Exception:
             _LOG.exception("re-login of %s failed", rt.conn.id)
             return

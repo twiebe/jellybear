@@ -11,7 +11,8 @@ from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 from .. import log, strings
 from ..domain.browse import BROWSE_TYPES, HIDDEN_TYPES
 from ..domain.choice import blocked_by
-from ..domain.errors import AuthRejected, CertificateRejected, ConnectionLost, ServerTooOld
+from ..domain.errors import (AuthRejected, CertificateRejected, ConnectionLost, ServerRefused,
+                             ServerTooOld)
 from ..domain.model import Connection, Library, LibraryChoice, Mode
 from ..ports.clock import Clock
 from ..ports.mapping_store import MappingStore
@@ -26,6 +27,8 @@ _LOG = log.get("app.connection")
 # Re-login attempts after the first failed one (design 7.8): keeps clear of Jellyfin's
 # login lockout. Replaces the fork's once-a-minute retry.
 BACKOFF_MINUTES = [1, 5, 15, 60]
+# a disabled account (403 at sign-in) is asked again each minute: no lockout counts it
+DISABLED_RETRY = 60.0
 QUICK_CONNECT_POLL = 2.0
 QUICK_CONNECT_LIMIT = 300.0
 FOREIGN_ADDONS = (("plugin.video.plexkodiconnect", strings.FOREIGN_PKC),)
@@ -206,9 +209,10 @@ class ConnectionService:
 
     # renewal
 
-    def renew(self, connection_id: str) -> bool:
+    def renew(self, connection_id: str, now: bool = False) -> bool:
         """Called after the server rejected the token (401). True when a valid token is
-        stored now: renewed with the saved password, or replaced by a new setup."""
+        stored now: renewed with the saved password, or replaced by a new setup. ``now``:
+        the user waits for it (a browse, a play), so the backoff does not hold it back."""
         conn = self._connection(connection_id)
         if conn.id in self.leaving():
             return False    # removed: its token was ended on purpose, nobody signs in again
@@ -226,7 +230,7 @@ class ConnectionService:
         if outage.rejected or not password:
             self._announce(conn, outage)
             return False
-        if self._clock.monotonic() < outage.next_at:
+        if not now and self._clock.monotonic() < outage.next_at:
             return False
         client = self._make_client(conn.server_url, conn.verify_tls, self._device_of(conn),
                                    None)
@@ -240,7 +244,17 @@ class ConnectionService:
         except ConnectionLost as exc:
             _LOG.info("re-login of %s: server unreachable (%s)", conn.id, type(exc).__name__)
             return False
-        except Exception as exc:    # e.g. a 5xx: the server answered, so it counts
+        except ServerRefused as exc:
+            if exc.status != 403:
+                self._back_off(conn, outage, "failed (%d)" % exc.status)
+                return False
+            # Jellyfin's answer for a disabled account: its token is gone for good, the
+            # password is still right once the admin enables the account again
+            outage.next_at = self._clock.monotonic() + DISABLED_RETRY
+            _LOG.warning("re-login of %s refused (403, account disabled?), next try in 1 min",
+                         conn.id)
+            return False
+        except Exception as exc:    # the server answered, so it counts
             self._back_off(conn, outage, "failed (%s)" % type(exc).__name__)
             return False
         self._secrets.set_token(conn.id, new_token)

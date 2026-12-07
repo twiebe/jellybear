@@ -26,7 +26,7 @@ import sqlite3
 import subprocess
 import sys
 import uuid
-from typing import List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import requests
 
@@ -147,10 +147,12 @@ def fresh_video_db(instance_dir: str) -> None:
     _fresh_dbs(template, target, "MyMusic")
 
 
-def seed(instance: str, adds: Sequence[Add], replace: bool = True) -> List[str]:
+def seed(instance: str, adds: Sequence[Add], replace: bool = True,
+         users: Optional[Dict[str, dict]] = None) -> List[str]:
     """Sign each user in and store its connection; the connection ids in order.
 
     ``replace=False`` keeps the stored connections and secrets and adds these (tests).
+    ``users``: {name: {"id", "password"}} of users a test made, next to seed.json's.
     """
     if instance.startswith("pool-"):
         raise SystemExit("%s belongs to the shared pools: seed a jellybear worker" % instance)
@@ -159,9 +161,10 @@ def seed(instance: str, adds: Sequence[Add], replace: bool = True) -> List[str]:
     instance_dir = os.path.join(KDEV, "instances", instance)
     with open(os.path.join(instance_dir, "data", "seed.json"), encoding="utf-8") as f:
         seed_data = json.load(f)
+    known = dict(seed_data["users"], **(users or {}))
     base = "http://127.0.0.1:%s" % _ports(instance_dir)["JELLYFIN_PORT"]
     for user, libs in adds:
-        if user not in seed_data["users"]:
+        if user not in known:
             raise SystemExit("no seeded user %r" % user)
         unknown = {library_mode(lib)[0] for lib in libs} - set(seed_data["libraries"])
         if unknown:
@@ -173,12 +176,12 @@ def seed(instance: str, adds: Sequence[Add], replace: bool = True) -> List[str]:
     for user, libs in adds:
         # its own device id: Jellyfin ends the sessions of a device id at each sign-in (R27)
         device_id = uuid.uuid4().hex
-        password = seed_data["users"][user]["password"]
+        password = known[user]["password"]
         answer = _ok(requests.post(base + "/Users/AuthenticateByName",
                                    json={"Username": user, "Pw": password},
                                    headers={"Authorization": _auth(device_id)}, timeout=30),
                      "sign-in of %s" % user).json()
-        if answer["User"]["Id"] != seed_data["users"][user]["id"]:
+        if answer["User"]["Id"] != known[user]["id"]:
             raise SystemExit("user id %s differs from seed.json" % answer["User"]["Id"])
         signed.append((user, libs, device_id, password, answer))
     _short_library_updates(base, seed_data["admin"]["api_key"])

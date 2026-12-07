@@ -2205,3 +2205,35 @@ def test_library_held_rows_are_not_marked(tmp_path):
     env.svc.libraries(env.svc.connections()[1])
 
     assert 1 not in lib_marks(env)[0]
+
+
+def test_renew_of_a_disabled_account_tries_again_each_minute(tmp_path):
+    """Jellyfin answers 403 to the sign-in of a disabled account. That is no wrong password
+    (no lockout counts it): the account comes back when the admin enables it."""
+    env = Env(tmp_path)
+    stored(env)
+    env.server.auth_answers = [http_error(403)] * 5
+
+    for calls in range(1, 5):
+        assert env.svc.renew("c1") is False
+        assert len(env.server.auth_calls) == calls
+        env.clock.advance(59)
+        assert env.svc.renew("c1") is False
+        assert len(env.server.auth_calls) == calls      # not before the minute
+        env.clock.advance(1)
+    assert env.secrets.password("c1") == "pw"
+
+    env.server.auth_answers = []                          # enabled again
+    assert env.svc.renew("c1") is True
+
+
+def test_renew_now_skips_the_wait(tmp_path):
+    """A browse or a play the user starts asks at once, not at the next step of the wait."""
+    env = Env(tmp_path)
+    stored(env)
+    env.server.auth_answers = [http_error(503)]
+
+    assert env.svc.renew("c1") is False
+    assert env.svc.renew("c1") is False                   # waits its minute
+    assert env.svc.renew("c1", now=True) is True
+    assert len(env.server.auth_calls) == 2

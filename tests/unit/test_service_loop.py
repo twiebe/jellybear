@@ -263,6 +263,7 @@ class Rig:
         self.notified = []
         self.renew_answers = []
         self.renewed = []
+        self.renewed_now = []
         self.state = idle()
         self.playback = FakePlayback(self.log)
         self.userdata = FakeUserData(self.log)
@@ -309,8 +310,9 @@ class Rig:
         if self.leftovers_error:
             raise self.leftovers_error
 
-    def renew(self, cid):
+    def renew(self, cid, now=False):
         self.renewed.append(cid)
+        self.renewed_now.append(now)
         return self.renew_answers.pop(0) if self.renew_answers else False
 
     def resolve(self, msg):
@@ -802,6 +804,26 @@ def test_rejected_token_off_the_worker_queues_a_renew(rig):
     assert rig.renewed == [CONN.id]
 
 
+def test_a_401_the_user_meets_while_signed_out_signs_in_at_once(rig):
+    """The account was disabled and is enabled again: the next browse or play signs in now,
+    not after the wait (at most once per 10 s)."""
+    rig.started()
+    rig.sync.errors = [AuthRejected("401")]
+    rig.commands.put(Command("catch_up", CONN.id, "test"))
+    rig.service.cycle()
+    assert rig.renewed == [CONN.id]
+    rig.clock.advance(5)
+    rig.commands.put(Command("auth", CONN.id, None))
+    rig.service.cycle()
+    assert rig.renewed == [CONN.id]                 # 5 s: not yet
+    rig.clock.advance(5)
+    rig.renew_answers = [True]
+    rig.commands.put(Command("auth", CONN.id, None))
+    rig.service.cycle()
+    assert rig.renewed == [CONN.id, CONN.id] and rig.renewed_now == [False, True]
+    assert len(rig.sockets) == 2
+
+
 def test_a_401_of_a_replaced_server_is_stale(rig):
     rig.started()
     old = rig.servers_made[-1]
@@ -823,11 +845,11 @@ def test_sync_off_retries_a_failed_renew(tmp_path):
     r.service.start()
     r.commands.put(Command("auth", CONN.id))
     r.service.cycle()
-    r.clock.advance(59)
+    r.clock.advance(5)                      # a user's 401 within 10 s: no second sign-in
     r.commands.put(Command("auth", CONN.id))
     r.service.cycle()
     assert r.renewed == [CONN.id]
-    r.clock.advance(1)
+    r.clock.advance(55)
     r.renew_answers = [True]
     r.service.cycle()
     assert r.renewed == [CONN.id, CONN.id]
@@ -1290,7 +1312,7 @@ def test_a_renewal_records_the_new_token(rig):
     rig.tokens[CONN.id] = "old"
     rig.started()
 
-    def renew(cid):
+    def renew(cid, now=False):
         rig.tokens[cid] = "new"
         return True
     rig.renew = renew

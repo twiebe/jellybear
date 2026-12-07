@@ -19,6 +19,7 @@ docker rm -f "$KODI" >/dev/null 2>&1      # removed, not stopped: a restart lose
 case $F in
     test_e2e.py|test_e2e_v02.py|test_e2e_v021.py|test_e2e_migration.py)
         $SEED --add tester:Movies --add nopass:Shows;;
+    test_e2e_auth.py) $SEED --add tester:Movies;;  # Shows for the test's own user
     test_e2e_music.py) $SEED --add tester:Movies,Music --add nopass:Shows;;
     test_e2e_musicvideos.py|test_e2e_info.py)
         .venv/bin/python tools/kdev_musicvideos.py --instance "$W" &&
