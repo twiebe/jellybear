@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.jellybear" name="Jellybear" version="0.3.2" provider-name="Jellybear">
+<addon id="plugin.video.jellybear" name="Jellybear" version="0.3.3" provider-name="Jellybear">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests"/>
@@ -23,7 +23,7 @@
     <summary lang="de_DE">Jellyfin-Bibliotheken in Kodis Bibliothek und als Ordner</summary>
     <description lang="en_GB">Syncs the movies, shows, music videos and music of one or more Jellyfin servers and users into the Kodi library, with watched state and playback progress kept in step. Libraries set to Browse and the server's playlists open as folders, without writing to the Kodi library.</description>
     <description lang="de_DE">Synchronisiert die Filme, Serien, Musikvideos und Musik von einem oder mehreren Jellyfin-Servern und Benutzern in die Kodi-Bibliothek, mit abgeglichenem Gesehen-Status und Wiedergabefortschritt. Bibliotheken auf Durchsuchen und die Playlists des Servers öffnen sich als Ordner, ohne in die Kodi-Bibliothek zu schreiben.</description>
-    <news>0.3.2 - Music: Every album opens again: Jellybear now writes an album only together with its songs and repairs albums whose artist another add-on deleted.[CR]Browse: A click on a song plays it in any skin, and the rest of the album follows in the music playlist.[CR]Sync: A connection the server signed out signs in again with its saved password, or asks you once, so its live updates come back instead of failing quietly.[CR]Connections: Give each connection your own name when you add it, or rename it later, so two users on one server are easy to tell apart.[CR]Settings: "Set up connection" is now "Manage connections", the one place to add, rename, change and remove connections.[CR]Libraries: The mark in the library list now shows which libraries are on, and the cursor stays where you clicked, so you see at a glance what Jellybear brings in.</news>
+    <news>0.3.3 - Sync: What you watched on other devices while Kodi was off is marked watched as soon as Kodi starts, with resume points too, so you no longer refresh episodes one by one.</news>
     <platform>all</platform>
     <license>GPL-3.0-or-later</license>
     <assets>

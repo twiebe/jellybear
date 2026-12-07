@@ -6,6 +6,8 @@ from typing import Iterator, List, Mapping, Optional, Sequence, Set
 
 SAFETY = timedelta(minutes=5)
 PAGE_SIZE = 150
+PLAY_STATE_PAGE = 300       # ids and user data only; Kodi's exit is checked per page
+PLAY_STATE_EVERY = timedelta(minutes=15)   # full play state listing while the socket is down
 BURST = 200
 
 

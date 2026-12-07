@@ -12,7 +12,7 @@ from jellybear.adapters.mapping.store import SqliteMappingStore
 from jellybear.domain import dates
 from jellybear.domain.errors import ItemError, NotOurRow, ServerRefused
 from jellybear.domain.jellyfin_kodi import JfkMissing, JfkUnreadable
-from jellybear.domain.model import ItemKind, ItemRef, KodiRef, Library, ServerItem
+from jellybear.domain.model import ItemKind, ItemRef, KodiRef, Library, ServerItem, UserData
 from jellybear.ports.library_store import StoreBusy
 
 
@@ -106,7 +106,7 @@ class FakeMediaServer:
         self.id_errors: Dict[str, Exception] = {}   # item id -> raised by items(ids=…) with it
         # start index -> raised by every listed page (items under a library) from there
         self.page_errors: Dict[int, Exception] = {}
-        # start index -> raised by the user data pages (since_user) only
+        # start index -> raised by the play state pages only
         self.user_page_errors: Dict[int, Exception] = {}
         self.series_errors: Dict[str, Exception] = {}   # series id -> raised by its episodes
         self.member_errors: Dict[str, Exception] = {}   # boxset id -> raised by its members
@@ -119,12 +119,12 @@ class FakeMediaServer:
             raise error
 
     def items(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-              since: Optional[datetime] = None, since_user: Optional[datetime] = None,
+              since: Optional[datetime] = None,
               ids: Optional[Sequence[str]] = None,
               parent_id: Optional[str] = None) -> Tuple[List[ServerItem], int]:
         self._call("items", library_id, tuple(k.value for k in kinds), start, limit, parent_id)
         self.queries.append({"library": library_id, "kinds": tuple(k.value for k in kinds),
-                             "since": since, "since_user": since_user,
+                             "since": since,
                              "ids": tuple(ids) if ids is not None else None})
         if ids is not None:
             for item_id in ids:
@@ -135,16 +135,13 @@ class FakeMediaServer:
                 raise self.member_errors[parent_id]
         elif start in self.page_errors:
             raise self.page_errors[start]
-        elif since_user is not None and start in self.user_page_errors:
-            raise self.user_page_errors[start]
-        raws, total = self._listing(library_id, kinds, start, limit, since, since_user, ids,
-                                    parent_id)
+        raws, total = self._listing(library_id, kinds, start, limit, since, ids, parent_id)
         return self._items(raws, library_id), total
 
     def _items(self, raws: Sequence[dict], library_id: str = "") -> List[ServerItem]:
         return server_items(raws, self.connection_id, library_id, self.server_url)
 
-    def _listing(self, library_id, kinds, start, limit, since, since_user, ids, parent_id):
+    def _listing(self, library_id, kinds, start, limit, since, ids, parent_id):
         if ids is not None:
             # R2: with ids Jellyfin drops the parent, so the library does not filter
             seen = {}
@@ -159,18 +156,26 @@ class FakeMediaServer:
         wanted = _listed_kinds(kinds) if ids is None and not parent_id else {
             k.value for k in kinds}
         found = [r for r in pool if r["Type"] in wanted and (ids is None or r["Id"] in ids)
-                 and _saved_since(r, "DateLastSaved", since)
-                 and _saved_since(r, "DateLastSavedForUser", since_user)]
+                 and _saved_since(r, "DateLastSaved", since)]
         found.sort(key=lambda r: (r.get("DateCreated", ""), r.get("Name", "")), reverse=True)
         return [copy.deepcopy(r) for r in found[start:start + limit]], len(found)
 
     def page_ids(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-                 since: Optional[datetime] = None,
-                 since_user: Optional[datetime] = None) -> Tuple[List[str], int]:
+                 since: Optional[datetime] = None) -> Tuple[List[str], int]:
         self._call("page_ids", library_id, tuple(k.value for k in kinds), start, limit)
-        raws, total = self._listing(library_id, kinds, start, limit, since, since_user, None,
-                                    None)
+        raws, total = self._listing(library_id, kinds, start, limit, since, None, None)
         return [r["Id"] for r in raws], total
+
+    def play_states(self, library_id: str, kinds: Sequence[ItemKind], start: int,
+                    limit: int) -> Tuple[Dict[str, UserData], int, int]:
+        self._call("play_states", library_id, tuple(k.value for k in kinds), start, limit)
+        if start in self.user_page_errors:
+            raise self.user_page_errors[start]
+        everything, total = self._listing(library_id, kinds, 0, 10 ** 9, None, None, None)
+        raws = everything[::-1][start:start + limit]       # oldest first
+        # Jellyfin answers every item with its user data (unplayed when it has none)
+        return dto.to_play_states([dict(r, UserData=r.get("UserData") or {})
+                                   for r in raws]), len(raws), total
 
     def count(self, library_id: str, kinds: Sequence[ItemKind]) -> int:
         self._call("count", library_id, tuple(k.value for k in kinds))

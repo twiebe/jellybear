@@ -98,7 +98,7 @@ class JellyfinApi:
                 for i in (answer or {}).get("Items", [])]
 
     def items(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-              since: Optional[datetime] = None, since_user: Optional[datetime] = None,
+              since: Optional[datetime] = None,
               ids: Optional[Sequence[str]] = None,
               parent_id: Optional[str] = None) -> Tuple[List[ServerItem], int]:
         params = {
@@ -117,8 +117,6 @@ class JellyfinApi:
         params.update(_PRESENT)
         if since is not None:
             params["minDateLastSaved"] = _iso(since)
-        if since_user is not None:
-            params["minDateLastSavedForUser"] = _iso(since_user)
         if ids is not None:
             del params["parentId"]
             params["ids"] = ",".join(ids)
@@ -127,8 +125,7 @@ class JellyfinApi:
                 answer.get("TotalRecordCount", 0))
 
     def page_ids(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-                 since: Optional[datetime] = None,
-                 since_user: Optional[datetime] = None) -> Tuple[List[str], int]:
+                 since: Optional[datetime] = None) -> Tuple[List[str], int]:
         """The ids of one window of ``items`` (same order), without their fields."""
         params = {
             "userId": self._user_id,
@@ -147,11 +144,30 @@ class JellyfinApi:
         }
         if since is not None:
             params["minDateLastSaved"] = _iso(since)
-        if since_user is not None:
-            params["minDateLastSavedForUser"] = _iso(since_user)
         answer = self._client.get("/Items", params) or {}
         return ([i["Id"] for i in answer.get("Items", []) if i.get("Id")],
                 answer.get("TotalRecordCount", 0))
+
+    def play_states(self, library_id: str, kinds: Sequence[ItemKind], start: int,
+                    limit: int) -> Tuple[Dict[str, UserData], int, int]:
+        params = {
+            "userId": self._user_id,
+            "parentId": library_id,
+            "includeItemTypes": _kinds(kinds),
+            "recursive": "true",
+            "enableImages": "false",
+            "enableUserData": "true",
+            "enableTotalRecordCount": "true",
+            # oldest first: an item added during the run goes to the end, not between pages
+            "sortBy": "DateCreated,SortName",
+            "sortOrder": "Ascending",
+            "startIndex": start,
+            "limit": limit,
+            **_PRESENT,
+        }
+        answer = self._client.get("/Items", params) or {}
+        items = answer.get("Items") or []
+        return dto.to_play_states(items), len(items), answer.get("TotalRecordCount", 0)
 
     def episodes(self, series_id: str) -> List[ServerItem]:
         answer = self._client.get("/Shows/%s/Episodes" % series_id, dict(

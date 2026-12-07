@@ -153,7 +153,7 @@ def test_catch_up_does_not_restore_a_queued_reset():
     rig.mapping.queue_user_data(ref("m1"), None, 0, datetime(2026, 1, 2, tzinfo=timezone.utc))
     old = {"Played": False, "PlayCount": 0, "PlaybackPositionTicks": 120 * 10 ** 7}
     rig.server.raws[MOVIES.id] = [
-        raw_item(i, DateLastSavedForUser="2026-01-03T00:00:00Z", UserData=old)
+        raw_item(i, UserData=old)
         for i in ("m1", "m2")]
 
     rig.sync.catch_up("reconnect")

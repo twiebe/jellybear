@@ -1,7 +1,7 @@
 """Jellyfin API items to domain types."""
 from __future__ import annotations
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from jellybear.adapters.jellyfin.artwork import ArtUrls
@@ -104,6 +104,19 @@ def to_user_data(raw_user_data: dict) -> UserData:
         last_played=dates.parse(raw.get("LastPlayedDate")),
         favorite=bool(raw.get("IsFavorite")),
     )
+
+
+def to_play_states(raw_items: Any) -> Dict[str, UserData]:
+    """Item id -> play state of an /Items answer. An item whose user data is missing or
+    cannot be read is left out: it is never reset to unplayed."""
+    states = {}
+    for raw in raw_items or []:
+        try:
+            if raw.get("Id") and raw.get("UserData") is not None:
+                states[str(raw["Id"])] = to_user_data(raw["UserData"])
+        except Exception:               # one odd item never fails the page
+            continue
+    return states
 
 
 def to_segments(raw: List[dict]) -> List[Segment]:

@@ -21,15 +21,20 @@ class MediaServer(Protocol):
 
     def libraries(self) -> List[Library]: ...
     def items(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-              since: Optional[datetime] = None, since_user: Optional[datetime] = None,
+              since: Optional[datetime] = None,
               ids: Optional[Sequence[str]] = None,
               parent_id: Optional[str] = None) -> Tuple[List[ServerItem], int]:
         """Newest first. ``parent_id`` (e.g. a boxset) replaces the library as parent. The
         items carry ``library_id``; with ``ids`` that is only the caller's guess."""
     def page_ids(self, library_id: str, kinds: Sequence[ItemKind], start: int, limit: int,
-                 since: Optional[datetime] = None,
-                 since_user: Optional[datetime] = None) -> Tuple[List[str], int]:
+                 since: Optional[datetime] = None) -> Tuple[List[str], int]:
         """The ids of the same window of ``items`` (same order), and the total."""
+    def play_states(self, library_id: str, kinds: Sequence[ItemKind], start: int,
+                    limit: int) -> Tuple[Dict[str, UserData], int, int]:
+        """The user's play state of one window of the library's items, oldest first (item
+        id -> state), the number of items the server listed in it, and the total. Jellyfin has no filter for play states changed since a time
+        (minDateLastSavedForUser filters by the item's save date), so a catch-up lists
+        them all; the answer carries no other fields."""
     def episodes(self, series_id: str) -> List[ServerItem]: ...
     def seasons(self, series_id: str) -> List[ServerItem]: ...
     def count(self, library_id: str, kinds: Sequence[ItemKind]) -> int: ...

@@ -9,8 +9,8 @@ import time
 import pytest
 
 from kdev_helpers import (OURS, log_offset, log_since, ours, past_own_playback, play, position,
-                          probe_playing_item, read_db, reset_resume_from_menu, seek, stop,
-                          wait_for)
+                          probe_playing_item, read_db, reset_resume_from_menu, restart_kodi,
+                          seek, stop, wait_for)
 
 pytestmark = pytest.mark.kdev
 
@@ -124,6 +124,26 @@ def test_server_change_visible_within_10s(worker):
     worker.jf("POST", query)
     wait_for(lambda: playcount() >= 1, 10, "played in Kodi", interval=0.5)
     print("server change visible after %.1f s" % (time.monotonic() - started))
+
+
+def test_play_state_changed_while_kodi_was_off_arrives_at_the_start(worker, kdev):
+    """Played on another client while Kodi is gone: the start's catch-up brings it (the
+    websocket was not there to tell). Jellyfin 12 does not filter minDateLastSavedForUser
+    by the play state, so 0.3.2 never saw it."""
+    beta = _movie(worker, "Kdev Beta")
+    query = "/UserPlayedItems/%s?userId=%s" % (_item_id(worker, "Kdev Beta"), worker.user_id)
+
+    def playcount():
+        return worker.rpc("VideoLibrary.GetMovieDetails", {
+            "movieid": beta["movieid"], "properties": ["playcount"]})["moviedetails"]["playcount"]
+
+    worker.jf("DELETE", query)
+    wait_for(lambda: playcount() == 0, 10, "unplayed in Kodi", interval=0.5)
+    try:
+        restart_kodi(worker, kdev, lambda: worker.jf("POST", query))
+        wait_for(lambda: playcount() >= 1, 30, "played in Kodi after the start", interval=0.5)
+    finally:
+        worker.jf("DELETE", query)
 
 
 def test_resume_reset_in_kodi_reaches_server(worker, kdev):

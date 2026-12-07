@@ -97,6 +97,13 @@ The service loads its code at Kodi's start: after a change, remove the Kodi cont
 `kdev up` again, as above (Kodi 22 kept the old code over a plain `kdev restart`). Tests
 that remove the `nopass` connection add it back where a later test needs it.
 
+## Owner test of v0.3.3
+
+Install the 0.3.3 zip over 0.3.2. Quit Kodi, watch an episode to the end on another
+device (or mark it watched in Jellyfin's web page), then start Kodi: within a few seconds of
+the start the episode shows as watched, without Refresh. A resume point set elsewhere shows
+too.
+
 ## Owner test of v0.3.2
 
 What only the box and a real server can show. Install the 0.3.2 zip over 0.3.1.

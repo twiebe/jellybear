@@ -764,7 +764,7 @@ def test_user_data_of_an_unreadable_item_is_not_applied():
     known = rig.mapping.user_data_of(ItemRef(CONN.id, "m1"))
     rig.server.raws[MOVIES.id] = [raw_item("m1", created="2026-01-01T00:00:00Z",
                                            UserData={"PlayCount": "x"})]
-    rig.sync._user_data_since(MOVIES, None)
+    rig.sync._play_states(MOVIES)
     assert rig.mapping.user_data_of(ItemRef(CONN.id, "m1")) == known
     assert rig.signal.user_data == []
 

@@ -15,7 +15,7 @@ from ..domain.gate import KodiState
 from ..domain.model import (Connection, FailedItem, ItemKind, ItemRef, KodiRef, Library,
                             MediaItem, Mode, ServerItem, UserData, removal_rank)
 from ..domain.music import kodi_db_of
-from ..domain.sync_plan import BURST, PAGE_SIZE, batches
+from ..domain.sync_plan import BURST, PAGE_SIZE, PLAY_STATE_EVERY, PLAY_STATE_PAGE, batches
 from ..ports.clock import Clock
 from ..ports.kodi_signal import KodiSignal
 from ..ports.library_store import LibraryStore, LibraryTxn, StoreBusy
@@ -172,6 +172,9 @@ class SyncService:
         # ids recorded as failed by a server error since the last catch-up began: that
         # catch-up's retry leaves them for the next one
         self._fresh_failures: Set[str] = set()
+        self._play_states_at: Optional[datetime] = None   # the last full play state listing
+        self._play_states_now = True                      # this catch-up lists them
+        self._play_states_failed = False                  # a play state page was refused
         # ids whose write failed in this run (first sync, catch-up, burst): a parent among
         # them is not fetched again for the next page (one try per run)
         self._run_failed: Set[str] = set()
@@ -276,8 +279,7 @@ class SyncService:
                 return True, report
 
     def _listed_page(self, library_id: str, kinds: Sequence[ItemKind], start: int,
-                     total: Optional[int], *, since: Optional[datetime] = None,
-                     since_user: Optional[datetime] = None) -> _Page:
+                     total: Optional[int], *, since: Optional[datetime] = None) -> _Page:
         """One page of a library listing. When the server refuses the page (one bad item
         can), the window's ids are listed and fetched; those the server refuses come back
         in ``unread``. When it refuses the ids too, the window is skipped (the next
@@ -285,14 +287,13 @@ class SyncService:
         gives it. When the count fails too, the server fails as a whole, not one item: the
         ServerRefused goes to the caller, the library fails and its progress stays."""
         try:
-            items, total = self._server.items(library_id, kinds, start, PAGE_SIZE, since=since,
-                                              since_user=since_user)
+            items, total = self._server.items(library_id, kinds, start, PAGE_SIZE, since=since)
             return _Page(items, total, len(items))
         except ServerRefused as error:
             LOG.warning("page %d of %s: %s; item by item", start, library_id, error)
         try:
             ids, total = self._server.page_ids(library_id, kinds, start, PAGE_SIZE,
-                                               since=since, since_user=since_user)
+                                               since=since)
         except ServerRefused as error:
             LOG.warning("ids of page %d of %s not read either: %s; skipped", start,
                         library_id, error)
@@ -733,6 +734,10 @@ class SyncService:
         LOG.info("catch-up (%s) of %s", reason, cid)
         self._fresh_failures = set()
         self._run_failed = set()
+        self._play_states_failed = False
+        self._play_states_now = self._play_states_due(reason)
+        if self._play_states_now:
+            self._play_states_at = self._clock.now()
         every = self._server.libraries()
         library_ids = {lib.id for lib in every}
         libraries = [lib for lib in every
@@ -769,7 +774,7 @@ class SyncService:
                 self._mapping.set_watermark(cid, library.id, started)
         self._retry_failures(listed, skip=self._fresh_failures)
         self._flush_signal()
-        return held, whole
+        return held, whole and not self._play_states_failed
 
     def _catch_up_library(self, library: Library, watermark: datetime,
                           listed: Dict[str, str], library_ids: Set[str]
@@ -784,7 +789,8 @@ class SyncService:
             held_now, whole = self._delta(library, kinds, since)
             library_held.update(held_now)
             complete = complete and whole
-        complete = self._user_data_since(library, since) and complete
+        if self._play_states_now:
+            self._play_states(library)
         for index, kinds in enumerate(groups):
             self._check_abort()
             library_held.update(self._reconcile(library, kinds, listed, library_ids,
@@ -841,35 +847,49 @@ class SyncService:
             items = items + fetched
         return self._write(items, library_id, then, tick=tick)
 
-    def _user_data_since(self, library: Library, since: Optional[datetime]) -> bool:
-        """Step 2: play state saved since ``since``, through ``apply`` (gate, echoes).
-        False: a window the server refused was skipped, so the watermark must stay.
+    def _play_states(self, library: Library) -> None:
+        """Step 2: every play state of the library, through ``apply`` (gate, echoes, and
+        only what differs from the mapping reaches Kodi). Jellyfin cannot list the play
+        states changed since a time: minDateLastSavedForUser filters by the item's save
+        date, so a play state changed while Kodi was off would never arrive. A page the
+        server refuses is skipped and fails the run (a retry comes); the watermark is not
+        held for it, it serves step 1 only.
 
         User data alone is never held; the playing item's is skipped as in apply.
         """
         kinds = _USER_DATA_KINDS[library.collection_type]
         start = 0
         total: Optional[int] = None
-        whole = True
-        while True:
+        while total is None or start < total:
             self._check_abort()
-            items, total, size, skipped, unread = self._listed_page(
-                library.id, kinds, start, total, since_user=since)
+            try:
+                states, size, total = self._server.play_states(library.id, kinds, start,
+                                                               PLAY_STATE_PAGE)
+            except ServerRefused as error:
+                LOG.warning("play states of %s from %d: %s; skipped", library.name, start,
+                            error)
+                self._play_states_failed = True
+                if total is None:
+                    total = self._server.count(library.id, kinds)
+                start += PLAY_STATE_PAGE
+                continue
             if not size:
-                return whole
-            whole = whole and not skipped
-            # step 1 recorded what it could not read: one try per run
-            self._record_refused({i: e for i, e in unread.items()
-                                  if i not in self._fresh_failures}, library.id)
-            changes: Changes = {}
-            for item in items:
-                if item.id and item.user_data is not None:   # unreadable: not reset
-                    ref = ItemRef(self._conn.id, item.id)
-                    changes[ref] = Change(ref, ChangeKind.USERDATA, item.user_data)
-            self.apply(changes)
+                return
+            self.apply({ItemRef(self._conn.id, item_id): Change(
+                ItemRef(self._conn.id, item_id), ChangeKind.USERDATA, state)
+                for item_id, state in states.items()})
             start += size
-            if start >= total:
-                return whole
+
+    def _play_states_due(self, reason: str) -> bool:
+        """The full play state listing runs at every catch-up but these: ``idle`` (the
+        websocket was up and told every change) and ``socket down`` (every 2 min) more
+        often than every PLAY_STATE_EVERY."""
+        if reason == "idle":
+            return False
+        if reason == "socket down" and self._play_states_at is not None and (
+                self._clock.now() - self._play_states_at < PLAY_STATE_EVERY):
+            return False
+        return True
 
     def _reconcile(self, library: Library, kinds: Sequence[ItemKind],
                    listed: Dict[str, str], library_ids: Set[str], *,

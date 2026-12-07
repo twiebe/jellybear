@@ -96,6 +96,7 @@ def show(series="s1", season="se1", episodes=("e1",), **extra):
 @pytest.fixture(autouse=True)
 def small_pages(monkeypatch):
     monkeypatch.setattr(sync_service, "PAGE_SIZE", 2)
+    monkeypatch.setattr(sync_service, "PLAY_STATE_PAGE", 2)
 
 
 def test_delta_uses_watermark_minus_5_min():
@@ -135,16 +136,39 @@ def test_user_data_since_goes_through_apply():
     rig = Rig(libraries=(MOVIES,))
     rig.seed(MOVIES, raw_item("m1"), raw_item("m2"))
     played = {"Played": True, "PlayCount": 1, "PlaybackPositionTicks": 0}
-    rig.replace(MOVIES, raw_item("m1", DateLastSavedForUser=saved(2), UserData=played))
-    rig.replace(MOVIES, raw_item("m2", DateLastSavedForUser=saved(2), UserData={}))  # echo
+    rig.replace(MOVIES, raw_item("m1", UserData=played))
+    rig.replace(MOVIES, raw_item("m2", UserData={}))   # as mapped: nothing to write
 
     rig.sync.catch_up("test")
 
-    user = [q for q in rig.server.queries if q["since_user"] is not None]
-    assert {q["since_user"] for q in user} == {WATERMARK - timedelta(minutes=5)}
+    assert [c[1:] for c in rig.calls("play_states")] == [
+        (MOVIES.id, ("Movie",), 0, sync_service.PLAY_STATE_PAGE)]
     assert [(k.kodi_id, ud.played) for k, ud, _ in rig.signal.user_data] == [
         (rig.mapping.get_item(ref("m1"))[0].kodi_id, True)]
     assert rig.mapping.user_data_of(ref("m1")).played is True
+
+
+def test_play_state_changed_while_kodi_was_off_arrives_at_the_catch_up():
+    """Jellyfin 12 filters minDateLastSavedForUser by the item's save date, not by the
+    user's play state: the catch-up lists every play state and applies what differs."""
+    rig = Rig(libraries=(SHOWS,))
+    rig.seed(SHOWS, *show(episodes=("e1", "e2", "e3")))
+    rig.sync.catch_up("test")
+    played = {"Played": True, "PlayCount": 1, "PlaybackPositionTicks": 0}
+    resume = {"Played": False, "PlayCount": 0, "PlaybackPositionTicks": 600 * 10 ** 7}
+    for episode in show(episodes=("e1", "e2", "e3"))[2:]:
+        state = {"e1": played, "e2": resume}.get(episode["Id"])
+        if state:                               # no date of the item changes
+            rig.replace(SHOWS, dict(episode, UserData=state))
+    rig.signal.user_data.clear()
+
+    rig.sync.catch_up("start")
+
+    names = {rig.mapping.get_item(ref(i))[0].kodi_id: i for i in ("e1", "e2", "e3")}
+    assert sorted((names[k.kodi_id], ud.played, ud.position_seconds)
+                  for k, ud, _ in rig.signal.user_data) == [
+        ("e1", True, 0.0), ("e2", False, 600.0)]   # e3 unchanged: nothing written
+    assert rig.mapping.user_data_of(ref("e1")).played is True
 
 
 def test_user_data_for_a_kodi_row_that_is_gone_does_not_fail_the_catch_up():
@@ -152,8 +176,8 @@ def test_user_data_for_a_kodi_row_that_is_gone_does_not_fail_the_catch_up():
     rig.seed(MOVIES, raw_item("m1"), raw_item("m2"), raw_item("m3"))
     rig.signal.gone = {rig.mapping.get_item(ref("m1"))[0].kodi_id}
     played = {"Played": True, "PlayCount": 1, "PlaybackPositionTicks": 0}
-    rig.replace(MOVIES, raw_item("m1", DateLastSavedForUser=saved(2), UserData=played))
-    rig.replace(MOVIES, raw_item("m2", DateLastSavedForUser=saved(2), UserData=played))
+    rig.replace(MOVIES, raw_item("m1", UserData=played))
+    rig.replace(MOVIES, raw_item("m2", UserData=played))
     rig.remove(MOVIES, "m3")
 
     rig.sync.catch_up("test")
@@ -164,14 +188,14 @@ def test_user_data_for_a_kodi_row_that_is_gone_does_not_fail_the_catch_up():
     assert rig.mapping.watermark(CONN.id, MOVIES.id) == SERVER_DATE
 
 
-def test_a_refused_user_data_page_still_runs_the_reconcile():
+def test_a_refused_delta_page_still_applies_play_states_and_reconciles():
     """One bad item makes the server refuse every listed page holding it (I3)."""
     rig = Rig(libraries=(MOVIES,))
     rig.seed(MOVIES, raw_item("m1"), raw_item("m2"), raw_item("m3"))
     played = {"Played": True, "PlayCount": 1, "PlaybackPositionTicks": 0}
-    rig.replace(MOVIES, raw_item("m1", DateLastSavedForUser=saved(2), UserData=played))
+    rig.replace(MOVIES, raw_item("m1", UserData=played))
     rig.replace(MOVIES, raw_item("m2", DateLastSaved=saved(2),
-                                 DateLastSavedForUser=saved(2), UserData=played))
+                                 UserData=played))
     rig.remove(MOVIES, "m3")
     rig.server.page_errors[0] = http_error(500)
     rig.server.id_errors["m2"] = http_error(500)
@@ -185,19 +209,47 @@ def test_a_refused_user_data_page_still_runs_the_reconcile():
     assert rig.mapping.watermark(CONN.id, MOVIES.id) == SERVER_DATE
 
 
-def test_a_user_data_page_refused_with_its_ids_keeps_the_watermark():
+def test_a_refused_play_state_page_is_skipped_and_fails_the_run():
+    """The later pages still arrive; the run fails, so a retry comes; the watermark moves
+    (it serves step 1 only)."""
     rig = Rig(libraries=(MOVIES,))
-    rig.seed(MOVIES, raw_item("m1"), raw_item("m3"))
+    rig.seed(MOVIES, *[raw_item("m%d" % i, created="2026-01-0%dT00:00:00Z" % (i + 1))
+                       for i in range(5)])
     played = {"Played": True, "PlayCount": 1, "PlaybackPositionTicks": 0}
-    rig.replace(MOVIES, raw_item("m1", DateLastSavedForUser=saved(2), UserData=played))
-    rig.remove(MOVIES, "m3")
-    rig.server.user_page_errors[0] = http_error(500)
-    rig.server.fail_on["page_ids"] = http_error(500)
+    for i in range(5):
+        rig.replace(MOVIES, raw_item("m%d" % i, created="2026-01-0%dT00:00:00Z" % (i + 1),
+                                     UserData=played))
+    rig.server.user_page_errors[2] = http_error(500)     # the second page of two items
 
     rig.sync.catch_up("test")
 
-    assert rig.mapped() == {"m1"}                        # step 3 ran
-    assert rig.mapping.watermark(CONN.id, MOVIES.id) == WATERMARK
+    assert [i for i in ("m0", "m1", "m2", "m3", "m4")
+            if rig.mapping.user_data_of(ref(i)).played] == ["m0", "m1", "m4"]
+    assert rig.sync.catch_up_failed and rig.sync.catch_up_pending
+    assert rig.mapping.watermark(CONN.id, MOVIES.id) == SERVER_DATE
+
+
+def test_idle_catch_up_leaves_play_states_to_the_websocket():
+    rig = Rig(libraries=(MOVIES,))
+    rig.seed(MOVIES, raw_item("m1"))
+
+    rig.sync.catch_up("idle")
+
+    assert rig.calls("play_states") == []
+
+
+def test_socket_down_lists_play_states_every_15_min_only():
+    rig = Rig(libraries=(MOVIES,))
+    rig.seed(MOVIES, raw_item("m1"))
+
+    rig.sync.catch_up("socket down")
+    rig.clock.advance(2 * 60)
+    rig.sync.catch_up("socket down")
+    rig.clock.advance(13 * 60)
+    rig.sync.catch_up("socket down")
+    rig.sync.catch_up("reconnect")
+
+    assert len(rig.calls("play_states")) == 3          # first, 15 min later, reconnect
 
 
 def test_count_mismatch_triggers_id_etag_diff_and_removes():
@@ -499,7 +551,7 @@ def test_abort_between_libraries_keeps_the_rest_of_the_watermarks():
 
 
 def _abort_after_first(rig, key):
-    """Kodi quits once the first page of the step ``key`` ("since"/"since_user") came."""
+    """Kodi quits once the first page of the step ``key`` ("since") came."""
     items = rig.server.items
     pages = []
 
@@ -529,9 +581,14 @@ def test_abort_after_the_first_delta_page_stops_and_stays_pending():
 def test_abort_after_the_first_user_data_page_stops_and_stays_pending():
     rig = Rig(libraries=(MOVIES,))
     rig.seed(MOVIES, *[raw_item("m%d" % i) for i in range(5)])
-    for i in range(5):
-        rig.replace(MOVIES, raw_item("m%d" % i, DateLastSavedForUser=saved(10 + i)))
-    pages = _abort_after_first(rig, "since_user")
+    states = rig.server.play_states
+    pages = []
+
+    def states_then_abort(*a, **kw):
+        pages.append(states(*a, **kw))
+        rig.clock.abort = True
+        return pages[-1]
+    rig.server.play_states = states_then_abort
 
     rig.sync.catch_up("reconnect")
 

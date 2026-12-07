@@ -273,7 +273,7 @@ def test_catch_up_skips_a_queued_musicvideo():
     rig.mapping.queue_user_data(ref("mv1"), None, 0, datetime(2026, 1, 2, tzinfo=timezone.utc))
     old = {"Played": False, "PlayCount": 0, "PlaybackPositionTicks": 120 * 10 ** 7}
     rig.server.raws[CLIPS.id] = [
-        clip(i, DateLastSavedForUser="2026-01-03T00:00:00Z", UserData=old)
+        clip(i, UserData=old)
         for i in ("mv1", "mv2")]
 
     rig.sync.catch_up("reconnect")

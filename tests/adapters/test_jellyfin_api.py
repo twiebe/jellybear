@@ -155,11 +155,11 @@ def test_items_joins_several_kinds(api, fake):
 
 
 def test_items_since_uses_min_date_last_saved(api, fake):
-    api.items("L", [ItemKind.MOVIE], 0, 10, since=datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc),
-              since_user=datetime(2026, 11, 29, 20, 0, tzinfo=timezone(timedelta(hours=2))))
+    api.items("L", [ItemKind.MOVIE], 0, 10,
+              since=datetime(2026, 11, 29, 20, 0, tzinfo=timezone(timedelta(hours=2))))
     p = fake.calls[-1].params
     assert p["minDateLastSaved"] == "2026-11-29T18:00:00Z"
-    assert p["minDateLastSavedForUser"] == "2026-11-29T18:00:00Z"
+    assert "minDateLastSavedForUser" not in p
 
 
 def test_items_by_ids_drops_parent(api, fake):
@@ -423,13 +423,22 @@ def test_the_fake_lists_collections_as_jellyfin_does():
     assert server.count("L", movie) == 1
 
 
-def test_page_ids_of_a_user_data_window_filter_on_the_user_date(api, fake):
-    fake.answer("/Items", fixture("movies_ids_etags.json"))
-    api.page_ids("L", [ItemKind.MOVIE], 0, 100,
-                 since_user=datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc))
+def test_play_states_list_ids_and_user_data_only(api, fake):
+    fake.answer("/Items", {"TotalRecordCount": 4, "Items": [
+        {"Id": "e1", "UserData": {"Played": True, "PlayCount": 2}},
+        {"Id": "e2", "UserData": {"PlaybackPositionTicks": 600 * 10 ** 7}},
+        {"Id": "e3"},                                   # no user data: left out
+        {"Id": "e4", "UserData": {"PlayCount": "x"}}]})  # unreadable: left out
+    states, size, total = api.play_states("L", [ItemKind.EPISODE], 1000, 1000)
     p = fake.calls[-1].params
-    assert p["minDateLastSavedForUser"] == "2026-11-29T18:00:00Z"
-    assert "minDateLastSaved" not in p
+    assert (p["parentId"], p["includeItemTypes"], p["startIndex"], p["limit"]) == (
+        "L", "Episode", 1000, 1000)
+    assert p["enableUserData"] == "true" and p["enableImages"] == "false"
+    assert "fields" not in p and not any(k.startswith("minDate") for k in p)
+    assert p["sortOrder"] == "Ascending"         # an item added meanwhile goes to the end
+    assert (size, total) == (4, 4) and set(states) == {"e1", "e2"}
+    assert (states["e1"].played, states["e1"].play_count) == (True, 2)
+    assert states["e2"].position_seconds == 600.0
 
 
 def test_page_ids_lists_one_window_in_the_order_of_items(api, fake):
