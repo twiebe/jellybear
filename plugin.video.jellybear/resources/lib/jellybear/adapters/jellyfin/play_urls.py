@@ -1,10 +1,15 @@
 """The URLs Kodi opens to play an item, from the server's PlaybackInfo answer."""
 from __future__ import annotations
 
+from urllib.parse import parse_qs, urlsplit
+
+from jellybear import log
 from jellybear.domain.errors import ItemError
 from jellybear.domain.model import DIRECT, TRANSCODE, PlaySource
 
 from .kodi_url import for_kodi
+
+_LOG = log.get("play")
 
 
 def _is_audio(source: dict) -> bool:
@@ -30,6 +35,11 @@ def play_source(info: dict, item_id: str, base_url: str, token: str,
         url = ("%s/%s/%s/stream?static=true&mediaSourceId=%s&playSessionId=%s&ApiKey=%s"
                % (base, "Audio" if _is_audio(source) else "Videos", item_id, ms, session,
                   token))
+    if method == TRANSCODE:
+        reasons = parse_qs(urlsplit(source["TranscodingUrl"]).query).get("TranscodeReasons", [""])
+        _LOG.info("%s plays as %s (%s)", item_id, method, reasons[0] or "no reason given")
+    else:
+        _LOG.info("%s plays as %s", item_id, method)
     subs = []
     for s in source.get("MediaStreams") or []:
         if s.get("Type") != "Subtitle":

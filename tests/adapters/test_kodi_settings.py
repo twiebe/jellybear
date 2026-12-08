@@ -26,3 +26,14 @@ def test_reads_the_current_values_each_time():
     assert s.segment_modes()[SegmentKind.INTRO] is SegmentMode.BUTTON
     xbmcaddon.Addon.SETTINGS["segments.intro"] = "1"
     assert s.segment_modes()[SegmentKind.INTRO] is SegmentMode.SKIP
+
+
+def test_max_bitrate_in_mbit_and_none_for_no_limit():
+    s = KodiSettings()
+    assert s.max_bitrate() is None                      # not set: no limit
+    xbmcaddon.Addon.SETTINGS["playback.max_bitrate"] = "0"
+    assert s.max_bitrate() is None
+    xbmcaddon.Addon.SETTINGS["playback.max_bitrate"] = "20"
+    assert s.max_bitrate() == 20_000_000
+    xbmcaddon.Addon.SETTINGS["playback.max_bitrate"] = "x"
+    assert s.max_bitrate() is None

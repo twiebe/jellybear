@@ -25,7 +25,8 @@ def test_settings_xml_has_exactly_the_v01_options():
     r = root()
     assert r.get("version") == "1"
     by_id = {s.get("id"): s for s in settings()}
-    assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS}
+    assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS,
+                          "playback.max_bitrate"}
     assert [by_id[i].findtext("default") for i in SEGMENTS] == ["0", "0", "0", "2", "1"]
     for i in SEGMENTS:
         s = by_id[i]
@@ -42,9 +43,21 @@ def test_categories_in_order_with_their_settings():
     cats = list(root().iter("category"))
     assert [label(c) for c in cats] == ["Verbindung", "Wiedergabe", "Erweitert"]
     assert [[s.get("id") for s in c.iter("setting")] for c in cats] == [
-        ["connection.setup"], SEGMENTS, ["library.rebuild"]]
+        ["connection.setup"], SEGMENTS + ["playback.max_bitrate"], ["library.rebuild"]]
     groups = [g for g in cats[1].iter("group")]
-    assert [label(g) for g in groups] == ["Überspringen"]
+    assert [label(g) for g in groups] == ["Überspringen", "Streaming"]
+
+
+def test_max_bitrate_is_a_spinner_from_no_limit_up():
+    s = {s.get("id"): s for s in settings()}["playback.max_bitrate"]
+    assert (s.get("type"), s.findtext("default"), label(s)) == ("integer", "0", "Maximale Bitrate")
+    c = s.find("constraints")
+    assert (c.findtext("minimum"), c.findtext("step"), c.findtext("maximum")) == ("0", "2", "200")
+    control = s.find("control")
+    assert control.get("type") == "spinner"
+    # Kodi reads the label of the lowest value from <minimum label=...>, not from the control
+    assert DE(int(c.find("minimum").get("label"))) == "Kein Limit"
+    assert DE(int(control.findtext("formatlabel"))) == "{0:d} Mbit/s"
 
 
 def test_connection_setup_is_the_first_setting():

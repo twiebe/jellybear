@@ -112,7 +112,6 @@ def test_kodi_options_drop_the_certificate_option_and_keep_the_others():
 
 def test_device_profile_shape():
     p = device_profile.build(None)
-    assert "MaxStreamingBitrate" not in p
     assert device_profile.build(8000000)["MaxStreamingBitrate"] == 8000000
     assert p["DirectPlayProfiles"] == [{"Type": "Video"}, {"Type": "Audio"}]
     assert p["TranscodingProfiles"][0]["Protocol"] == "hls"
@@ -161,3 +160,57 @@ def test_a_source_with_a_video_stream_stays_a_video():
 
 def test_profile_allows_direct_audio():
     assert {"Type": "Audio"} in device_profile.build(None)["DirectPlayProfiles"]
+
+
+def test_the_profile_lifts_jellyfins_8_mbit_default():
+    """Without them Jellyfin takes 8 Mbit/s for both: a Blu-ray rip transcoded to AAC
+    (measured on Jellyfin 12, reasons ContainerBitrateExceedsLimit, AudioCodecNotSupported)."""
+    p = device_profile.build(None)
+    assert p["MaxStaticBitrate"] == p["MaxStreamingBitrate"] == device_profile.UNLIMITED
+    assert device_profile.UNLIMITED >= 400_000_000
+    limited = device_profile.build(20_000_000)
+    assert limited["MaxStaticBitrate"] == limited["MaxStreamingBitrate"] == 20_000_000
+
+
+def _logged(caplog, info) -> str:
+    """What play_source logs (jellybear loggers do not propagate to caplog's root)."""
+    import logging
+    logger = logging.getLogger("jellybear.play")
+    logger.addHandler(caplog.handler)
+    try:
+        play(info)
+    finally:
+        logger.removeHandler(caplog.handler)
+    return caplog.text
+
+
+def test_a_transcode_logs_jellyfins_reasons(caplog):
+    text = _logged(caplog, {"PlaySessionId": "ps2", "MediaSources": [
+        {"Id": "ms1", "SupportsDirectStream": False, "TranscodingUrl":
+         "/videos/x/master.m3u8?ApiKey=TOK&TranscodeReasons=AudioCodecNotSupported,"
+         "ContainerBitrateExceedsLimit"}]})
+    assert ("%s plays as Transcode (AudioCodecNotSupported,ContainerBitrateExceedsLimit)"
+            % ITEM) in text
+    assert "TOK" not in text
+
+
+def test_a_direct_play_logs_its_method(caplog):
+    text = _logged(caplog, {"PlaySessionId": "ps1", "MediaSources": [
+        {"Id": "ms1", "SupportsDirectStream": True, "MediaStreams": []}]})
+    assert "%s plays as DirectStream" % ITEM in text
+
+
+def test_a_transcode_keeps_every_audio_codec_a_ts_carries():
+    """Jellyfin transcodes the video for a bitrate limit: the DTS track stays as it is, so
+    Kodi decodes it or passes it through (TrueHD does not fit in TS)."""
+    codecs = device_profile.build(None)["TranscodingProfiles"][0]["AudioCodec"].split(",")
+    assert codecs == ["aac", "ac3", "eac3", "dts", "mp3"]
+
+
+def test_the_bitrate_setting_reaches_playback_info():
+    client = FakeClient({"PlaySessionId": "p", "MediaSources": [
+        {"Id": "ms1", "SupportsDirectStream": True, "MediaStreams": []}]})
+    JellyfinApi(client, "U1").play_source(ITEM, 20_000_000)
+    _, body, params = client.calls[0]
+    assert params == {"userId": "U1", "maxStreamingBitrate": 20_000_000}
+    assert body["DeviceProfile"]["MaxStaticBitrate"] == 20_000_000

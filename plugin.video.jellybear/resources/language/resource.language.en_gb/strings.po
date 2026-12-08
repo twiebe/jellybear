@@ -539,3 +539,23 @@ msgstr ""
 msgctxt "#32325"
 msgid "Kodi keeps music in another database (e.g. MySQL/MariaDB). Jellybear does not sync music then. Browsing works."
 msgstr ""
+
+msgctxt "#32326"
+msgid "Streaming"
+msgstr ""
+
+msgctxt "#32327"
+msgid "Maximum bitrate"
+msgstr ""
+
+msgctxt "#32328"
+msgid "Above it the server converts a video to a smaller one. \"No limit\" plays every file as it is; set a limit only for a slow connection, e.g. away from home."
+msgstr ""
+
+msgctxt "#32329"
+msgid "{0:d} Mbit/s"
+msgstr ""
+
+msgctxt "#32330"
+msgid "No limit"
+msgstr ""

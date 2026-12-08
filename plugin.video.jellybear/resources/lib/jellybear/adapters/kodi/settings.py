@@ -1,7 +1,7 @@
 """settings.xml values through xbmcaddon."""
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional
 
 import xbmcaddon
 
@@ -23,3 +23,11 @@ class KodiSettings:
                 value = -1
             modes[kind] = _MODES.get(value, DEFAULT_MODES[kind])
         return modes
+
+    def max_bitrate(self) -> Optional[int]:
+        """playback.max_bitrate in bit/s; None for no limit (0, unset or unreadable)."""
+        try:
+            mbit = int(xbmcaddon.Addon().getSetting("playback.max_bitrate"))
+        except ValueError:
+            return None
+        return mbit * 1_000_000 if mbit > 0 else None

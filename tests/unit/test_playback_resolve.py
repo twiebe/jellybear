@@ -15,8 +15,9 @@ class FakeServer:
     def __init__(self, source=SOURCE):
         self.source, self.calls = source, []
 
-    def play_source(self, item_id):
+    def play_source(self, item_id, max_bitrate=None):
         self.calls.append(item_id)
+        self.bitrates = getattr(self, "bitrates", []) + [max_bitrate]
         return self.source
 
 
@@ -49,3 +50,13 @@ def test_resolve_refuses_odd_ids(cid, iid):
     with pytest.raises(ItemError):
         svc.resolve(cid, iid)
     assert server.calls == [] and asked == []
+
+
+def test_resolve_asks_with_the_bitrate_setting_of_the_moment():
+    server = FakeServer()
+    limit = [None]
+    svc = PlaybackService(lambda cid: server, clock=None, max_bitrate=lambda: limit[0])
+    svc.resolve("c1", ITEM)
+    limit[0] = 20_000_000
+    svc.resolve("c1", ITEM)
+    assert server.bitrates == [None, 20_000_000]

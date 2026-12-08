@@ -212,6 +212,7 @@ def _connection_api(where, secrets, make_client, cid, timeout):
 
 def build_plugin_fallback(make_client=None):
     """Resolving in the plugin process while the service does not answer."""
+    from .adapters.kodi.settings import KodiSettings
     from .app.playback_service import PlaybackService
     where = paths()
     secrets = install_log_mask(where=where)
@@ -219,7 +220,7 @@ def build_plugin_fallback(make_client=None):
 
     def lookup(cid: str):
         return _connection_api(where, secrets, make_client, cid, 30)
-    return PlaybackService(lookup, KodiClock(xbmc.Monitor()))
+    return PlaybackService(lookup, KodiClock(xbmc.Monitor()), KodiSettings().max_bitrate)
 
 
 def _read_only(where: Paths):
@@ -664,7 +665,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         sync_enabled=sync_enabled, rebuild=first.rebuild,
         opener=opener if opener.pending else None,
         ipc=ipc.IpcServer(handle),
-        resolve=ipc.resolve_handler(PlaybackService(servers.server, clock)),
+        resolve=ipc.resolve_handler(PlaybackService(servers.server, clock,
+                                                     KodiSettings().max_bitrate)),
         closers=closers, sync_off_notice=first.sync_off_notice, keep=(monitor, player),
         artwork=first.artwork, token_of=secrets.token, forget=secrets.forget,
         drop_leftovers=secrets.drop_leftovers, synced_types=types,
