@@ -111,6 +111,11 @@ Disable your user in Jellyfin's dashboard while Kodi runs, open Jellybear (the l
 gone, "not reachable"), enable the user again and open Jellybear once more: within about
 10 s the library is back, no new sign-in needed (`kodi.log`: "re-login of ... succeeded").
 
+Play an episode with DTS-HD MA (or any file above 8 Mbit/s): the player info shows DTS, not
+AAC, and `kodi.log` says "plays as DirectStream". Set Settings → Playback → Maximum bitrate to
+4 Mbit/s and play it again: "plays as Transcode (…ContainerBitrateExceedsLimit)", and the DTS
+track stays DTS.
+
 ## Owner test of v0.3.2
 
 What only the box and a real server can show. Install the 0.3.2 zip over 0.3.1.

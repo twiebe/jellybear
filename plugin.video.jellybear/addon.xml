@@ -25,7 +25,8 @@
     <description lang="de_DE">Synchronisiert die Filme, Serien, Musikvideos und Musik von einem oder mehreren Jellyfin-Servern und Benutzern in die Kodi-Bibliothek, mit abgeglichenem Gesehen-Status und Wiedergabefortschritt. Bibliotheken auf Durchsuchen und die Playlists des Servers öffnen sich als Ordner, ohne in die Kodi-Bibliothek zu schreiben.</description>
     <news>0.3.3 - Sync: What you watched on other devices while Kodi was off is marked watched as soon as Kodi starts, with resume points too, so you no longer refresh episodes one by one.
 Browse: A folder comes whole, without a &quot;More …&quot; row, so the skin's own jump and sort reach every title.
-Sign-in: An account the server admin disabled and enabled again works again at your next click, not minutes later.</news>
+Sign-in: An account the server admin disabled and enabled again works again at your next click, not minutes later.
+Playback: Blu-ray rips play as they are, with their DTS sound; the server no longer converts every file above 8 Mbit/s. A new setting, Maximum bitrate, sets a limit for slow connections.</news>
     <platform>all</platform>
     <license>GPL-3.0-or-later</license>
     <assets>
