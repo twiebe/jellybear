@@ -10,6 +10,7 @@ from jellybear.adapters.jellyfin.client import PLAYBACK_TIMEOUT, JellyfinClient
 from jellybear.domain.errors import ConnectionLost
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
+from jellybear.domain.deleting import Target
 from jellybear.domain.playlists import Playlist
 
 SYNC_FIELDS = ("Etag,Overview,Taglines,Genres,Studios,ProductionLocations,People,ProviderIds,"
@@ -292,6 +293,27 @@ class JellyfinApi:
             "isFolder": "false", "sortBy": "ParentIndexNumber,IndexNumber,SortName",
             "enableUserData": "false", "enableImages": "false"})
         return [i["Id"] for i in (answer or {}).get("Items") or [] if i.get("Id")]
+
+    # deleting
+
+    def delete_target(self, item_id: str) -> Target:
+        raw = self._client.get("/Items/%s" % item_id, {
+            "userId": self._user_id, "fields": "CanDelete,RecursiveItemCount",
+            "enableImages": "false"}) or {}
+        name = str(raw.get("Name") or "")
+        if raw.get("Type") in ("Episode", "Season") and raw.get("SeriesName"):
+            name = "%s – %s" % (raw["SeriesName"], name)
+        count = int(raw.get("RecursiveItemCount") or 0) if raw.get("IsFolder") else 0
+        return Target(name, raw.get("CanDelete") is True, count)
+
+    def descendant_ids(self, item_id: str) -> List[str]:
+        answer = self._client.get("/Items", {
+            "parentId": item_id, "userId": self._user_id, "recursive": "true",
+            "enableUserData": "false", "enableImages": "false"})
+        return [i["Id"] for i in (answer or {}).get("Items") or [] if i.get("Id")]
+
+    def delete_item(self, item_id: str) -> None:
+        self._client.delete("/Items/%s" % item_id)
 
     # playback
 

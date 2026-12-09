@@ -814,6 +814,11 @@ def test_browse_drop_forgets_the_listings_of_one_connection(profile):
         browse()
         assert views_calls() == seen + 1
         assert ipc.request({"op": "browse_drop"}) == {"ok": False, "error": "bad request"}
+        seen = views_calls()
+        assert ipc.request({"op": "item_deleted", "connection_id": CONN.id,
+                            "item_ids": ["m1"]}) == {"ok": True}
+        browse()
+        assert views_calls() == seen + 1
     finally:
         service.stop()
 

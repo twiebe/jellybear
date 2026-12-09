@@ -18,7 +18,7 @@ def english_browse_texts(monkeypatch):
     import xbmcaddon
     lookup = po.lookup("en_gb")
     monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
-                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 or sid == 32203 else str(sid))
+                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 or sid in (32203, 32213) else str(sid))
 
 
 def entry(item_id="m1", kind="Movie", folder=False, media="movie", info=None, resume=(0.0, 0.0),
@@ -363,3 +363,20 @@ def test_play_song_queues_only_songs_and_the_single_song_has_its_title():
     (url, item), = xbmc.PLAYED[1][0].entries
     assert url == BASE + "play/c1/s9" and item.label == "Nine"
     assert item.recorded_music.args("setTitle") == [("Nine",)]
+
+
+def test_delete_only_where_the_server_allows_and_the_setting_is_on():
+    ok = entry("a", info={"can_delete": True})
+    no = entry("b")
+    browse_view.show(7, Listing("movies", (ok, no)), offer_delete=True)
+    menus = [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS]
+    assert menus == [["Add to playlist …", "Delete from server …"], ["Add to playlist …"]]
+    assert browse_view.delete_url(ok) == (
+        "%s?action=delete&connection=c1&item=a&kind=movie" % BASE)
+
+
+def test_no_delete_with_the_setting_off_or_on_an_artist():
+    browse_view.show(7, Listing("movies", (entry("a", info={"can_delete": True}),)))
+    assert [label for label, _ in xbmcplugin.ITEMS[0][2].context_menu] == ["Add to playlist …"]
+    assert browse_view.delete_url(entry("x", "MusicArtist", True, "artist",
+                                        info={"can_delete": True})) == ""

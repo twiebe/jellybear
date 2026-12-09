@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Protocol, Sequence, Tuple
 
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
+from jellybear.domain.deleting import Target
 from jellybear.domain.playlists import Playlist
 
 
@@ -63,6 +64,14 @@ class MediaServer(Protocol):
         """Appended in this order."""
     def child_ids(self, folder_id: str) -> List[str]:
         """The ids of a folder's titles (an album's songs), in server order."""
+
+    # deleting on the server
+    def delete_target(self, item_id: str) -> Target:
+        """Its name, whether this user may delete it, and the titles a folder holds."""
+    def descendant_ids(self, item_id: str) -> List[str]:
+        """Every item below a folder (seasons and episodes of a series, songs of an album)."""
+    def delete_item(self, item_id: str) -> None:
+        """Remove the item and its files on the server; a folder with all below it."""
 
     def segments(self, item_id: str) -> List[Segment]: ...
     def play_source(self, item_id: str, max_bitrate: Optional[int] = None) -> PlaySource:

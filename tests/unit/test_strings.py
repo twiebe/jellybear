@@ -121,7 +121,8 @@ def test_browse_text_covers_every_browse_key(monkeypatch):
     assert german == {"playlists": "Playlists", "play_all": "Alle abspielen",
                       "empty": "Hier ist nichts", "unreachable": "Filme: Server nicht erreichbar",
                       "with_connection": "Filme (Wohnzimmer)", "filter": "Filtern …",
-                      "add_to_playlist": "Zu Playlist hinzufügen …"}
+                      "add_to_playlist": "Zu Playlist hinzufügen …",
+                      "delete": "Vom Server löschen …"}
 
 
 def test_the_plugin_labels_browse_in_the_users_language(monkeypatch):

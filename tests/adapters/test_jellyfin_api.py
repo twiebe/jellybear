@@ -374,6 +374,29 @@ def test_child_ids_of_an_album_in_track_order(api, fake):
     assert params["sortBy"] == "ParentIndexNumber,IndexNumber,SortName"
 
 
+def test_delete_target_names_an_episode_with_its_series(api, fake):
+    fake.answer("/Items/E1", {"Name": "Pilot", "Type": "Episode", "SeriesName": "Kdev Show",
+                              "CanDelete": True, "IsFolder": False, "RecursiveItemCount": 9})
+    target = api.delete_target("E1")
+    assert (target.title, target.can_delete, target.count) == ("Kdev Show – Pilot", True, 0)
+    assert fake.calls[-1].params["fields"] == "CanDelete,RecursiveItemCount"
+
+
+def test_delete_target_of_a_folder_counts_its_titles_and_trusts_only_true(api, fake):
+    fake.answer("/Items/S1", {"Name": "Kdev Show", "Type": "Series", "IsFolder": True,
+                              "RecursiveItemCount": 3, "CanDelete": "yes"})
+    target = api.delete_target("S1")
+    assert (target.title, target.can_delete, target.count) == ("Kdev Show", False, 3)
+
+
+def test_delete_and_everything_below(api, fake):
+    fake.answer("/Items", {"Items": [{"Id": "s1"}, {"Id": "e1"}]})
+    assert api.descendant_ids("S1") == ["s1", "e1"]
+    assert fake.calls[-1].params["recursive"] == "true" and "isFolder" not in fake.calls[-1].params
+    api.delete_item("S1")
+    assert fake.calls[-1] == Call("DELETE", "/Items/S1", None, None)
+
+
 def test_ancestors_contain_the_library_view_id(api, fake):
     views = {v.name: v.id for v in _libraries(api, fake)}
     fake.answer("/Items/m1/Ancestors", fixture("items_ancestors.json"))

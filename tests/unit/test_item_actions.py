@@ -84,7 +84,7 @@ def test_favorite_toggles_on_the_server():
 def test_back_does_nothing():
     rig = Rig()
     rig.menu()
-    assert [c[0] for c in rig.server.calls] == ["user_data"]
+    assert [c[0] for c in rig.server.calls] == ["user_data", "delete_target"]
     assert rig.ui.of("notify") == [] and rig.sent == []
 
 
@@ -331,3 +331,106 @@ def test_the_service_down_still_adds():
     rig.menu()
     assert rig.server.lists["p_a"][2] == ["m1"]
     assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_ONE))]
+
+
+# delete from the server
+
+DELETE = 3      # after favourite, refresh and playlist on a movie
+
+
+def deletable(rig, title="Kdev Alpha", count=0, item="m1"):
+    rig.server.targets[item] = (title, True, count)
+
+
+def test_no_delete_entry_without_the_right_or_with_the_setting_off():
+    rig = Rig()
+    rig.menu()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+    rig = Rig()
+    deletable(rig)
+    rig.actions = ItemActions(rig._lookup, rig._api_for, rig.ui, rig._request,
+                              offer_delete=lambda: False)
+    rig.menu()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+    assert not [c for c in rig.server.calls if c[0] == "delete_target"]
+
+
+@pytest.mark.parametrize("kind", ["movie", "episode", "season", "tvshow", "musicvideo",
+                                  "song", "album"])
+def test_the_delete_entry_on_every_kind_the_server_lets_go(kind):
+    rig = Rig()
+    deletable(rig)
+    rig.menu(kind)
+    assert rig.ui.of("select")[0][2][-1] == str(strings.DELETE_ENTRY)
+
+
+def test_no_means_nothing_is_deleted():
+    rig = Rig()
+    deletable(rig)
+    rig.ui.selects = [DELETE]
+    rig.ui.yesnos = [False]
+    rig.menu()
+    (_, heading, text, default_yes), = rig.ui.of("yesno")
+    assert heading == str(strings.DELETE_HEADING) and text == str(strings.DELETE_ONE)
+    assert default_yes is False
+    assert rig.server.deleted == [] and rig.sent == []
+
+
+def test_yes_deletes_and_kodi_lets_go_at_once():
+    rig = Rig()
+    deletable(rig)
+    rig.ui.selects = [DELETE]
+    rig.ui.yesnos = [True]
+    rig.menu()
+    assert rig.server.deleted == ["m1"]
+    assert rig.sent == [{"op": "item_deleted", "connection_id": "c1", "item_ids": ["m1"]}]
+    assert rig.ui.of("gone") == [("gone",)]
+    assert rig.ui.of("notify") == [("notify", str(strings.DELETED))]
+
+
+@pytest.mark.parametrize("kind, question", [("season", strings.DELETE_EPISODES),
+                                            ("tvshow", strings.DELETE_EPISODES),
+                                            ("album", strings.DELETE_SONGS)])
+def test_a_folder_names_its_count_and_takes_all_below_along(kind, question):
+    rig = Rig()
+    deletable(rig, count=3)
+    rig.server.below["m1"] = ["s1", "e1", "e2", "e3"]
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, kind)
+    assert rig.ui.of("yesno")[0][2] == str(question)
+    assert rig.server.deleted == ["m1"]
+    assert rig.sent[0]["item_ids"] == ["m1", "s1", "e1", "e2", "e3"]
+
+
+def test_a_refusal_says_so_and_kodi_keeps_the_title():
+    rig = Rig()
+    deletable(rig)
+    rig.server.fail_on["delete_item"] = http_error(500)
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, "movie")
+    assert texts(rig.ui, "ok") == [(str(strings.DELETE_HEADING), str(strings.DELETE_FAILED))]
+    assert rig.sent == [] and rig.ui.of("gone") == []
+
+
+def test_a_browse_line_checks_the_right_again():
+    rig = Rig()
+    rig.actions.delete(REF, "movie")
+    assert rig.ui.of("yesno") == [] and rig.server.deleted == []
+    assert rig.ui.of("notify") == [("notify", str(strings.SERVER_REFUSED))]
+
+
+def test_an_artist_or_a_set_is_never_deleted():
+    for kind in ("artist", "set"):
+        rig = Rig()
+        deletable(rig)
+        rig.ui.yesnos = [True]
+        rig.actions.delete(REF, kind)
+        assert rig.server.deleted == [] and rig.ui.of("yesno") == []
+
+
+def test_the_service_down_still_deletes_and_refreshes():
+    rig = Rig(answer=ipc.IpcError("down"))
+    deletable(rig)
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, "movie")
+    assert rig.server.deleted == ["m1"] and rig.ui.of("gone") == [("gone",)]

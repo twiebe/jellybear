@@ -24,6 +24,9 @@ case $F in
     test_e2e_musicvideos.py|test_e2e_info.py)
         .venv/bin/python tools/kdev_musicvideos.py --instance "$W" &&
         $SEED --add "tester:Movies,Music Videos" --add nopass:Shows;;
+    test_e2e_delete.py)
+        .venv/bin/python tools/kdev_scratch.py --instance "$W" &&
+        $SEED --add "tester:Movies,Scratch Movies,Scratch Shows=browse";;
     test_e2e_browse.py|test_e2e_picker.py|test_e2e_filter.py|test_e2e_playlist.py) $SEED --add "tester:Movies,Shows=browse,Music=browse";;
     *) true;;                               # the file prepares the worker itself
 esac > "$OUT/$W-$F.seed.txt" 2>&1

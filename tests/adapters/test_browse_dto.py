@@ -168,3 +168,11 @@ def test_default_id_per_kind(kind, ids, default):
 def test_no_ids_no_people_leave_no_keys():
     info = to_entry({"Id": "x", "Type": "Movie"}, "c1", ART).info
     assert not {"uniqueids", "cast", "director", "writer", "tag", "trailer"} & set(info)
+
+
+def test_the_right_to_delete_rides_in_the_info_only_when_the_server_says_true():
+    raw = items("browse_movies.json")[0]
+    assert "can_delete" not in to_entry(raw, "c1", ART).info
+    for value, expected in ((True, True), (False, None), ("true", None)):
+        raw["CanDelete"] = value
+        assert to_entry(raw, "c1", ART).info.get("can_delete") is expected

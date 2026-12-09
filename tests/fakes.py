@@ -13,6 +13,7 @@ from jellybear.domain import dates
 from jellybear.domain.errors import ItemError, NotOurRow, ServerRefused
 from jellybear.domain.jellyfin_kodi import JfkMissing, JfkUnreadable
 from jellybear.domain.model import ItemKind, ItemRef, KodiRef, Library, ServerItem, UserData
+from jellybear.domain.deleting import Target
 from jellybear.domain.playlists import Playlist
 from jellybear.ports.library_store import StoreBusy
 
@@ -116,6 +117,10 @@ class FakeMediaServer:
         self.lists: Dict[str, Tuple[str, str, List[str]]] = {}
         self.locked: Set[str] = set()
         self.kids: Dict[str, List[str]] = {}         # folder id -> child ids, server order
+        # item id -> (title, can delete, count); missing: "Title", not deletable, 0
+        self.targets: Dict[str, Tuple[str, bool, int]] = {}
+        self.below: Dict[str, List[str]] = {}        # folder id -> every id below it
+        self.deleted: List[str] = []
 
     def _call(self, *call) -> None:
         self.calls.append(call)
@@ -259,6 +264,18 @@ class FakeMediaServer:
     def child_ids(self, folder_id: str) -> List[str]:
         self._call("child_ids", folder_id)
         return list(self.kids.get(folder_id, []))
+
+    def delete_target(self, item_id: str) -> Target:
+        self._call("delete_target", item_id)
+        return Target(*self.targets.get(item_id, ("Title", False, 0)))
+
+    def descendant_ids(self, item_id: str) -> List[str]:
+        self._call("descendant_ids", item_id)
+        return list(self.below.get(item_id, []))
+
+    def delete_item(self, item_id: str) -> None:
+        self._call("delete_item", item_id)
+        self.deleted.append(item_id)
 
     def refresh(self, item_id: str) -> None:
         self._call("refresh", item_id)
@@ -724,6 +741,9 @@ class FakeUi:
     def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
         self.calls.append(("multiselect", heading, list(options)))
         return self.multiselects.pop(0) if self.multiselects else None
+
+    def gone(self) -> None:
+        self.calls.append(("gone",))
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         self.calls.append(("input", heading, default, hidden))

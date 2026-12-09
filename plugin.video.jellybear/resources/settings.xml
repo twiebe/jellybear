@@ -93,6 +93,15 @@
         </setting>
       </group>
     </category>
+    <category id="context" label="32222">
+      <group id="1">
+        <setting id="context.delete" type="boolean" label="32220" help="32221">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
     <category id="advanced" label="32030">
       <group id="1">
         <setting id="library.rebuild" type="action" label="32031" help="32032">

@@ -26,7 +26,7 @@ def test_settings_xml_has_exactly_the_v01_options():
     assert r.get("version") == "1"
     by_id = {s.get("id"): s for s in settings()}
     assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS,
-                          "playback.max_bitrate"}
+                          "playback.max_bitrate", "context.delete"}
     assert [by_id[i].findtext("default") for i in SEGMENTS] == ["0", "0", "0", "2", "1"]
     for i in SEGMENTS:
         s = by_id[i]
@@ -41,9 +41,10 @@ def test_settings_xml_has_exactly_the_v01_options():
 
 def test_categories_in_order_with_their_settings():
     cats = list(root().iter("category"))
-    assert [label(c) for c in cats] == ["Verbindung", "Wiedergabe", "Erweitert"]
+    assert [label(c) for c in cats] == ["Verbindung", "Wiedergabe", "Kontextmenü", "Erweitert"]
     assert [[s.get("id") for s in c.iter("setting")] for c in cats] == [
-        ["connection.setup"], SEGMENTS + ["playback.max_bitrate"], ["library.rebuild"]]
+        ["connection.setup"], SEGMENTS + ["playback.max_bitrate"], ["context.delete"],
+        ["library.rebuild"]]
     groups = [g for g in cats[1].iter("group")]
     assert [label(g) for g in groups] == ["Überspringen", "Streaming"]
 
@@ -83,3 +84,10 @@ def test_every_visible_setting_has_help():
         assert s.get("help"), s.get("id")
         assert DE(int(s.get("help"))), s.get("id")
         assert s.findtext("level") in ("0", "1", "2", "3")
+
+
+def test_deleting_is_offered_by_default():
+    s = next(x for x in settings() if x.get("id") == "context.delete")
+    assert s.get("type") == "boolean" and s.findtext("default") == "true"
+    assert label(s) == "Löschen vom Server anbieten"
+    assert s.find("control").get("type") == "toggle"

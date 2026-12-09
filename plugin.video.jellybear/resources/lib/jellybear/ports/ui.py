@@ -37,6 +37,10 @@ class UiPort(Protocol):
     def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
         """The indexes ticked and confirmed, None for back."""
 
+    def gone(self) -> None:
+        """The title the menu was opened on is gone: close its info dialog, list the folder
+        again."""
+
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         """The typed text; "" for back (Kodi cannot tell back from an empty entry)."""
 

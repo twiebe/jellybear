@@ -31,3 +31,7 @@ class KodiSettings:
         except ValueError:
             return None
         return mbit * 1_000_000 if mbit > 0 else None
+
+    def offer_delete(self) -> bool:
+        """context.delete: "Delete from server …" in the context menu; on unless set off."""
+        return xbmcaddon.Addon().getSetting("context.delete") != "false"

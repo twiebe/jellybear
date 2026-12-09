@@ -1,5 +1,5 @@
-"""The "Jellybear …" context menu of a title: favourite, metadata refresh and adding it to
-playlists; the last also from a Browse line's own menu."""
+"""The "Jellybear …" context menu of a title: favourite, metadata refresh, adding it to
+playlists and deleting it on the server; the last two also from a Browse line's own menu."""
 from __future__ import annotations
 
 import sqlite3
@@ -8,7 +8,7 @@ from typing import Callable, List, Optional
 from .. import log, strings
 from ..adapters.kodi import ipc
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError, ServerRefused
-from ..domain import playlists
+from ..domain import deleting, playlists
 from ..domain.model import ItemRef
 from ..ports.media_server import MediaServer
 from ..ports.ui import UiPort
@@ -19,8 +19,10 @@ _LOG = log.get("item_actions")
 class ItemActions:
     def __init__(self, lookup: Callable[[str, int], Optional[ItemRef]],
                  api_for: Callable[[str], MediaServer], ui: UiPort, request=ipc.request,
-                 label_of: Callable[[str], str] = str) -> None:
+                 label_of: Callable[[str], str] = str,
+                 offer_delete: Callable[[], bool] = lambda: True) -> None:
         self._lookup = lookup
+        self._offer_delete = offer_delete
         self._api_for = api_for
         self._ui = ui
         self._request = request
@@ -34,6 +36,10 @@ class ItemActions:
     def add_to_playlist(self, ref: ItemRef, kodi_type: str) -> None:
         """Straight to the playlists, for a Browse line: it carries its server id."""
         self._guarded(lambda: ref, lambda api, ref: self._add_to_playlist(api, ref, kodi_type))
+
+    def delete(self, ref: ItemRef, kodi_type: str) -> None:
+        """Straight to the question, for a Browse line."""
+        self._guarded(lambda: ref, lambda api, ref: self._delete(api, ref, kodi_type))
 
     def _guarded(self, find: Callable[[], Optional[ItemRef]],
                  act: Callable[[MediaServer, ItemRef], None]) -> None:
@@ -61,15 +67,19 @@ class ItemActions:
         options = [strings.get(strings.FAVORITE_REMOVE if favorite
                                else strings.FAVORITE_ADD),
                    strings.get(strings.REFRESH)]
+        actions: List[Callable[[], None]] = [
+            lambda: self._favorite(api, ref, not favorite), lambda: self._refresh(api, ref)]
         if playlists.media_of(kodi_type):
             options.append(strings.get(strings.PLAYLIST_ADD))
+            actions.append(lambda: self._add_to_playlist(api, ref, kodi_type))
+        # only what the server lets this user delete: no entry that ends in a refusal
+        if (deleting.offered(kodi_type) and self._offer_delete()
+                and api.delete_target(ref.item_id).can_delete):
+            options.append(strings.get(strings.DELETE_ENTRY))
+            actions.append(lambda: self._delete(api, ref, kodi_type))
         pick = self._ui.select(strings.get(strings.TITLE), options)
-        if pick == 0:
-            self._favorite(api, ref, not favorite)
-        elif pick == 1:
-            self._refresh(api, ref)
-        elif pick == 2:
-            self._add_to_playlist(api, ref, kodi_type)
+        if 0 <= pick < len(actions):
+            actions[pick]()
 
     def _add_to_playlist(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
         """Pick playlists of the title's media type, or a new one, and add it to each that
@@ -127,6 +137,41 @@ class ItemActions:
             self._ui.notify(strings.text(strings.PLAYLIST_ADDED_MANY, count=len(added)))
         elif had_it:
             self._ui.notify(strings.get(strings.PLAYLIST_HAD_IT))
+
+    def _delete(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
+        """Ask, with No as the default, then delete on the server. Kodi's library and the
+        Browse listings let go of it at once, before the server's own announcement."""
+        if not deleting.offered(kodi_type):
+            return
+        target = api.delete_target(ref.item_id)
+        if not target.can_delete:
+            self._ui.notify(strings.get(strings.SERVER_REFUSED))
+            return
+        name = "\u201c%s\u201d" % target.title
+        if kodi_type in deleting.FOLDERS:
+            question = strings.text(strings.DELETE_SONGS if kodi_type in deleting.SONG_FOLDERS
+                                    else strings.DELETE_EPISODES,
+                                    name=name, count=target.count)
+        else:
+            question = strings.text(strings.DELETE_ONE, name=name)
+        if not self._ui.yesno(strings.get(strings.DELETE_HEADING), question, default_yes=False):
+            return
+        below = api.descendant_ids(ref.item_id) if kodi_type in deleting.FOLDERS else []
+        try:
+            api.delete_item(ref.item_id)
+        except ServerRefused as exc:    # e.g. no right to remove the files there (500)
+            _LOG.warning("delete of %s refused: %s", ref.item_id, exc)
+            self._ui.ok(strings.get(strings.DELETE_HEADING), strings.get(strings.DELETE_FAILED))
+            return
+        _LOG.info("deleted %s %s on the server with %d below", kodi_type, ref.item_id,
+                  len(below))
+        try:
+            self._request({"op": "item_deleted", "connection_id": ref.connection_id,
+                           "item_ids": [ref.item_id] + below})
+        except ipc.IpcError as exc:     # the server's announcement removes it later
+            _LOG.info("service not reached: %s", exc)
+        self._ui.gone()
+        self._ui.notify(strings.text(strings.DELETED, name=target.title))
 
     def _drop_listings(self, connection_id: str) -> None:
         """The service's Browse cache still holds the playlists as they were."""

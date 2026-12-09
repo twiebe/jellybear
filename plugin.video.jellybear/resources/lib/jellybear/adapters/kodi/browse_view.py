@@ -17,6 +17,7 @@ from jellybear.domain.addon import PLUGIN_URL
 from jellybear.domain.browse import BrowseEntry, Listing
 from jellybear.domain.browse_filter import Offer, to_query
 from jellybear.domain.model import ItemRef
+from jellybear.domain import deleting
 from jellybear.domain.playlists import media_of
 from jellybear.ports.player import PlaybackListener
 
@@ -26,6 +27,7 @@ NOOP_ACTION = "noop"      # the empty line points here; the router answers it wi
 PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
 PLAYLIST_ACTION = "add_to_playlist"
+DELETE_ACTION = "delete"
 SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",
          "SORT_METHOD_DATEADDED", "SORT_METHOD_VIDEO_RATING", "SORT_METHOD_VIDEO_RUNTIME",
          "SORT_METHOD_LASTPLAYED", "SORT_METHOD_PLAYCOUNT")
@@ -183,11 +185,21 @@ def playlist_url(entry: BrowseEntry) -> str:
                                    "item": entry.item_id, "kind": entry.media})
 
 
+def delete_url(entry: BrowseEntry) -> str:
+    """The plugin call that deletes a line on the server; "" unless the server lets this
+    user delete it."""
+    if not (entry.item_id and entry.info.get("can_delete") and deleting.offered(entry.media)):
+        return ""
+    return BASE + "?" + urlencode({"action": DELETE_ACTION, "connection": entry.connection_id,
+                                   "item": entry.item_id, "kind": entry.media})
+
+
 def show(handle: int, listing: Listing, page_url: str = "",
          text: Callable[[str, dict], str] = strings.browse_text,
-         offer: Optional[Offer] = None) -> None:
+         offer: Optional[Offer] = None, offer_delete: bool = False) -> None:
     """``offer``: the folder filters itself (docs/browse-filter.md): container properties
-    for skins and a context menu entry on every line for the rest."""
+    for skins and a context menu entry on every line for the rest. ``offer_delete``: the
+    user's setting for "Delete from server …"."""
     xbmcplugin.setContent(handle, listing.content)
     if listing.title:
         xbmcplugin.setPluginCategory(handle, listing.title)
@@ -207,6 +219,9 @@ def show(handle: int, listing: Listing, page_url: str = "",
     for entry, (_, item, _) in rows:
         add = playlist_url(entry)
         lines = menu + ([(text("add_to_playlist", {}), "RunPlugin(%s)" % add)] if add else [])
+        gone = delete_url(entry) if offer_delete else ""
+        if gone:
+            lines.append((text("delete", {}), "RunPlugin(%s)" % gone))
         if lines:
             item.addContextMenuItems(lines)
     if not rows and menu:       # a filter that left nothing: the way back is on this line

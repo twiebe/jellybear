@@ -100,6 +100,11 @@ class KodiUi:
         picks = xbmcgui.Dialog().multiselect(heading, list(options))
         return None if picks is None else list(picks)
 
+    def gone(self) -> None:
+        for dialog in ("movieinformation", "musicinformation", "songinformation"):
+            xbmc.executebuiltin("Dialog.Close(%s,true)" % dialog)
+        xbmc.executebuiltin("Container.Refresh")
+
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         option = xbmcgui.ALPHANUM_HIDE_INPUT if hidden else 0
         return xbmcgui.Dialog().input(heading, default, xbmcgui.INPUT_ALPHANUM, option)

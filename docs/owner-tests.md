@@ -16,6 +16,16 @@ is there at once. A season or a series has no such entry. On a library album of 
 source, "Jellybear …" answers "Kein Titel von Jellybear" ("Not a Jellybear title"); Kodi
 gives an album no path to tell ours apart.
 
+Delete from server: first in Jellyfin's dashboard, Users, your user, allow "Löschen von
+Medien" ("Allow media deletion") for a library with a title you can spare (a copy). In Kodi
+its context menu, "Jellybear …", has "Vom Server löschen …" ("Delete from server …"). The
+question names the title and says the files go; No is focused. Answer Yes: the title leaves
+Kodi within a few seconds, and its file is gone on the server. On a Browse series the
+question names the number of episodes, and the list shows it gone right after. Without the
+right, or with "Löschen vom Server anbieten" ("Offer deleting from the server") off in the
+add-on settings, the entry is not there. If the server cannot remove the files (a read-only
+share), a dialog says so and the title stays.
+
 ## v0.3.3
 
 Install the 0.3.3 zip over 0.3.2. Quit Kodi, watch an episode to the end on another
