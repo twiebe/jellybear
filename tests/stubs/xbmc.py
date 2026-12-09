@@ -124,6 +124,11 @@ class Player:
         self.playing = True
 
 
+class Actor:
+    def __init__(self, name="", role="", order=-1, thumbnail=""):
+        self.name, self.role, self.order, self.thumbnail = name, role, order, thumbnail
+
+
 class VideoStreamDetail:
     def __init__(self, width=0, height=0, aspect=0.0, duration=0, codec="", stereomode="",
                  language="", hdrtype=""):

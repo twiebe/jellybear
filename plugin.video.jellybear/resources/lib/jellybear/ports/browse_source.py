@@ -17,5 +17,8 @@ class BrowseSource(Protocol):
 
     def playlists(self, view_id: str) -> List[BrowseEntry]: ...
 
+    def name(self, item_id: str) -> str:
+        """A folder's or playlist's name, "" when the server gives none."""
+
     def playlist_items(self, playlist_id: str) -> List[BrowseEntry]:
         """All of one playlist, in server order."""

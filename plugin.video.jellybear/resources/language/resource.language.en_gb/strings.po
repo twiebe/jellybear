@@ -440,6 +440,74 @@ msgctxt "#32245"
 msgid "{name} ({connection})"
 msgstr ""
 
+msgctxt "#32246"
+msgid "Filter …"
+msgstr ""
+
+msgctxt "#32247"
+msgid "Filter"
+msgstr ""
+
+msgctxt "#32248"
+msgid "Show results: {count}"
+msgstr ""
+
+msgctxt "#32249"
+msgid "Clear filter"
+msgstr ""
+
+msgctxt "#32250"
+msgid "Any"
+msgstr ""
+
+msgctxt "#32251"
+msgid "Watched state"
+msgstr ""
+
+msgctxt "#32252"
+msgid "Genre"
+msgstr ""
+
+msgctxt "#32253"
+msgid "Resolution"
+msgstr ""
+
+msgctxt "#32254"
+msgid "HDR"
+msgstr ""
+
+msgctxt "#32255"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#32256"
+msgid "Channels"
+msgstr ""
+
+msgctxt "#32257"
+msgid "Studio"
+msgstr ""
+
+msgctxt "#32258"
+msgid "Unwatched"
+msgstr ""
+
+msgctxt "#32259"
+msgid "In progress"
+msgstr ""
+
+msgctxt "#32260"
+msgid "Watched"
+msgstr ""
+
+msgctxt "#32261"
+msgid "HDR (any)"
+msgstr ""
+
+msgctxt "#32262"
+msgid "Stereo"
+msgstr ""
+
 msgctxt "#32280"
 msgid "Remove Jellyfin for Kodi's entries"
 msgstr ""

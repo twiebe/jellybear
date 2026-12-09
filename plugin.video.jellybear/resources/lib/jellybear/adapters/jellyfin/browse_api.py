@@ -18,7 +18,12 @@ LOG = log.get("browse")
 TIMEOUT = (5, 15)   # connect, read: inside the plugin's IPC wait, so a slow server is unreachable
 BROWSE_FIELDS = ("Overview,Genres,Studios,ProviderIds,DateCreated,PremiereDate,ProductionYear,"
                  "OfficialRating,CommunityRating,MediaStreams,MediaSources,ChildCount,"
-                 "RecursiveItemCount,SeriesName")
+                 "RecursiveItemCount,SeriesName,Taglines,Tags,ProductionLocations,"
+                 "OriginalTitle,RemoteTrailers")
+# Cast and crew only for a folder of one page (a season, a small collection): measured in
+# kdev, People tripled the read of a 1000-title folder with only 5 people a title, and real
+# titles carry 20 to 50 (docs/browse-filter.md).
+PEOPLE_FIELD = "People"
 
 
 def _items(answer: object) -> List[dict]:
@@ -50,10 +55,15 @@ class JellyfinBrowse:
             "recursive": "false",
             "userId": self._user_id,
             "sortBy": "ParentIndexNumber,IndexNumber,SortName",
-            "fields": BROWSE_FIELDS,
+            "fields": BROWSE_FIELDS + "," + PEOPLE_FIELD,
             "enableUserData": "true",
             "enableTotalRecordCount": "true",
-        })
+        }, people_once=True)
+
+    def name(self, item_id: str) -> str:
+        answer = self._client.get("/Items/%s" % item_id, {"userId": self._user_id},
+                                  timeout=TIMEOUT)
+        return str((answer or {}).get("Name") or "")  # type: ignore[union-attr]
 
     def playlists(self, view_id: str) -> List[dict]:
         answer = self._client.get("/Items", {
@@ -73,8 +83,10 @@ class JellyfinBrowse:
             "enableUserData": "true",
         })
 
-    def _all(self, path: str, params: dict) -> List[dict]:
-        """Every item of a listing, read in pages of PAGE_SIZE, in server order."""
+    def _all(self, path: str, params: dict, people_once: bool = False) -> List[dict]:
+        """Every item of a listing, read in pages of PAGE_SIZE, in server order. With
+        people_once, People is asked for on the first page only, and kept only when that page
+        is the whole listing: all titles of a folder carry cast or none does."""
         raws: List[dict] = []
         start = 0
         while True:
@@ -87,6 +99,12 @@ class JellyfinBrowse:
             total = _total(answer, 0)
             if not page or (start >= total if total else len(page) < PAGE_SIZE):
                 return raws
+            if people_once:
+                people_once = False
+                for raw in raws:
+                    raw.pop(PEOPLE_FIELD, None)
+                params = dict(params, fields=params["fields"].replace(
+                    "," + PEOPLE_FIELD, ""))
 
 
 class JellyfinBrowseSource:
@@ -115,6 +133,9 @@ class JellyfinBrowseSource:
 
     def playlists(self, view_id: str) -> List[BrowseEntry]:
         return self._entries(self._api.playlists(view_id))
+
+    def name(self, item_id: str) -> str:
+        return self._api.name(item_id)
 
     def playlist_items(self, playlist_id: str) -> List[BrowseEntry]:
         return self._entries(self._api.playlist_items(playlist_id))

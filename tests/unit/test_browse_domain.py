@@ -54,3 +54,7 @@ def test_listing_round_trips_through_json():
     assert isinstance(back.entries, tuple) and isinstance(back.entries[0].streams, tuple)
     assert back.entries[0].resume == (12.5, 100.0)
     assert listing_from_json(listing_to_json(Listing("files", ()))) == Listing("files", ())
+    titled = Listing("movies", (), "Kdev Movies")
+    assert listing_from_json(listing_to_json(titled)) == titled
+    # an answer of an older service has no title
+    assert listing_from_json('{"content": "movies", "entries": []}') == Listing("movies", ())

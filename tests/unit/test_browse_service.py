@@ -466,3 +466,31 @@ def test_ipc_ignores_a_start_of_a_0_3_2_plugin():
     svc, _ = service(FakeBrowseSource(total=250))
     out = ask(svc, start=200)
     assert out["ok"] is True and len(listing_from_json(out["listing"]).entries) == 250
+
+
+def test_a_folder_listed_before_names_its_own_listing():
+    src = FakeBrowseSource([Library("L1", "Kdev Movies", "movies")])
+    svc, _ = service(src)
+    svc.listing("c1", "views")
+    assert svc.listing("c1", "children/L1").title == "Kdev Movies"
+    assert src.named == []
+
+
+def test_a_folder_opened_directly_asks_the_server_its_name_once():
+    src = FakeBrowseSource(total=1)
+    src.names["P"] = "Season 1"
+    svc, _ = service(src)
+    assert svc.listing("c1", "children/P").title == "Season 1"
+    assert svc.listing("c1", "children/P").title == "Season 1"      # cached with it
+    assert src.named == ["P"]
+    assert svc.listing("c1", "views").title == ""
+
+
+def test_a_name_the_server_cannot_give_leaves_no_heading():
+    src = FakeBrowseSource(total=1)
+
+    def broken(item_id):
+        raise ServerRefused(404)
+    src.name = broken
+    svc, _ = service(src)
+    assert svc.listing("c1", "children/P").title == ""

@@ -15,6 +15,7 @@ from jellybear.adapters.kodi_db.sql_video import PLAY_KINDS
 from jellybear.adapters.kodi_db.writer_common import play_url
 from jellybear.domain.addon import PLUGIN_URL
 from jellybear.domain.browse import BrowseEntry, Listing
+from jellybear.domain.browse_filter import Offer, to_query
 from jellybear.domain.model import ItemRef
 from jellybear.ports.player import PlaybackListener
 
@@ -22,6 +23,10 @@ _LOG = log.get("browse_view")
 BASE = PLUGIN_URL
 NOOP_ACTION = "noop"      # the empty line points here; the router answers it with nothing
 PLAY_SONG_ACTION = "play_song"
+FILTER_ACTION = "filter"
+SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",
+         "SORT_METHOD_DATEADDED", "SORT_METHOD_VIDEO_RATING", "SORT_METHOD_VIDEO_RUNTIME",
+         "SORT_METHOD_LASTPLAYED", "SORT_METHOD_PLAYCOUNT")
 _PAGE_LIST = re.compile(r"\A%s(browse|playlist)/[^/?]+/([^/?]+)\Z" % re.escape(BASE))
 FOLDER_URLS = (BASE + "browse/", BASE + "playlist/", BASE + "playlists/")
 _MUSIC = ("song", "album", "artist")
@@ -70,9 +75,18 @@ def _video_tag(tag, entry: BrowseEntry) -> None:
                         ("rating", tag.setRating), ("duration", tag.setDuration),
                         ("tvshowtitle", tag.setTvShowTitle), ("season", tag.setSeason),
                         ("episode", tag.setEpisode), ("playcount", tag.setPlaycount),
-                        ("lastplayed", tag.setLastPlayed), ("dateadded", tag.setDateAdded)):
+                        ("lastplayed", tag.setLastPlayed), ("dateadded", tag.setDateAdded),
+                        ("originaltitle", tag.setOriginalTitle), ("tagline", tag.setTagLine),
+                        ("tag", tag.setTags), ("country", tag.setCountries),
+                        ("votes", tag.setVotes), ("trailer", tag.setTrailer),
+                        ("director", tag.setDirectors), ("writer", tag.setWriters)):
         if key in info:
             setter(info[key])
+    if info.get("uniqueids"):
+        tag.setUniqueIDs(dict(info["uniqueids"]), info.get("uniqueid_default") or "")
+    if info.get("cast"):
+        tag.setCast([xbmc.Actor(name, role, order, thumb)
+                     for order, (name, role, thumb) in enumerate(info["cast"])])
     if info.get("artist"):
         tag.setArtists([info["artist"]])
     if info.get("album"):
@@ -147,17 +161,33 @@ def items_of(entries: Iterable[BrowseEntry],
     return out
 
 
+def filter_url(offer: Offer) -> str:
+    """The plugin call that opens the filter of a folder, with the filter in force."""
+    return BASE + "?" + urlencode({"action": FILTER_ACTION, "folder": offer.base,
+                                   "query": to_query(offer.chosen)})
+
+
 def show(handle: int, listing: Listing, page_url: str = "",
-         text: Callable[[str, dict], str] = strings.browse_text) -> None:
+         text: Callable[[str, dict], str] = strings.browse_text,
+         offer: Optional[Offer] = None) -> None:
+    """``offer``: the folder filters itself (docs/browse-filter.md): container properties
+    for skins and a context menu entry on every line for the rest."""
     xbmcplugin.setContent(handle, listing.content)
-    for method in (xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
-                   xbmcplugin.SORT_METHOD_VIDEO_YEAR, xbmcplugin.SORT_METHOD_DATEADDED):
-        xbmcplugin.addSortMethod(handle, method)
+    if listing.title:
+        xbmcplugin.setPluginCategory(handle, listing.title)
+    for name in SORTS:
+        xbmcplugin.addSortMethod(handle, getattr(xbmcplugin, name))
     items = items_of(listing.entries, list_path_of(page_url))
     if not items:
         line = xbmcgui.ListItem(text("empty", {}), offscreen=True)
         line.setProperty("IsPlayable", "false")
         items.append((BASE + "?action=" + NOOP_ACTION, line, False))
+    if offer is not None:
+        for key, value in offer.properties().items():
+            xbmcplugin.setProperty(handle, key, value)
+        menu = [(text("filter", {}), "RunPlugin(%s)" % filter_url(offer))]
+        for _, item, _ in items:
+            item.addContextMenuItems(menu)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 

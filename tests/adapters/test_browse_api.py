@@ -52,8 +52,33 @@ def test_children_query(browse, fake):
     assert fake.calls == [Call("/Items", {
         "parentId": "P", "recursive": "false", "userId": "U1",
         "sortBy": "ParentIndexNumber,IndexNumber,SortName", "startIndex": 0, "limit": 200,
-        "fields": BROWSE_FIELDS, "enableUserData": "true", "enableTotalRecordCount": "true"})]
+        "fields": BROWSE_FIELDS + ",People", "enableUserData": "true",
+        "enableTotalRecordCount": "true"})]
     assert raws == fixture("browse_movies.json")["Items"]
+
+
+def test_a_folder_of_one_page_keeps_its_cast(browse, fake):
+    fake.answers["/Items"] = {"Items": [{"Id": "a", "People": [{"Name": "X"}]}],
+                              "TotalRecordCount": 1}
+    assert browse.children("P") == [{"Id": "a", "People": [{"Name": "X"}]}]
+
+
+def test_a_bigger_folder_comes_without_cast(browse, fake):
+    """People costs too much on a big folder: asked on the first page only, and dropped
+    there when more pages follow, so either all titles carry cast or none."""
+    def page(params):
+        start = params["startIndex"]
+        people = "People" in params["fields"].split(",")
+        return {"Items": [dict({"Id": "i%d" % n}, **({"People": [{"Name": "X"}]} if people
+                                                      else {}))
+                          for n in range(start, min(start + params["limit"], 250))],
+                "TotalRecordCount": 250}
+
+    fake.answers["/Items"] = page
+    raws = browse.children("P")
+    assert len(raws) == 250 and not any("People" in r for r in raws)
+    assert [("People" in c.params["fields"]) for c in fake.calls] == [True, False]
+    assert fake.calls[1].params["fields"] == BROWSE_FIELDS
 
 
 def test_children_of_every_level(browse, fake):
@@ -236,3 +261,11 @@ def test_every_read_waits_at_most_15_s(browse, fake):
     browse.playlists("v")
     browse.playlist_items("pl")
     assert fake.timeouts == [(5, 15)] * 4
+
+
+def test_name_of_a_folder(browse, fake):
+    fake.answers["/Items/F1"] = {"Id": "F1", "Name": "Season 1"}
+    assert browse.name("F1") == "Season 1"
+    assert fake.calls == [Call("/Items/F1", {"userId": "U1"})]
+    fake.answers["/Items/F2"] = None
+    assert browse.name("F2") == ""

@@ -1,7 +1,7 @@
 """Jellyfin items to browse entries."""
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 from jellybear.adapters.jellyfin import dto
 from jellybear.adapters.jellyfin.artwork import ArtUrls
@@ -18,6 +18,10 @@ _MEDIA = {
 _COUNTED = ("Series", "Season", "BoxSet")
 _STREAM_KINDS = {"Video": "video", "Audio": "audio", "Subtitle": "subtitle"}
 _DTS_PROFILES = (("DTS-HD MA", "dtshd_ma"), ("DTS-HD HRA", "dtshd_hra"))
+# the scraper id Kodi takes as the item's own: as its scrapers have it, the rest as found
+_ID_ORDER = ("imdb", "tmdb", "tvdb")
+_ID_FIRST = {"Series": ("tvdb", "tmdb", "imdb"), "Season": ("tvdb", "tmdb", "imdb"),
+             "Episode": ("tvdb", "tmdb", "imdb")}
 
 
 def _codec(stream: dict) -> str:
@@ -67,6 +71,34 @@ def _counts(raw: dict) -> Dict[str, str]:
     return props
 
 
+def _ids(raw: dict, kind: Optional[str]) -> Tuple[Dict[str, str], str]:
+    """The provider ids, lower-case names, and the one Kodi takes as the item's default."""
+    ids = {str(k).lower(): str(v) for k, v in (raw.get("ProviderIds") or {}).items()
+           if k and v}
+    first = next((k for k in _ID_FIRST.get(kind or "", _ID_ORDER) if k in ids), "")
+    return ids, first or (sorted(ids)[0] if ids else "")
+
+
+def _people(raw: dict, art: ArtUrls) -> Dict[str, list]:
+    """Cast (name, role, thumb) in the server's order, directors and writers by name."""
+    cast: List[list] = []
+    directors: List[str] = []
+    writers: List[str] = []
+    for p in raw.get("People") or []:
+        name = p.get("Name") or ""
+        if not name:
+            continue
+        kind = p.get("Type")
+        if kind == "Actor":
+            cast.append([name, p.get("Role") or "", art.person(p) or ""])
+        elif kind == "Director" and name not in directors:
+            directors.append(name)
+        elif kind == "Writer" and name not in writers:
+            writers.append(name)
+    found = {"cast": cast, "director": directors, "writer": writers}
+    return {k: v for k, v in found.items() if v}
+
+
 def _info(raw: dict, kind: Optional[str], runtime: int) -> Dict[str, object]:
     user = raw.get("UserData") or {}
     premiered = dates.parse(raw.get("PremiereDate"))
@@ -90,7 +122,17 @@ def _info(raw: dict, kind: Optional[str], runtime: int) -> Dict[str, object]:
         "tracknumber": raw.get("IndexNumber") if kind == "Audio" else None,
         "lastplayed": dates.to_kodi(dates.parse(user.get("LastPlayedDate"))),
         "dateadded": dates.to_kodi(dates.parse(raw.get("DateCreated"))),
+        "originaltitle": raw.get("OriginalTitle"),
+        "tagline": dto._first(raw.get("Taglines")),
+        "tag": list(raw.get("Tags") or []),
+        "country": list(raw.get("ProductionLocations") or []),
+        "votes": int(raw.get("VoteCount") or 0) or None,
+        "trailer": dto._trailer(raw),
     }
+    ids, default = _ids(raw, kind)
+    if ids:
+        values["uniqueids"] = ids
+        values["uniqueid_default"] = default
     info = {k: v for k, v in values.items() if v not in (None, "", [])}
     # the sync's rule (signal.apply_user_data): Jellyfin counts plays of unplayed items too
     info["playcount"] = max(int(user.get("PlayCount") or 0), 1) if user.get("Played") else 0
@@ -112,7 +154,7 @@ def to_entry(raw: dict, connection_id: str, art: ArtUrls) -> BrowseEntry:
         title=raw.get("Name") or "",
         folder=bool(raw.get("IsFolder")),
         media=_MEDIA.get(kind, ""),
-        info=_info(raw, kind, int(total)),
+        info=dict(_info(raw, kind, int(total)), **_people(raw, art)),
         resume=(dto._seconds(user.get("PlaybackPositionTicks")), total),
         art=art.for_item(raw),
         streams=_streams(raw, int(total)),

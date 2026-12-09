@@ -705,6 +705,111 @@ def test_a_more_page_of_0_3_2_opens_the_whole_folder():
         assert len(shown()) == 250 and "start=" not in shown()[-1][0]
 
 
+def _tagged(iid, playcount=0, genres=(), media="movie"):
+    return BrowseEntry("c1", iid, "Movie", iid, False, media,
+                       {"playcount": playcount, "genres": list(genres)}, (0.0, 0.0), {}, (), {})
+
+
+def _filter_folder():
+    return Listing("movies", (_tagged("a", 0, ["Drama"]), _tagged("b", 2, ["Drama", "Crime"]),
+                              _tagged("c", 0, ["Comedy"])), "Kdev Movies")
+
+
+def test_a_filtered_folder_shows_what_matches_and_advertises_the_whole():
+    b = Browse({("c1", "children/p"): _filter_folder()})
+    browse_run(BR + "c1/p", b, query="?watched=unwatched&genre=Drama&genre=Comedy&bogus=1")
+    assert [l for _, l, _ in shown()] == ["a", "c"]
+    assert b.sent[0][0]["path"] == "children/p"          # the whole folder, filtered here
+    assert xbmcplugin.PROPERTIES["filter.genre"] == "Comedy|Crime|Drama"
+    assert xbmcplugin.PROPERTIES["filter.active"] == "watched=unwatched&genre=Drama&genre=Comedy"
+    assert xbmcplugin.PROPERTIES["filter.base"] == BR + "c1/p"
+    assert xbmcplugin.CATEGORY == [(3, "Kdev Movies")]
+
+
+def test_an_unfiltered_folder_advertises_an_empty_filter():
+    b = Browse({("c1", "children/p"): _filter_folder()})
+    browse_run(BR + "c1/p", b)
+    assert len(shown()) == 3 and xbmcplugin.PROPERTIES["filter.active"] == ""
+    assert xbmcplugin.PROPERTIES["filter.groups"] == "watched,genre,res,hdr,audio,channels,studio"
+
+
+def test_a_plain_folder_has_no_filter():
+    b = Browse({("c1", "children/p"): Listing("files", (entry("c1", "f", True),))})
+    browse_run(BR + "c1/p", b, query="?watched=watched")
+    assert [l for _, l, _ in shown()] == ["f"] and xbmcplugin.PROPERTIES == {}
+
+
+def test_a_playlist_has_no_filter():
+    b = Browse({("c1", "playlist/pl"): _filter_folder()})
+    browse_run(ROOT + "playlist/c1/pl", b)
+    assert xbmcplugin.PROPERTIES == {}
+
+
+def _filter_action(query, b, dialog):
+    from fakes import FakeUi
+    router._filter(query, b.request, FakeUi(), Conns([conn("c1", "Home")]).connections,
+                   lambda: b, lambda: {"c1": {"v1"}}, strings_text, dialog=dialog)
+
+
+def strings_text(key, values):
+    return key
+
+
+class Dialog:
+    def __init__(self, selects, multis=()):
+        self.selects, self.multis = list(selects), list(multis)
+        self.seen = []
+
+    def select(self, heading, lines, preselect=-1):
+        self.seen.append(("select", list(lines), preselect))
+        return self.selects.pop(0)
+
+    def multiselect(self, heading, options, preselect=None):
+        self.seen.append(("multi", list(options), list(preselect or [])))
+        return self.multis.pop(0)
+
+
+def test_the_filter_action_updates_the_folder_in_place():
+    import urllib.parse
+    b = Browse({("c1", "children/p"): _filter_folder()})
+    query = "?" + urllib.parse.urlencode({"action": "filter", "folder": BR + "c1/p",
+                                          "query": "genre=Drama"})
+    d = Dialog([1, 0], [[0]])                     # watched group: Unwatched; then show
+    _filter_action(query, b, d)
+    assert d.seen[1][0] == "multi" and d.seen[1][2] == []
+    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=unwatched&genre=Drama,replace)" % BR
+
+
+def test_the_filter_action_clears_and_backs_out():
+    import urllib.parse
+    b = Browse({("c1", "children/p"): _filter_folder()})
+    query = "?" + urllib.parse.urlencode({"action": "filter", "folder": BR + "c1/p",
+                                          "query": "genre=Drama"})
+    _filter_action(query, b, Dialog([-1]))
+    assert not xbmc.BUILTINS
+    _filter_action(query, b, Dialog([8]))          # show, 7 groups, clear
+    assert xbmc.BUILTINS == ["Container.Update(%sc1/p,replace)" % BR]
+
+
+def test_the_filter_action_runs_through_the_router():
+    import urllib.parse
+    b = Browse({("c1", "children/p"): _filter_folder()})
+    xbmcgui.ANSWERS["select"] = [0]
+    query = "?" + urllib.parse.urlencode({"action": "filter", "folder": BR + "c1/p",
+                                          "query": "watched=watched"})
+    router.run([ROOT, "-1", query], -1, request=b.request, browse=lambda: b,
+               browse_choices=lambda: {"c1": {"v1"}},
+               browse_connections=Conns([conn("c1", "Home")]).connections)
+    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=watched,replace)" % BR
+
+
+def test_the_filter_action_ignores_a_foreign_folder():
+    b = Browse({})
+    _filter_action("?action=filter&folder=plugin%3A%2F%2Fother%2Fbrowse%2Fc1%2Fp", b,
+                   Dialog([]))
+    assert not b.sent and not xbmc.BUILTINS
+
+
 def test_browse_falls_back_without_service():
     b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"),))},
                answer=ipc.IpcServiceDown("no port"))

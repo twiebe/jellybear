@@ -440,6 +440,74 @@ msgctxt "#32245"
 msgid "{name} ({connection})"
 msgstr "{name} ({connection})"
 
+msgctxt "#32246"
+msgid "Filter …"
+msgstr "Filtern …"
+
+msgctxt "#32247"
+msgid "Filter"
+msgstr "Filter"
+
+msgctxt "#32248"
+msgid "Show results: {count}"
+msgstr "Ergebnisse zeigen: {count}"
+
+msgctxt "#32249"
+msgid "Clear filter"
+msgstr "Filter aufheben"
+
+msgctxt "#32250"
+msgid "Any"
+msgstr "Alle"
+
+msgctxt "#32251"
+msgid "Watched state"
+msgstr "Gesehen-Status"
+
+msgctxt "#32252"
+msgid "Genre"
+msgstr "Genre"
+
+msgctxt "#32253"
+msgid "Resolution"
+msgstr "Auflösung"
+
+msgctxt "#32254"
+msgid "HDR"
+msgstr "HDR"
+
+msgctxt "#32255"
+msgid "Audio"
+msgstr "Tonformat"
+
+msgctxt "#32256"
+msgid "Channels"
+msgstr "Kanäle"
+
+msgctxt "#32257"
+msgid "Studio"
+msgstr "Studio"
+
+msgctxt "#32258"
+msgid "Unwatched"
+msgstr "Ungesehen"
+
+msgctxt "#32259"
+msgid "In progress"
+msgstr "Angefangen"
+
+msgctxt "#32260"
+msgid "Watched"
+msgstr "Gesehen"
+
+msgctxt "#32261"
+msgid "HDR (any)"
+msgstr "HDR (alle)"
+
+msgctxt "#32262"
+msgid "Stereo"
+msgstr "Stereo"
+
 msgctxt "#32280"
 msgid "Remove Jellyfin for Kodi's entries"
 msgstr "Einträge von Jellyfin für Kodi entfernen"

@@ -76,6 +76,11 @@ class Dialog:
                             if list and hasattr(list[0], "isSelected") else None)
         return _answer("select", -1)
 
+    def multiselect(self, heading, options, autoclose=0, preselect=None, useDetails=False):
+        DIALOGS.append(("multiselect", heading, [getattr(x, "label", str(x)) for x in options],
+                        list(preselect or [])))
+        return _answer("multiselect", None)
+
     def input(self, heading, defaultt="", type=INPUT_ALPHANUM, option=0, autoclose=0):
         DIALOGS.append(("input", heading, defaultt, type, option))
         return _answer("input", "")
@@ -171,6 +176,10 @@ class ListItem:
         self.props: Dict[str, str] = {}
         self.subtitles = []
         self.selected = False
+        self.context_menu: list = []
+
+    def addContextMenuItems(self, items, replaceItems=False):
+        self.context_menu.extend(items)
 
     def select(self, selected):
         self.selected = bool(selected)
