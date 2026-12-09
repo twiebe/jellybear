@@ -17,6 +17,7 @@ from jellybear.domain.addon import PLUGIN_URL
 from jellybear.domain.browse import BrowseEntry, Listing
 from jellybear.domain.browse_filter import Offer, to_query
 from jellybear.domain.model import ItemRef
+from jellybear.domain.playlists import media_of
 from jellybear.ports.player import PlaybackListener
 
 _LOG = log.get("browse_view")
@@ -24,6 +25,7 @@ BASE = PLUGIN_URL
 NOOP_ACTION = "noop"      # the empty line points here; the router answers it with nothing
 PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
+PLAYLIST_ACTION = "add_to_playlist"
 SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",
          "SORT_METHOD_DATEADDED", "SORT_METHOD_VIDEO_RATING", "SORT_METHOD_VIDEO_RUNTIME",
          "SORT_METHOD_LASTPLAYED", "SORT_METHOD_PLAYCOUNT")
@@ -151,11 +153,16 @@ def list_item(entry: BrowseEntry, song_list: Optional[str] = None) -> xbmcgui.Li
 def items_of(entries: Iterable[BrowseEntry],
              song_list: Optional[str] = None) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
     """(url, list item, is folder) of each entry; one Kodi refuses is skipped and logged."""
+    return [row for _, row in _rows(entries, song_list)]
+
+
+def _rows(entries: Iterable[BrowseEntry], song_list: Optional[str]
+          ) -> List[Tuple[BrowseEntry, Tuple[str, xbmcgui.ListItem, bool]]]:
     out = []
     for entry in entries:
         try:
             item = list_item(entry) if song_list is None else list_item(entry, song_list)
-            out.append((_row_url(entry, song_list), item, entry.folder))
+            out.append((entry, (_row_url(entry, song_list), item, entry.folder)))
         except Exception as error:      # one odd entry never costs the folder
             _LOG.warning("skipped browse entry %s: %s", entry.item_id, type(error).__name__)
     return out
@@ -165,6 +172,15 @@ def filter_url(offer: Offer) -> str:
     """The plugin call that opens the filter of a folder, with the filter in force."""
     return BASE + "?" + urlencode({"action": FILTER_ACTION, "folder": offer.base,
                                    "query": to_query(offer.chosen)})
+
+
+def playlist_url(entry: BrowseEntry) -> str:
+    """The plugin call that adds a line to playlists; "" for a line that cannot go into one
+    (a folder other than an album, a season, a show)."""
+    if not entry.item_id or media_of(entry.media) is None:
+        return ""
+    return BASE + "?" + urlencode({"action": PLAYLIST_ACTION, "connection": entry.connection_id,
+                                   "item": entry.item_id, "kind": entry.media})
 
 
 def show(handle: int, listing: Listing, page_url: str = "",
@@ -177,17 +193,24 @@ def show(handle: int, listing: Listing, page_url: str = "",
         xbmcplugin.setPluginCategory(handle, listing.title)
     for name in SORTS:
         xbmcplugin.addSortMethod(handle, getattr(xbmcplugin, name))
-    items = items_of(listing.entries, list_path_of(page_url))
+    rows = _rows(listing.entries, list_path_of(page_url))
+    items = [row for _, row in rows]
     if not items:
         line = xbmcgui.ListItem(text("empty", {}), offscreen=True)
         line.setProperty("IsPlayable", "false")
         items.append((BASE + "?action=" + NOOP_ACTION, line, False))
+    menu = []
     if offer is not None:
         for key, value in offer.properties().items():
             xbmcplugin.setProperty(handle, key, value)
         menu = [(text("filter", {}), "RunPlugin(%s)" % filter_url(offer))]
-        for _, item, _ in items:
-            item.addContextMenuItems(menu)
+    for entry, (_, item, _) in rows:
+        add = playlist_url(entry)
+        lines = menu + ([(text("add_to_playlist", {}), "RunPlugin(%s)" % add)] if add else [])
+        if lines:
+            item.addContextMenuItems(lines)
+    if not rows and menu:       # a filter that left nothing: the way back is on this line
+        items[0][1].addContextMenuItems(menu)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 

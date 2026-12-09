@@ -654,6 +654,12 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         op = msg.get("op")
         if op == "browse":              # here on the IPC thread; never waits for the loop
             return browse_answer(msg)
+        if op == "browse_drop":         # a playlist changed from the context menu
+            cid = msg.get("connection_id")
+            if not isinstance(cid, str):
+                return {"ok": False, "error": "bad request"}
+            browse.drop(cid)
+            return {"ok": True}
         if op == "connections_changed":
             browse.clear()
         return service.handle_ipc(msg)

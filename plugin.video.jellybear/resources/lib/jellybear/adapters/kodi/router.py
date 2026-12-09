@@ -22,6 +22,7 @@ from jellybear.domain.addon import PLAY_URL, PLUGIN_URL, SHOW_URL
 from jellybear.domain import browse_filter
 from jellybear.domain.browse import Listing, listing_from_json
 from jellybear.domain.errors import AuthRejected, ConnectionLost, ServerRefused
+from jellybear.domain.model import ItemRef
 from jellybear.ports.mapping_store import MappingUnusable
 
 _LOG = log.get("router")
@@ -569,9 +570,24 @@ def _play_song(query: str, request, ui, connections, browse, browse_choices, tex
     browse_view.play_song(listing, cid, item, title)
 
 
+def _default_item_actions():
+    from jellybear import composition
+    return composition.build_item_actions()
+
+
+def _add_to_playlist(query: str, item_actions) -> None:
+    """A Browse line's "Add to playlist …": its ids and Kodi media type ride in the URL."""
+    values = parse_qs(query.lstrip("?"))
+    cid, item, kind = (values.get(k, [""])[0] for k in ("connection", "item", "kind"))
+    if not (cid and item and kind):
+        _LOG.warning("add_to_playlist with bad ids")
+        return
+    item_actions().add_to_playlist(ItemRef(cid, item), kind)
+
+
 def handle_action(argv: List[str], handle: int, request=ipc.request, connections=None,
                   ui=None, failures=None, browse=None, browse_choices=None, text=None,
-                  browse_connections=None, move=None) -> bool:
+                  browse_connections=None, move=None, item_actions=None) -> bool:
     """`?action=...` calls and the plugin root. Return True when handled."""
     url = argv[0] if argv else ""
     query = argv[2] if len(argv) > 2 else ""
@@ -595,6 +611,8 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _play_song(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == browse_view.FILTER_ACTION:
         _filter(query, request, ui, browse_connections, browse, browse_choices, text)
+    elif action == browse_view.PLAYLIST_ACTION:
+        _add_to_playlist(query, item_actions or _default_item_actions)
     elif action == "move":
         _move(request, ui or _default_ui(), move)
     elif action in (UNUSABLE, browse_view.NOOP_ACTION):

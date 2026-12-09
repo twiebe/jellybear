@@ -39,7 +39,7 @@ replace the ones in the command above:
 - `test_e2e_musicvideos.py`: first `tools/kdev_musicvideos.py --instance NAME`, then the seed
   with `--add "tester:Movies,Music Videos" --add nopass:Shows`.
 - `test_e2e_info.py`: as `test_e2e_musicvideos.py`.
-- `test_e2e_browse.py`, `test_e2e_picker.py` and `test_e2e_filter.py`:
+- `test_e2e_browse.py`, `test_e2e_picker.py`, `test_e2e_filter.py` and `test_e2e_playlist.py`:
   `--add "tester:Movies,Shows=browse,Music=browse"`.
 - `test_e2e_migration.py`: only on `jellybear-1` and `jellybear22-1`, the workers with
   Jellyfin for Kodi signed in. It prepares the worker itself. Run its tests in file order. It is skipped while

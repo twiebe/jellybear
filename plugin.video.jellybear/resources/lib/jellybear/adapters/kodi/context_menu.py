@@ -1,4 +1,5 @@
-"""Entry of the "Jellybear …" context item: reads the list item and runs the menu."""
+"""Entry of the "Jellybear …" context item: reads the list item (video or music library)
+and runs the menu."""
 from __future__ import annotations
 
 from typing import Callable
@@ -18,6 +19,9 @@ def run(listitem, build: Callable[[], object] = _build) -> None:
     try:
         tag = listitem.getVideoInfoTag()
         kodi_type, kodi_id = tag.getMediaType(), int(tag.getDbId())
+        if not kodi_type:       # a song or album of the music library
+            tag = listitem.getMusicInfoTag()
+            kodi_type, kodi_id = tag.getMediaType(), int(tag.getDbId())
         if not kodi_type or kodi_id < 0:
             return
         build().menu(kodi_type, kodi_id)

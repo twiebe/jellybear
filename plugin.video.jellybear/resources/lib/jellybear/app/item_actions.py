@@ -1,12 +1,14 @@
-"""The "Jellybear …" context menu of a title: favourite and metadata refresh."""
+"""The "Jellybear …" context menu of a title: favourite, metadata refresh and adding it to
+playlists; the last also from a Browse line's own menu."""
 from __future__ import annotations
 
 import sqlite3
-from typing import Callable, Optional
+from typing import Callable, List, Optional
 
 from .. import log, strings
 from ..adapters.kodi import ipc
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError, ServerRefused
+from ..domain import playlists
 from ..domain.model import ItemRef
 from ..ports.media_server import MediaServer
 from ..ports.ui import UiPort
@@ -25,22 +27,23 @@ class ItemActions:
         self._label_of = label_of      # connection id -> "{server} ({user})"
 
     def menu(self, kodi_type: str, kodi_id: int) -> None:
+        """The menu of a library title (``kodi_type`` as Kodi's DBTYPE)."""
+        self._guarded(lambda: self._lookup(kodi_type, kodi_id),
+                      lambda api, ref: self._menu(api, ref, kodi_type))
+
+    def add_to_playlist(self, ref: ItemRef, kodi_type: str) -> None:
+        """Straight to the playlists, for a Browse line: it carries its server id."""
+        self._guarded(lambda: ref, lambda api, ref: self._add_to_playlist(api, ref, kodi_type))
+
+    def _guarded(self, find: Callable[[], Optional[ItemRef]],
+                 act: Callable[[MediaServer, ItemRef], None]) -> None:
         ref = None
         try:
-            ref = self._lookup(kodi_type, kodi_id)
+            ref = find()
             if ref is None:
                 self._ui.notify(strings.get(strings.NOT_OURS))
                 return
-            api = self._api_for(ref.connection_id)
-            favorite = api.user_data(ref.item_id).favorite
-            options = [strings.get(strings.FAVORITE_REMOVE if favorite
-                                   else strings.FAVORITE_ADD),
-                       strings.get(strings.REFRESH)]
-            pick = self._ui.select(strings.get(strings.TITLE), options)
-            if pick == 0:
-                self._favorite(api, ref, not favorite)
-            elif pick == 1:
-                self._refresh(api, ref)
+            act(self._api_for(ref.connection_id), ref)
         except ConnectionLost:
             self._ui.ok(strings.get(strings.TITLE), strings.get(strings.SERVER_UNREACHABLE))
         except AuthRejected:
@@ -52,6 +55,85 @@ class ItemActions:
         except (sqlite3.Error, OSError, ServerRefused) as exc:
             _LOG.warning("context menu failed: %s", exc)
             self._ui.notify(strings.get(strings.TRY_AGAIN))
+
+    def _menu(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
+        favorite = api.user_data(ref.item_id).favorite
+        options = [strings.get(strings.FAVORITE_REMOVE if favorite
+                               else strings.FAVORITE_ADD),
+                   strings.get(strings.REFRESH)]
+        if playlists.media_of(kodi_type):
+            options.append(strings.get(strings.PLAYLIST_ADD))
+        pick = self._ui.select(strings.get(strings.TITLE), options)
+        if pick == 0:
+            self._favorite(api, ref, not favorite)
+        elif pick == 1:
+            self._refresh(api, ref)
+        elif pick == 2:
+            self._add_to_playlist(api, ref, kodi_type)
+
+    def _add_to_playlist(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
+        """Pick playlists of the title's media type, or a new one, and add it to each that
+        lacks it. An album goes in as its songs, in server order, each song once."""
+        media = playlists.media_of(kodi_type)
+        if media is None:
+            return
+        ids = (api.child_ids(ref.item_id) if kodi_type in playlists.FOLDERS
+               else [ref.item_id])
+        if not ids:
+            self._ui.notify(strings.get(strings.PLAYLIST_NOTHING))
+            return
+        choices = []
+        for playlist in playlists.fitting(api.playlists(), media):
+            try:
+                held = api.playlist_item_ids(playlist.id)
+            except ServerRefused as exc:    # another user's open playlist: not ours to change
+                _LOG.info("playlist %s not offered: %s", playlist.id, exc)
+                continue
+            choices.append(playlists.choice(playlist, held, ids))
+        options = [strings.get(strings.PLAYLIST_NEW)] + [
+            strings.text(strings.PLAYLIST_ALREADY, name=c.playlist.name) if c.holds_all
+            else c.playlist.name for c in choices]
+        picks = self._ui.multiselect(strings.get(strings.PLAYLIST_HEADING), options)
+        if not picks:
+            return
+        added: List[str] = []
+        failed: List[str] = []
+        had_it = False
+        if 0 in picks:
+            name = self._ui.input(strings.get(strings.PLAYLIST_NAME)).strip()
+            if name:
+                api.add_to_playlist(api.create_playlist(name, media), ids)
+                added.append(name)
+            elif len(picks) == 1:
+                return
+        for c in (choices[i - 1] for i in sorted(picks) if i > 0):
+            if c.holds_all:
+                had_it = True
+                continue
+            try:
+                api.add_to_playlist(c.playlist.id, c.missing)
+                added.append(c.playlist.name)
+            except ServerRefused as exc:
+                _LOG.warning("adding to playlist %s failed: %s", c.playlist.id, exc)
+                failed.append(c.playlist.name)
+        if added:
+            self._drop_listings(ref.connection_id)
+        if failed:
+            self._ui.ok(strings.get(strings.TITLE),
+                        strings.text(strings.PLAYLIST_FAILED, names=", ".join(failed)))
+        elif len(added) == 1:
+            self._ui.notify(strings.text(strings.PLAYLIST_ADDED_ONE, name=added[0]))
+        elif added:
+            self._ui.notify(strings.text(strings.PLAYLIST_ADDED_MANY, count=len(added)))
+        elif had_it:
+            self._ui.notify(strings.get(strings.PLAYLIST_HAD_IT))
+
+    def _drop_listings(self, connection_id: str) -> None:
+        """The service's Browse cache still holds the playlists as they were."""
+        try:
+            self._request({"op": "browse_drop", "connection_id": connection_id})
+        except ipc.IpcError as exc:
+            _LOG.info("service not reached: %s", exc)
 
     def _favorite(self, api: MediaServer, ref: ItemRef, favorite: bool) -> None:
         # favourites live on the server only (Settled 5)

@@ -13,6 +13,7 @@ from jellybear.domain import dates
 from jellybear.domain.errors import ItemError, NotOurRow, ServerRefused
 from jellybear.domain.jellyfin_kodi import JfkMissing, JfkUnreadable
 from jellybear.domain.model import ItemKind, ItemRef, KodiRef, Library, ServerItem, UserData
+from jellybear.domain.playlists import Playlist
 from jellybear.ports.library_store import StoreBusy
 
 
@@ -111,6 +112,10 @@ class FakeMediaServer:
         self.series_errors: Dict[str, Exception] = {}   # series id -> raised by its episodes
         self.member_errors: Dict[str, Exception] = {}   # boxset id -> raised by its members
         self.refuse_refresh = False                  # a non-admin: refresh answers 403
+        # playlist id -> (name, media type, item ids); ``locked``: another user's, 403
+        self.lists: Dict[str, Tuple[str, str, List[str]]] = {}
+        self.locked: Set[str] = set()
+        self.kids: Dict[str, List[str]] = {}         # folder id -> child ids, server order
 
     def _call(self, *call) -> None:
         self.calls.append(call)
@@ -228,6 +233,32 @@ class FakeMediaServer:
     def set_favorite(self, item_id: str, favorite: bool) -> None:
         self._call("set_favorite", item_id, favorite)
         (self.favorites.add if favorite else self.favorites.discard)(item_id)
+
+    def playlists(self) -> List[Playlist]:
+        self._call("playlists")
+        return [Playlist(i, n, m) for i, (n, m, _) in self.lists.items()]
+
+    def playlist_item_ids(self, playlist_id: str) -> List[str]:
+        self._call("playlist_item_ids", playlist_id)
+        if playlist_id in self.locked:
+            raise http_error(403)
+        return list(self.lists[playlist_id][2])
+
+    def create_playlist(self, name: str, media_type: str) -> str:
+        self._call("create_playlist", name, media_type)
+        new = "pl%d" % (len(self.lists) + 1)
+        self.lists[new] = (name, media_type, [])
+        return new
+
+    def add_to_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        self._call("add_to_playlist", playlist_id, tuple(item_ids))
+        if playlist_id in self.locked:
+            raise http_error(403)
+        self.lists[playlist_id][2].extend(item_ids)
+
+    def child_ids(self, folder_id: str) -> List[str]:
+        self._call("child_ids", folder_id)
+        return list(self.kids.get(folder_id, []))
 
     def refresh(self, item_id: str) -> None:
         self._call("refresh", item_id)
@@ -644,6 +675,7 @@ class FakeUi:
         self.asks: List[Optional[bool]] = []    # an empty queue is back (None)
         self.chooses: List[int] = []            # an empty queue is back (-1)
         self.marks: List[Optional[tuple]] = []  # ``marked`` of each select, parallel to its calls
+        self.multiselects: List[Optional[list]] = []   # index lists; an empty queue is back
         self.cancel_wait_after: Optional[int] = None
         self._updates = 0
 
@@ -688,6 +720,10 @@ class FakeUi:
             answer = next(i for i, o in enumerate(options) if answer in o)
         assert answer not in disabled, "picked a disabled entry"
         return answer
+
+    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
+        self.calls.append(("multiselect", heading, list(options)))
+        return self.multiselects.pop(0) if self.multiselects else None
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         self.calls.append(("input", heading, default, hidden))

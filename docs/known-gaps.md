@@ -82,9 +82,14 @@ What Jellybear does not do yet, or does differently from what you might expect.
   playback.
 - Music: a new song with no album, added while Kodi runs, shows at the next catch-up (a Kodi
   start, a reconnect, or 15 minutes idle).
+- Playlists: a series or a season cannot be added. Jellyfin copies a folder into a playlist
+  as its episodes of that moment, so the playlist would not grow with new ones. The
+  "Jellybear …" entry shows on every album of Kodi's music library, also on local ones,
+  since Kodi gives an album no path that tells ours apart; there it answers "Not a
+  Jellybear title".
 - Music: two music libraries that share an artist make the second one slower at each
   catch-up on a big library.
-- Music: no context menu entries, discography, moods or styles yet. Jellybear writes music
+- Music: no discography, moods or styles yet. Jellybear writes music
   only for Kodi 21 and Kodi 22.
 - Music: with no usable music database, a song's play state from the server waits until the
   music library is back.

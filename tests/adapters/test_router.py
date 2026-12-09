@@ -1461,3 +1461,22 @@ def test_song_rows_name_their_list_without_a_start():
     b = Browse({("c1", "children/p"): Listing("songs", (song_entry("s7", 7),))})
     browse_run(BR + "c1/p", b)
     assert "&list=children/p&title=" in shown()[0][0]
+
+
+class _Actions:
+    def __init__(self):
+        self.added = []
+
+    def add_to_playlist(self, ref, kind):
+        self.added.append((ref, kind))
+
+
+def test_the_playlist_action_hands_the_line_to_the_item_actions():
+    from jellybear.domain.model import ItemRef
+    actions = _Actions()
+    query = "?action=add_to_playlist&connection=c1&item=i9&kind=album"
+    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
+    assert actions.added == [(ItemRef("c1", "i9"), "album")]
+    assert router.handle_action([ROOT, "-1", "?action=add_to_playlist&connection=c1"], -1,
+                                item_actions=lambda: actions)
+    assert len(actions.added) == 1

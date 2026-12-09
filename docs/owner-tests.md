@@ -2,6 +2,20 @@
 
 What only a real box and a real server can show, per version. Newest first.
 
+## v0.4.0
+
+Add to playlist: open the context menu of a synced movie, "Jellybear …", "Zu Playlist
+hinzufügen …" ("Add to playlist …"). Only your video playlists are listed, under "Neue
+Playlist …" ("New playlist …"). Tick two, OK: one notification, and both playlists hold the
+movie in Jellyfin's web client. Open it again: both show "(schon drin)" ("(already in)").
+
+In a Browse music folder, open the context menu of an album (no "Jellybear …" there, the
+entry is right in the menu), tick "Neue Playlist …", OK, type a name: a new audio playlist
+with the album's songs in track order. Open Jellybear's Playlists folder: the new playlist
+is there at once. A season or a series has no such entry. On a library album of a local
+source, "Jellybear …" answers "Kein Titel von Jellybear" ("Not a Jellybear title"); Kodi
+gives an album no path to tell ours apart.
+
 ## v0.3.3
 
 Install the 0.3.3 zip over 0.3.2. Quit Kodi, watch an episode to the end on another
@@ -144,8 +158,9 @@ library that 0.2.1 stored as Off stays Off until you switch it on in the library
     cursor stays on the row you pressed, also when you press it three times quickly.
 26. On Kodi 21, play a title while a Browse folder is open. Kodi must not quit.
 27. Set the shows library back to "Synchronisieren". The titles come back into Kodi's library.
-28. The "Jellybear …" context entry shows on library movies, episodes and music videos. It
-    does not show on entries in a Browse folder.
+28. The "Jellybear …" context entry shows on library movies, episodes, music videos, songs
+    and albums. It does not show on entries in a Browse folder; those carry "Zu Playlist
+    hinzufügen …" ("Add to playlist …") in the menu itself.
 
 ### Next to PlexKodiConnect and local sources
 

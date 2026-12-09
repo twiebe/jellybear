@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from typing import Optional, Sequence
+from typing import List, Optional, Sequence
 
 import xbmc
 import xbmcgui
@@ -95,6 +95,10 @@ class KodiUi:
             if pick not in disabled:
                 return pick
             preselect = pick        # Kodi has no disabled entries: stay and ask again
+
+    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
+        picks = xbmcgui.Dialog().multiselect(heading, list(options))
+        return None if picks is None else list(picks)
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         option = xbmcgui.ALPHANUM_HIDE_INPUT if hidden else 0

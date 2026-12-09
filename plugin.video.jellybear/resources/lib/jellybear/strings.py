@@ -113,6 +113,17 @@ REFRESH_LOCAL_ONLY = 32197
 NOT_OURS = 32198
 SERVER_REFUSED = 32199
 TRY_AGAIN = 32200
+# add to playlist (32203-32212)
+PLAYLIST_ADD = 32203            # menu entry
+PLAYLIST_HEADING = 32204
+PLAYLIST_NEW = 32205
+PLAYLIST_ALREADY = 32206        # {name}
+PLAYLIST_NAME = 32207
+PLAYLIST_ADDED_ONE = 32208      # {name}
+PLAYLIST_ADDED_MANY = 32209     # {count}
+PLAYLIST_HAD_IT = 32210
+PLAYLIST_FAILED = 32211         # {names}
+PLAYLIST_NOTHING = 32212
 
 # jellybear.db the service and the plugin cannot use
 MAPPING_NEWER = 32201
@@ -181,7 +192,8 @@ _SYNC_KEYS = {"sync_progress": SYNC_PROGRESS}
 # browse_view.TEXT keys
 _BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "play_all": BROWSE_PLAY_ALL,
                 "empty": BROWSE_EMPTY, "unreachable": BROWSE_UNREACHABLE,
-                "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY}
+                "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY,
+                "add_to_playlist": PLAYLIST_ADD}
 
 
 def get(string_id: int) -> str:

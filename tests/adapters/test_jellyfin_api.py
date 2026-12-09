@@ -331,6 +331,49 @@ def test_refresh_asks_for_missing_metadata_only(api, fake):
         "replaceAllMetadata": "false", "replaceAllImages": "false"}, None)
 
 
+def test_playlists_of_the_user_with_their_media_type(api, fake):
+    fake.answer("/Items", fixture("user_playlists.json"))
+    found = api.playlists()
+    assert [(p.name, p.media_type) for p in found] == [
+        ("Evening", "Video"), ("Songs", "Audio"), ("Weekend", "Video")]
+    call = fake.calls[-1]
+    assert call.params["includeItemTypes"] == "Playlist" and call.params["userId"] == "U1"
+    assert call.params["fields"] == "MediaType" and "parentId" not in call.params
+
+
+def test_playlist_item_ids_read_the_playlist_not_its_items(api, fake):
+    fake.answer("/Playlists/P1", fixture("playlist_ids.json"))
+    assert api.playlist_item_ids("P1") == ["334c6e0a50df245973358fed7db54cb8"]
+    assert fake.calls[-1] == Call("GET", "/Playlists/P1", None, None)
+
+
+def test_create_and_add_to_a_playlist(api, fake):
+    fake.answer("/Playlists", {"Id": "NEW"})
+    assert api.create_playlist("Friday", "Audio") == "NEW"
+    assert fake.calls[-1] == Call("POST", "/Playlists", None, {
+        "Name": "Friday", "MediaType": "Audio", "UserId": "U1"})
+    api.add_to_playlist("NEW", ["a", "b"])
+    assert fake.calls[-1] == Call("POST", "/Playlists/NEW/Items",
+                                  {"ids": "a,b", "userId": "U1"}, None)
+    count = len(fake.calls)
+    api.add_to_playlist("NEW", [])
+    assert len(fake.calls) == count
+
+
+def test_a_create_answer_without_an_id_is_connection_lost(api, fake):
+    fake.answer("/Playlists", {})
+    with pytest.raises(ConnectionLost):
+        api.create_playlist("x", "Video")
+
+
+def test_child_ids_of_an_album_in_track_order(api, fake):
+    fake.answer("/Items", {"Items": [{"Id": "s1"}, {"Id": "s2"}, {}]})
+    assert api.child_ids("A1") == ["s1", "s2"]
+    params = fake.calls[-1].params
+    assert params["parentId"] == "A1" and params["isFolder"] == "false"
+    assert params["sortBy"] == "ParentIndexNumber,IndexNumber,SortName"
+
+
 def test_ancestors_contain_the_library_view_id(api, fake):
     views = {v.name: v.id for v in _libraries(api, fake)}
     fake.answer("/Items/m1/Ancestors", fixture("items_ancestors.json"))

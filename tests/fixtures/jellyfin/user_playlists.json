@@ -1,0 +1,44 @@
+{
+ "Items": [
+  {
+   "Name": "Evening",
+   "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+   "Id": "acf12d7f9d13be414e4100707656f97b",
+   "ChannelId": null,
+   "RunTimeTicks": 6000230000,
+   "IsFolder": true,
+   "Type": "Playlist",
+   "ChildCount": 1,
+   "ImageBlurHashes": {},
+   "LocationType": "FileSystem",
+   "MediaType": "Video"
+  },
+  {
+   "Name": "Songs",
+   "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+   "Id": "b2dfed3cf0543901822ab17d123859cf",
+   "ChannelId": null,
+   "RunTimeTicks": 0,
+   "IsFolder": true,
+   "Type": "Playlist",
+   "ImageBlurHashes": {},
+   "LocationType": "FileSystem",
+   "MediaType": "Audio"
+  },
+  {
+   "Name": "Weekend",
+   "ServerId": "5dc110d9d83147b8a9668b74e4f96edc",
+   "Id": "af64e1fb219d2a07436fa2874fc60f4a",
+   "ChannelId": null,
+   "RunTimeTicks": 6000230000,
+   "IsFolder": true,
+   "Type": "Playlist",
+   "ChildCount": 1,
+   "ImageBlurHashes": {},
+   "LocationType": "FileSystem",
+   "MediaType": "Video"
+  }
+ ],
+ "TotalRecordCount": 3,
+ "StartIndex": 0
+}

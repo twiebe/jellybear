@@ -10,6 +10,7 @@ from jellybear.adapters.jellyfin.client import PLAYBACK_TIMEOUT, JellyfinClient
 from jellybear.domain.errors import ConnectionLost
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
+from jellybear.domain.playlists import Playlist
 
 SYNC_FIELDS = ("Etag,Overview,Taglines,Genres,Studios,ProductionLocations,People,ProviderIds,"
                "DateCreated,PremiereDate,ProductionYear,OriginalTitle,SortName,OfficialRating,"
@@ -256,6 +257,41 @@ class JellyfinApi:
     def ancestor_ids(self, item_id: str) -> List[str]:
         answer = self._client.get("/Items/%s/Ancestors" % item_id, {"userId": self._user_id})
         return [a["Id"] for a in answer or [] if a.get("Id")]
+
+    # playlists
+
+    def playlists(self) -> List[Playlist]:
+        answer = self._client.get("/Items", {
+            "userId": self._user_id, "includeItemTypes": "Playlist", "recursive": "true",
+            "fields": "MediaType", "sortBy": "SortName", "enableUserData": "false",
+            "enableImages": "false"})
+        return [Playlist(i["Id"], i.get("Name") or "", i.get("MediaType") or "")
+                for i in (answer or {}).get("Items") or [] if i.get("Id")]
+
+    def playlist_item_ids(self, playlist_id: str) -> List[str]:
+        # 10.9 and newer: the ids without the items; only the owner or a share may read it
+        answer = self._client.get("/Playlists/%s" % playlist_id)
+        return [str(i) for i in (answer or {}).get("ItemIds") or []]
+
+    def create_playlist(self, name: str, media_type: str) -> str:
+        answer = self._client.post("/Playlists", json={
+            "Name": name, "MediaType": media_type, "UserId": self._user_id})
+        try:
+            return str(answer["Id"])  # type: ignore[index]
+        except (KeyError, TypeError):
+            raise ConnectionLost("unexpected answer") from None
+
+    def add_to_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        if item_ids:
+            self._client.post("/Playlists/%s/Items" % playlist_id, params={
+                "ids": ",".join(item_ids), "userId": self._user_id})
+
+    def child_ids(self, folder_id: str) -> List[str]:
+        answer = self._client.get("/Items", {
+            "parentId": folder_id, "userId": self._user_id, "recursive": "true",
+            "isFolder": "false", "sortBy": "ParentIndexNumber,IndexNumber,SortName",
+            "enableUserData": "false", "enableImages": "false"})
+        return [i["Id"] for i in (answer or {}).get("Items") or [] if i.get("Id")]
 
     # playback
 

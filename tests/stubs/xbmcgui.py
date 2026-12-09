@@ -150,6 +150,16 @@ class RecordingTag:
 class MusicInfoTag(RecordingTag):
     METHODS = MUSIC_TAG_METHODS
 
+    def __init__(self, media_type="", db_id=-1):
+        super().__init__()
+        self._media_type, self._db_id = media_type, db_id
+
+    def getMediaType(self):
+        return self._media_type
+
+    def getDbId(self):
+        return self._db_id
+
 
 class VideoInfoTag(RecordingTag):
     METHODS = VIDEO_TAG_METHODS

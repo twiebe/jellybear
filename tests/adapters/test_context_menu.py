@@ -28,6 +28,14 @@ def test_context_menu_reads_type_and_id_from_the_listitem():
     assert actions.calls == [("movie", 7)]
 
 
+def test_context_menu_reads_a_song_or_album_from_the_music_tag():
+    actions = Actions()
+    li = xbmcgui.ListItem()
+    li.recorded_music = xbmcgui.MusicInfoTag("album", 4)
+    context_menu.run(li, build=lambda: actions)
+    assert actions.calls == [("album", 4)]
+
+
 def test_context_menu_ignores_an_item_without_a_library_id():
     actions = Actions()
     context_menu.run(item("movie", -1), build=lambda: actions)

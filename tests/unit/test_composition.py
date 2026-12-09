@@ -802,6 +802,22 @@ def test_connections_changed_clears_the_cache(profile):
         service.stop()
 
 
+def test_browse_drop_forgets_the_listings_of_one_connection(profile):
+    """After the context menu added a title to a playlist, its next listing is fresh."""
+    service = build()
+    service.start()
+    try:
+        browse()
+        browse()
+        seen = views_calls()
+        assert ipc.request({"op": "browse_drop", "connection_id": CONN.id}) == {"ok": True}
+        browse()
+        assert views_calls() == seen + 1
+        assert ipc.request({"op": "browse_drop"}) == {"ok": False, "error": "bad request"}
+    finally:
+        service.stop()
+
+
 def test_browse_source_has_its_own_client(profile):
     service = build()
     service.start()

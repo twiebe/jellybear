@@ -18,7 +18,7 @@ def english_browse_texts(monkeypatch):
     import xbmcaddon
     lookup = po.lookup("en_gb")
     monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
-                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 else str(sid))
+                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 or sid == 32203 else str(sid))
 
 
 def entry(item_id="m1", kind="Movie", folder=False, media="movie", info=None, resume=(0.0, 0.0),
@@ -126,7 +126,22 @@ def test_show_sets_content_and_sorts():
     assert xbmcplugin.ENDED == [(7, True)]
     assert xbmcplugin.END_CACHE == [False]
     assert xbmcplugin.CATEGORY == [] and xbmcplugin.PROPERTIES == {}
-    assert all(not item.context_menu for _, _, item, _ in xbmcplugin.ITEMS)
+    # no filter entry; the title can go into a playlist, the folder cannot
+    assert [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS
+            ] == [["Add to playlist …"], []]
+
+
+@pytest.mark.parametrize("media, folder, offered", [
+    ("movie", False, True), ("episode", False, True), ("musicvideo", False, True),
+    ("song", False, True), ("album", True, True), ("season", True, False),
+    ("tvshow", True, False), ("artist", True, False), ("", True, False)])
+def test_add_to_playlist_on_titles_and_albums_only(media, folder, offered):
+    """A season or show would go in as a copy of today's episodes that never grows."""
+    url = browse_view.playlist_url(entry("i", "X", folder, media))
+    if not offered:
+        assert url == ""
+        return
+    assert url == "%s?action=add_to_playlist&connection=c1&item=i&kind=%s" % (BASE, media)
 
 
 def test_the_folder_name_is_the_heading():
@@ -144,9 +159,9 @@ def test_a_filterable_folder_has_properties_and_a_filter_entry_on_every_line():
         "filter.genre": "Crime|Drama", "filter.studio": "A24",
         "filter.active": "watched=unwatched&genre=Drama&genre=Sci-Fi"}
     menus = [item.context_menu for _, _, item, _ in xbmcplugin.ITEMS]
-    assert len(menus) == 2 and menus[0] == menus[1]
-    (label, call), = menus[0]
-    assert label == "Filter …"
+    assert len(menus) == 2 and menus[0][0] == menus[1][0]
+    assert [label for label, _ in menus[0]] == ["Filter …", "Add to playlist …"]
+    (label, call) = menus[0][0]
     assert call == ("RunPlugin(%s?action=filter&folder=plugin%%3A%%2F%%2Fplugin.video.jellybear"
                     "%%2Fbrowse%%2Fc1%%2Flib&query=watched%%3Dunwatched%%26genre%%3DDrama"
                     "%%26genre%%3DSci-Fi)" % BASE)
