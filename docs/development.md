@@ -12,8 +12,8 @@ The `kdev` tests run against a worker of kodi-dev (`/workspaces/kodi-dev`) with 
 mounted as the add-on, one pool per Kodi version:
 
     cd /workspaces/kodi-dev
-    KDEV_POOL=jellybear ./kdev pool up 1 --addon /dist/jellybear/plugin.video.jellybear
-    KDEV_POOL=jellybear22 KDEV_KODI=22 ./kdev pool up 1 --addon /dist/jellybear/plugin.video.jellybear
+    KDEV_POOL=jellybear ./kdev pool up 1 --addon /workspaces/jellybear/plugin.video.jellybear
+    KDEV_POOL=jellybear22 KDEV_KODI=22 ./kdev pool up 1 --addon /workspaces/jellybear/plugin.video.jellybear
 
 Sign each worker in with two connections: `tester` with Movies and `nopass` with Shows
 (each `--add USER[:LIB,LIB…]` is one connection with its own device id; without `--add` it
