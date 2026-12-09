@@ -9,6 +9,8 @@ Jellybear is a Jellyfin add-on for Kodi 21 and 22, written from scratch. Jellyfi
 syncs your libraries into Kodi, JellyCon lets you browse them. Jellybear does both in one
 add-on, and you set it up in a minute.
 
+<p align="center"><a href="https://github.com/sponsors/twiebe"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a> <a href="https://ko-fi.com/thomaswiebe"><img src="https://img.shields.io/badge/Support-Ko--fi-ff5e5b?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a></p>
+
 ## Why Jellybear
 
 - Written from scratch for today's Kodi and Jellyfin. It takes what the established
@@ -120,6 +122,12 @@ The full list is in [docs/known-gaps.md](docs/known-gaps.md).
 - [docs/development.md](docs/development.md): build, tests, end-to-end tests in kodi-dev
 - [docs/owner-tests.md](docs/owner-tests.md): manual tests per version on a real box
 - [docs/design.md](docs/design.md): the design (in German)
+
+## Support Jellybear
+
+Jellybear is free, and it will stay that way. If it makes your evenings with Kodi a little
+better, you can say thanks on [GitHub Sponsors](https://github.com/sponsors/twiebe) or with a
+coffee on [Ko-fi](https://ko-fi.com/thomaswiebe). Every bit helps keep it going.
 
 ## License
 
