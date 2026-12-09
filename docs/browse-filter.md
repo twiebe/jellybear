@@ -59,9 +59,14 @@ is in `filter.groups`.
 
 ## Changing the filter
 
-Replace the list, do not stack it: `Container.Update(<base>?<query>,replace)`. Back then
-leaves the folder, it does not step through every filter tried. Clearing the filter is
-`Container.Update(<base>,replace)`.
+Open the filtered folder as a new step: `Container.Update(<base>?<query>)`, without
+`replace`. Clearing the filter is `Container.Update(<base>)`. Back then steps back through
+the filters tried to the unfiltered folder and on up the way the user came.
+
+Never `replace`: with it Kodi throws the history away and builds a new one from the URL's
+path (`browse/<cid>/<id>/`, `browse/<cid>/`, `browse/`). Those are no folders, so Back from
+a filtered folder failed and left the window, and with Kodi's parent folder item hidden there
+was no way up at all.
 
 ## How Jellybear does it
 
@@ -74,7 +79,8 @@ leaves the folder, it does not step through every filter tried. Clearing the fil
   folder filtered to nothing too) opens a list of the groups, watched first, with a line on
   top that shows how many titles the filter leaves. A group opens a multiselect of its
   values. *Clear filter* is the last line while a filter is set. The folder then follows
-  with `Container.Update(...,replace)`.
+  with `Container.Update(...)`.
+- OK on the empty line ("Nothing here") goes back as Back does.
 
 ## Cast and crew
 

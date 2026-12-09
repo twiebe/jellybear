@@ -21,7 +21,7 @@ from jellybear.ports.player import PlaybackListener
 
 _LOG = log.get("browse_view")
 BASE = PLUGIN_URL
-NOOP_ACTION = "noop"      # the empty line points here; the router answers it with nothing
+NOOP_ACTION = "noop"      # the empty line points here; OK on it goes back (router)
 PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
 SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",

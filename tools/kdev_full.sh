@@ -11,7 +11,7 @@ export KDEV_OUT=${KDEV_OUT:-kdev-out/full-$(date +%Y%m%d-%H%M)}
 mkdir -p "$KDEV_OUT"
 FILES="test_e2e_music.py test_e2e_v02.py test_e2e_browse.py test_e2e.py test_e2e_v021.py
        test_e2e_musicvideos.py test_e2e_info.py test_e2e_picker.py test_e2e_auth.py
-       test_e2e_filter.py"
+       test_e2e_filter.py test_e2e_back.py"
 
 t0=$(date +%s)
 for W in jellybear-0 jellybear22-0; do

@@ -521,7 +521,9 @@ def _filter(query: str, request, ui, connections, browse, browse_choices, text,
         return
     chosen = filter_dialog.choose(offer, whole, dialog or xbmcgui.Dialog())
     if chosen is not None:
-        xbmc.executebuiltin("Container.Update(%s,replace)" % browse_filter.url(base, chosen))
+        # no replace: Kodi would rebuild the history from the URL's path, whose parents are
+        # no folders of ours, and Back would leave the add-on (docs/browse-filter.md)
+        xbmc.executebuiltin("Container.Update(%s)" % browse_filter.url(base, chosen))
 
 
 def _play_all(query: str, request, ui, connections, browse, browse_choices, text) -> None:
@@ -597,8 +599,12 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _filter(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == "move":
         _move(request, ui or _default_ui(), move)
-    elif action in (UNUSABLE, browse_view.NOOP_ACTION):
+    elif action == UNUSABLE:
         pass                    # the line only tells; the user acts on the file
+    elif action == browse_view.NOOP_ACTION:
+        # OK on an empty folder's line goes back as Back does: with the parent folder item
+        # hidden (a Kodi setting) the line is all the folder shows
+        xbmc.executebuiltin("Action(Back)")
     elif not action and url == ROOT and "action=" not in query:
         _root(handle, request, connections, failures, browse, browse_choices, ui, text,
               lambda: _move_pending(request, ui or _default_ui(), move))

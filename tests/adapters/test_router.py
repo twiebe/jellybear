@@ -678,10 +678,19 @@ def test_root_keeps_the_unusable_line_alone():
     assert b.sent == []
 
 
-def test_noop_action_does_nothing():
+def test_the_empty_line_goes_back():
+    """OK on "Nothing here" does what Back does: one step back, also with the parent folder
+    item hidden."""
     b = Browse()
-    browse_run(ROOT, b, query="?action=noop")
+    browse_run(ROOT, b, query="?action=noop", handle=-1)
     assert xbmcplugin.ITEMS == [] and xbmcplugin.RESOLVED == [] and xbmcplugin.ENDED == []
+    assert xbmc.BUILTINS == ["Action(Back)"]
+
+
+def test_the_unusable_line_does_nothing():
+    b = Browse()
+    browse_run(ROOT, b, query="?action=unusable", handle=-1)
+    assert xbmcplugin.ITEMS == [] and xbmc.BUILTINS == []
 
 
 def test_browse_route_lists_children():
@@ -769,7 +778,7 @@ class Dialog:
         return self.multis.pop(0)
 
 
-def test_the_filter_action_updates_the_folder_in_place():
+def test_the_filter_action_opens_the_filtered_folder():
     import urllib.parse
     b = Browse({("c1", "children/p"): _filter_folder()})
     query = "?" + urllib.parse.urlencode({"action": "filter", "folder": BR + "c1/p",
@@ -777,7 +786,7 @@ def test_the_filter_action_updates_the_folder_in_place():
     d = Dialog([1, 0], [[0]])                     # watched group: Unwatched; then show
     _filter_action(query, b, d)
     assert d.seen[1][0] == "multi" and d.seen[1][2] == []
-    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=unwatched&genre=Drama,replace)" % BR
+    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=unwatched&genre=Drama)" % BR
 
 
 def test_the_filter_action_clears_and_backs_out():
@@ -788,7 +797,7 @@ def test_the_filter_action_clears_and_backs_out():
     _filter_action(query, b, Dialog([-1]))
     assert not xbmc.BUILTINS
     _filter_action(query, b, Dialog([8]))          # show, 7 groups, clear
-    assert xbmc.BUILTINS == ["Container.Update(%sc1/p,replace)" % BR]
+    assert xbmc.BUILTINS == ["Container.Update(%sc1/p)" % BR]
 
 
 def test_the_filter_action_runs_through_the_router():
@@ -800,7 +809,7 @@ def test_the_filter_action_runs_through_the_router():
     router.run([ROOT, "-1", query], -1, request=b.request, browse=lambda: b,
                browse_choices=lambda: {"c1": {"v1"}},
                browse_connections=Conns([conn("c1", "Home")]).connections)
-    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=watched,replace)" % BR
+    assert xbmc.BUILTINS[-1] == "Container.Update(%sc1/p?watched=watched)" % BR
 
 
 def test_the_filter_action_ignores_a_foreign_folder():
