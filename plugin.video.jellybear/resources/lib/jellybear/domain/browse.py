@@ -38,6 +38,7 @@ class BrowseEntry:
 class Listing:
     content: str
     entries: Tuple[BrowseEntry, ...]
+    title: str = ""                 # the folder's name, "" when unknown
 
 
 def content_of(entries: Iterable[BrowseEntry]) -> str:
@@ -75,10 +76,11 @@ def _entry_from(data: dict) -> BrowseEntry:
 
 
 def listing_to_json(listing: Listing) -> str:
-    return json.dumps({"content": listing.content,
+    return json.dumps({"content": listing.content, "title": listing.title,
                        "entries": [_entry_dict(e) for e in listing.entries]})
 
 
 def listing_from_json(text: str) -> Listing:
     data = json.loads(text)
-    return Listing(data["content"], tuple(_entry_from(e) for e in data["entries"]))
+    return Listing(data["content"], tuple(_entry_from(e) for e in data["entries"]),
+                   data.get("title") or "")

@@ -127,3 +127,44 @@ def test_art_follows_verify_tls():
 def test_playlist_and_unknown_types_have_no_media():
     entry = to_entry(items("browse_playlists.json")[0], "c1", ART)
     assert (entry.kind, entry.media, entry.folder) == ("Playlist", "", True)
+
+
+def test_ids_people_and_extra_metadata():
+    raw = items("browse_movies.json")[0]
+    raw.update({
+        "ProviderIds": {"Tmdb": "603", "Imdb": "tt0133093", "Empty": ""},
+        "People": [
+            {"Name": "Keanu", "Role": "Neo", "Type": "Actor", "Id": "p1", "PrimaryImageTag": "t"},
+            {"Name": "Carrie", "Role": "", "Type": "Actor"},
+            {"Name": "Lana", "Type": "Director"}, {"Name": "Lana", "Type": "Writer"},
+            {"Name": "Lana", "Type": "Director"}, {"Name": "Joel", "Type": "Producer"},
+            {"Name": "", "Type": "Actor"}],
+        "Tags": ["cyberpunk"], "ProductionLocations": ["USA"], "Taglines": ["Free your mind"],
+        "OriginalTitle": "The Matrix", "VoteCount": 12,
+        "RemoteTrailers": [{"Url": "https://www.youtube.com/watch?v=abc"}],
+    })
+    info = to_entry(raw, "c1", ART).info
+    assert info["uniqueids"] == {"tmdb": "603", "imdb": "tt0133093"}
+    assert info["uniqueid_default"] == "imdb"
+    assert [c[:2] for c in info["cast"]] == [["Keanu", "Neo"], ["Carrie", ""]]
+    assert info["cast"][0][2].startswith("https://jf.example/Items/p1/") and info["cast"][1][2] == ""
+    assert info["director"] == ["Lana"] and info["writer"] == ["Lana"]
+    assert (info["tag"], info["country"], info["tagline"]) == (["cyberpunk"], ["USA"],
+                                                                "Free your mind")
+    assert (info["originaltitle"], info["votes"]) == ("The Matrix", 12)
+    assert info["trailer"] == "plugin://plugin.video.youtube/play/?video_id=abc"
+
+
+@pytest.mark.parametrize("kind, ids, default", [
+    ("Series", {"Imdb": "i", "Tvdb": "v", "Tmdb": "m"}, "tvdb"),
+    ("Episode", {"Imdb": "i", "Tmdb": "m"}, "tmdb"),
+    ("Movie", {"Tvdb": "v", "Tmdb": "m"}, "tmdb"),
+    ("Movie", {"Zap2It": "z"}, "zap2it")])
+def test_default_id_per_kind(kind, ids, default):
+    raw = {"Id": "x", "Type": kind, "ProviderIds": ids}
+    assert to_entry(raw, "c1", ART).info["uniqueid_default"] == default
+
+
+def test_no_ids_no_people_leave_no_keys():
+    info = to_entry({"Id": "x", "Type": "Movie"}, "c1", ART).info
+    assert not {"uniqueids", "cast", "director", "writer", "tag", "trailer"} & set(info)

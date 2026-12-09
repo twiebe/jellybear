@@ -125,6 +125,24 @@ BROWSE_PLAY_ALL = 32242
 BROWSE_EMPTY = 32243
 BROWSE_UNREACHABLE = 32244      # {name}
 BROWSE_WITH_CONNECTION = 32245  # {name} {connection}
+# the browse filter (docs/browse-filter.md)
+FILTER_ENTRY = 32246            # context menu entry
+FILTER_HEADING = 32247
+FILTER_SHOW = 32248             # {count}
+FILTER_CLEAR = 32249
+FILTER_ANY = 32250
+FILTER_WATCHED = 32251
+FILTER_GENRE = 32252
+FILTER_RES = 32253
+FILTER_HDR = 32254
+FILTER_AUDIO = 32255
+FILTER_CHANNELS = 32256
+FILTER_STUDIO = 32257
+FILTER_UNWATCHED = 32258
+FILTER_INPROGRESS = 32259
+FILTER_SEEN = 32260
+FILTER_HDR_ANY = 32261
+FILTER_STEREO = 32262
 # removing what jellyfin-kodi put into the Kodi library (32280-32299)
 MOVE_ENTRY = 32280              # root entry and dialog heading
 MOVE_TEXT = 32281
@@ -163,7 +181,7 @@ _SYNC_KEYS = {"sync_progress": SYNC_PROGRESS}
 # browse_view.TEXT keys
 _BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "play_all": BROWSE_PLAY_ALL,
                 "empty": BROWSE_EMPTY, "unreachable": BROWSE_UNREACHABLE,
-                "with_connection": BROWSE_WITH_CONNECTION}
+                "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY}
 
 
 def get(string_id: int) -> str:

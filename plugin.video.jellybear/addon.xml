@@ -23,10 +23,8 @@
     <summary lang="de_DE">Jellyfin-Bibliotheken in Kodis Bibliothek und als Ordner</summary>
     <description lang="en_GB">Syncs the movies, shows, music videos and music of one or more Jellyfin servers and users into the Kodi library, with watched state and playback progress kept in step. Libraries set to Browse and the server's playlists open as folders, without writing to the Kodi library.</description>
     <description lang="de_DE">Synchronisiert die Filme, Serien, Musikvideos und Musik von einem oder mehreren Jellyfin-Servern und Benutzern in die Kodi-Bibliothek, mit abgeglichenem Gesehen-Status und Wiedergabefortschritt. Bibliotheken auf Durchsuchen und die Playlists des Servers öffnen sich als Ordner, ohne in die Kodi-Bibliothek zu schreiben.</description>
-    <news>0.3.3 - Sync: What you watched on other devices while Kodi was off is marked watched as soon as Kodi starts, with resume points too, so you no longer refresh episodes one by one.
-Browse: A folder comes whole, without a &quot;More …&quot; row, so the skin's own jump and sort reach every title.
-Sign-in: An account the server admin disabled and enabled again works again at your next click, not minutes later.
-Playback: Blu-ray rips play as they are, with their DTS sound; the server no longer converts every file above 8 Mbit/s. A new setting, Maximum bitrate, sets a limit for slow connections.</news>
+    <news>0.4.0 - Browse: Filter a folder. In a Browse folder of movies, shows, episodes or music videos you can now narrow the list by watched state, genre, resolution, HDR, audio format, channels and studio, and music folders by genre. In skins that know about it, such as Nightcity, the skin offers its own filter; in every other skin you find it as Filter … in the context menu of any title. Changing the filter costs no extra trip to the server, so it is instant, and a filtered folder can be kept as a favourite or widget.
+Browse: Richer titles. A Browse folder now shows its own name as the heading, and titles carry their IMDb, TMDb and TVDb ids, tags, countries, tagline, original title and trailer, so skins and other add-ons find them like titles from Kodi's library. Cast, directors and writers come along in smaller folders such as a season; in big libraries we leave them out, because they would make every folder noticeably slower to open. You can also sort by rating, runtime, last played and play count.</news>
     <platform>all</platform>
     <license>GPL-3.0-or-later</license>
     <assets>

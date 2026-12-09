@@ -13,12 +13,13 @@ import xbmcgui
 import xbmcplugin
 
 from jellybear import log, strings
-from jellybear.adapters.kodi import browse_view, check_exists, ipc
+from jellybear.adapters.kodi import browse_view, check_exists, filter_dialog, ipc
 from jellybear.adapters.kodi_db.sql_video import PLAY_KINDS
 from jellybear.app import jellyfin_kodi_move
 from jellybear.app.connection_service import connection_label
 from jellybear.app.playback_service import ID_PATTERN, Resolved
 from jellybear.domain.addon import PLAY_URL, PLUGIN_URL, SHOW_URL
+from jellybear.domain import browse_filter
 from jellybear.domain.browse import Listing, listing_from_json
 from jellybear.domain.errors import AuthRejected, ConnectionLost, ServerRefused
 from jellybear.ports.mapping_store import MappingUnusable
@@ -455,12 +456,12 @@ def _root(handle: int, request, connections, failures, browse=None, browse_choic
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=stored)
 
 
-def _show(handle, listing, page_url, text, lead=None) -> None:
+def _show(handle, listing, page_url, text, lead=None, offer=None) -> None:
     for url, label in lead or ():
         line = xbmcgui.ListItem(label=label)
         line.setProperty("IsPlayable", "false")
         xbmcplugin.addDirectoryItem(handle, url, line, isFolder=False)
-    browse_view.show(handle, listing or Listing("files", ()), page_url, text)
+    browse_view.show(handle, listing or Listing("files", ()), page_url, text, offer)
 
 
 def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
@@ -473,8 +474,10 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
     ui = ui or _default_ui()
     connections = connections or _default_browse_connections
     lead = ()
+    chosen: browse_filter.Filter = {}
     if m := _BROWSE.match(url):      # a ?start= of a 0.3.2 "More" page opens the whole folder
         cid, path = m.group(1), "children/" + m.group(2)
+        chosen = browse_filter.parse(query)
     elif (m := _PLAYLISTS.match(url)) and not query.strip("?"):
         cid, path = m.group(1), "playlists"
     elif (m := _PLAYLIST.match(url)) and not query.strip("?"):
@@ -488,8 +491,37 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
     listing = _listing(cid, path, request, browse, choices, ui, connections, text)
     if lead and not (listing and any(not e.folder for e in listing.entries)):
         lead = ()           # nothing to play: only the empty line
-    _show(handle, listing, url, text, lead)
+    offer = None
+    if listing is not None and _BROWSE.match(url):
+        offer = browse_filter.offer(listing, url, chosen)
+        if offer is not None:
+            listing = browse_filter.apply(listing, offer.chosen)
+    _show(handle, listing, url, text, lead, offer)
     return True
+
+
+def _filter(query: str, request, ui, connections, browse, browse_choices, text,
+            dialog=None) -> None:
+    """The context menu's filter: the dialogs over the folder's whole listing (from the
+    cache), then the folder with the new filter in place of the old one."""
+    values = parse_qs(query.lstrip("?"))
+    base = values.get("folder", [""])[0]
+    m = _BROWSE.match(base)
+    if not m:
+        _LOG.warning("filter with a bad folder")
+        return
+    whole = _listing(m.group(1), "children/" + m.group(2), request, browse,
+                     browse_choices or _default_browse_choices, ui or _default_ui(),
+                     connections or _default_browse_connections, text)
+    if whole is None:
+        return
+    offer = browse_filter.offer(whole, base,
+                                browse_filter.parse(values.get("query", [""])[0]))
+    if offer is None:
+        return
+    chosen = filter_dialog.choose(offer, whole, dialog or xbmcgui.Dialog())
+    if chosen is not None:
+        xbmc.executebuiltin("Container.Update(%s,replace)" % browse_filter.url(base, chosen))
 
 
 def _play_all(query: str, request, ui, connections, browse, browse_choices, text) -> None:
@@ -561,6 +593,8 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _play_all(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == browse_view.PLAY_SONG_ACTION:
         _play_song(query, request, ui, browse_connections, browse, browse_choices, text)
+    elif action == browse_view.FILTER_ACTION:
+        _filter(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == "move":
         _move(request, ui or _default_ui(), move)
     elif action in (UNUSABLE, browse_view.NOOP_ACTION):

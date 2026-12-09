@@ -22,6 +22,7 @@ _PLAYLIST = re.compile(r"playlist/(%s)\Z" % _ID)
 
 _PLAYLISTS = "playlists"
 MAX_ENTRIES = 10000     # cache bound: entries over all listings, not listings (a folder is whole)
+MAX_NAMES = 5000        # folder names remembered for the heading of their own listing
 DOWN_SECONDS = 30.0     # a server that just failed answers "unreachable" at once this long
 
 
@@ -49,6 +50,8 @@ class BrowseService:
         self._generation: Dict[str, int] = {}
         self._down: Dict[str, float] = {}   # connection id: monotonic time of its ConnectionLost
         self._epoch = 0                     # bumped by clear()
+        # (connection id, item id): the name a listed folder had, for its own listing's heading
+        self._names: "OrderedDict[_Key, str]" = OrderedDict()
 
     def listing(self, connection_id: str, path: str) -> Listing:
         children = _CHILDREN.match(path)
@@ -76,6 +79,7 @@ class BrowseService:
                 raise ConnectionLost("down a moment ago")
         try:
             result = self._fetch(source, connection_id, path, children, playlist)
+            result = self._titled(source, connection_id, result, children or playlist)
         except ConnectionLost:
             with self._lock:
                 if token == (self._epoch, self._generation.get(connection_id, 0)):
@@ -97,6 +101,27 @@ class BrowseService:
                 while self._entries > self._size:
                     self._forget(next(iter(self._cache)))
         return result
+
+    def _titled(self, source: BrowseSource, cid: str, result: Listing, match) -> Listing:
+        """The listing with its folder's name; the names of the folders it lists are kept
+        for theirs. A name never seen is asked of the server (a favourite or widget opens a
+        folder without its parent); one it does not give leaves the heading to Kodi."""
+        with self._lock:
+            for entry in result.entries:
+                if entry.folder and entry.title:
+                    self._names[(cid, entry.item_id)] = entry.title
+                    self._names.move_to_end((cid, entry.item_id))
+            while len(self._names) > MAX_NAMES:
+                self._names.popitem(last=False)
+            title = self._names.get((cid, match.group(1)), "") if match else ""
+        if match and not title:
+            try:
+                title = source.name(match.group(1))
+            except (ConnectionLost, AuthRejected):
+                raise
+            except Exception as error:      # the listing without a heading
+                _LOG.info("name of %s not read: %s", match.group(1), type(error).__name__)
+        return Listing(result.content, result.entries, title or "")
 
     def drop(self, connection_id: str) -> None:
         with self._lock:

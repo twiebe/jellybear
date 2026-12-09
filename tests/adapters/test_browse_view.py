@@ -18,7 +18,7 @@ def english_browse_texts(monkeypatch):
     import xbmcaddon
     lookup = po.lookup("en_gb")
     monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
-                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32246 else str(sid))
+                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 else str(sid))
 
 
 def entry(item_id="m1", kind="Movie", folder=False, media="movie", info=None, resume=(0.0, 0.0),
@@ -118,11 +118,65 @@ def test_show_sets_content_and_sorts():
     assert xbmcplugin.CONTENT == [(7, "movies")]
     assert [m for _, m in xbmcplugin.SORTS] == [
         xbmcplugin.SORT_METHOD_UNSORTED, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE,
-        xbmcplugin.SORT_METHOD_VIDEO_YEAR, xbmcplugin.SORT_METHOD_DATEADDED]
+        xbmcplugin.SORT_METHOD_VIDEO_YEAR, xbmcplugin.SORT_METHOD_DATEADDED,
+        xbmcplugin.SORT_METHOD_VIDEO_RATING, xbmcplugin.SORT_METHOD_VIDEO_RUNTIME,
+        xbmcplugin.SORT_METHOD_LASTPLAYED, xbmcplugin.SORT_METHOD_PLAYCOUNT]
     assert [(u, f) for _, u, _, f in xbmcplugin.ITEMS] == [
         (BASE + "play/c1/movie/a", False), (BASE + "browse/c1/b", True)]
     assert xbmcplugin.ENDED == [(7, True)]
     assert xbmcplugin.END_CACHE == [False]
+    assert xbmcplugin.CATEGORY == [] and xbmcplugin.PROPERTIES == {}
+    assert all(not item.context_menu for _, _, item, _ in xbmcplugin.ITEMS)
+
+
+def test_the_folder_name_is_the_heading():
+    browse_view.show(7, Listing("movies", (entry("a"),), "Kdev Movies"))
+    assert xbmcplugin.CATEGORY == [(7, "Kdev Movies")]
+
+
+def test_a_filterable_folder_has_properties_and_a_filter_entry_on_every_line():
+    from jellybear.domain.browse_filter import Offer
+    offer = Offer(OURS, ("watched", "genre", "studio"), ("Crime", "Drama"), ("A24",),
+                  {"watched": ("unwatched",), "genre": ("Drama", "Sci-Fi")})
+    browse_view.show(7, Listing("tvshows", (entry("a"), entry("b"))), OURS, offer=offer)
+    assert xbmcplugin.PROPERTIES == {
+        "filter.groups": "watched,genre,studio", "filter.base": OURS,
+        "filter.genre": "Crime|Drama", "filter.studio": "A24",
+        "filter.active": "watched=unwatched&genre=Drama&genre=Sci-Fi"}
+    menus = [item.context_menu for _, _, item, _ in xbmcplugin.ITEMS]
+    assert len(menus) == 2 and menus[0] == menus[1]
+    (label, call), = menus[0]
+    assert label == "Filter …"
+    assert call == ("RunPlugin(%s?action=filter&folder=plugin%%3A%%2F%%2Fplugin.video.jellybear"
+                    "%%2Fbrowse%%2Fc1%%2Flib&query=watched%%3Dunwatched%%26genre%%3DDrama"
+                    "%%26genre%%3DSci-Fi)" % BASE)
+
+
+def test_an_empty_filtered_folder_keeps_the_filter_entry():
+    """Nothing matches: the empty line is the only way back to the filter."""
+    from jellybear.domain.browse_filter import Offer
+    offer = Offer(OURS, ("watched",), (), (), {"watched": ("inprogress",)})
+    browse_view.show(7, Listing("episodes", ()), OURS, offer=offer)
+    (_, _, line, _), = xbmcplugin.ITEMS
+    assert line.label == "No items" or line.label
+    assert [label for label, _ in line.context_menu] == ["Filter …"]
+
+
+def test_video_tag_carries_ids_people_and_more():
+    item = browse_view.list_item(entry(info={
+        "uniqueids": {"imdb": "tt1", "tmdb": "2"}, "uniqueid_default": "imdb",
+        "cast": [["Keanu", "Neo", "http://t"], ["Carrie", "", ""]],
+        "director": ["Lana"], "writer": ["Lilly"], "tag": ["cyber"], "country": ["USA"],
+        "tagline": "Free", "originaltitle": "Matrix", "votes": 12, "trailer": "http://tr"}))
+    tag = item.video_tag
+    assert tag.args("setUniqueIDs") == [({"imdb": "tt1", "tmdb": "2"}, "imdb")]
+    (actors,), = tag.args("setCast")
+    assert [(a.name, a.role, a.order, a.thumbnail) for a in actors] == [
+        ("Keanu", "Neo", 0, "http://t"), ("Carrie", "", 1, "")]
+    assert tag.args("setDirectors") == [(["Lana"],)] and tag.args("setWriters") == [(["Lilly"],)]
+    assert tag.args("setTags") == [(["cyber"],)] and tag.args("setCountries") == [(["USA"],)]
+    assert tag.args("setTagLine") == [("Free",)] and tag.args("setOriginalTitle") == [("Matrix",)]
+    assert tag.args("setVotes") == [(12,)] and tag.args("setTrailer") == [("http://tr",)]
 
 
 def test_show_adds_offscreen_items_in_one_batch():

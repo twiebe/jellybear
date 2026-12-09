@@ -25,6 +25,8 @@ class FakeBrowseSource:
         self.error: Optional[Exception] = None
         self.entered: Optional[threading.Event] = None   # set when a call starts
         self.gate: Optional[threading.Event] = None      # a call waits for it
+        self.names: Dict[str, str] = {}                  # name() answers
+        self.named: List[str] = []                       # name() calls, apart from calls
 
     def _enter(self, *call) -> None:
         self.calls.append(call)
@@ -50,6 +52,10 @@ class FakeBrowseSource:
     def playlist_items(self, playlist_id: str) -> List[BrowseEntry]:
         self._enter("playlist_items", playlist_id)
         return list(self._playlist_items)
+
+    def name(self, item_id: str) -> str:
+        self.named.append(item_id)
+        return self.names.get(item_id, "")
 
 
 def sources_of(mapping: Dict[str, FakeBrowseSource]):
