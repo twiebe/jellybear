@@ -166,9 +166,15 @@ def _close_select(worker):
     active = "Window.IsActive(selectdialog)"
     wait_for(lambda: worker.rpc("XBMC.GetInfoBooleans", {"booleans": [active]})[active], 10,
              "select dialog", interval=0.3)
+    shown = dialog_labels(worker)
     worker.rpc("Input.Back")
-    wait_for(lambda: not worker.rpc("XBMC.GetInfoBooleans", {"booleans": [active]})[active],
-             10, "select dialog closed", interval=0.3)
+
+    def closed():
+        # the menu under it is a select dialog too and can open before a poll sees the gap
+        if not worker.rpc("XBMC.GetInfoBooleans", {"booleans": [active]})[active]:
+            return True
+        return dialog_labels(worker) not in ([], shown)
+    wait_for(closed, 10, "select dialog closed", interval=0.3)
 
 
 def test_remove_connection_from_the_manage_dialog(worker, kdev, two_connections, stopped):
