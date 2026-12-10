@@ -13,15 +13,19 @@ docs/research/bookmarks.md.
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 from dataclasses import dataclass
 from typing import AbstractSet, Dict, FrozenSet, Iterable, Mapping, NamedTuple, Optional, Tuple
 
 PREFS_ID = "jellybear-bookmarks"
 PREFS_CLIENT = "jellybear"
 
-# a key of ours: kind/source/value[/SSSEEE], see stable_key
+# A key of ours: kind/source/value[/episode], see stable_key. Values are percent-encoded
+# (no "/" left in them); the episode part is Jellyfin's SSSEEE, or S-E past 999. stable_key
+# writes only what is_key accepts (tests/unit/test_bookmarks.py), else from_prefs would drop
+# a key the next sync then reads as deleted.
 _KEY = re.compile(r"^(movie|episode|musicvideo|video)/(tmdb|imdb|tvdb|custom|series|id)/"
-                  r"[^/]+(/\d{6})?$")
+                  r"[^/]+(/(\d{6}|\d+-\d+))?$")
 # the directory Kodi files a stream of ours under; the host part is checked by the caller
 _STREAM_DIR = re.compile(r"/videos/([0-9a-f]{32})/(?:\|.*)?$", re.IGNORECASE)
 _KINDS = {"Movie": "movie", "Episode": "episode", "MusicVideo": "musicvideo",
@@ -86,17 +90,29 @@ def stable_key(kind: str, item_id: str, provider_ids: Optional[Mapping[str, str]
     ids = {k.lower(): v for k, v in (provider_ids or {}).items() if v}
     if kind == "episode":
         sids = {k.lower(): v for k, v in (series_provider_ids or {}).items() if v}
-        if season is not None and episode is not None and (series_id or sids):
-            suffix = "%03d%03d" % (season, episode)
+        numbered = season is not None and episode is not None and season >= 0 and episode >= 0
+        if numbered and (series_id or sids):
+            if season < 1000 and episode < 1000:
+                suffix = "%03d%03d" % (season, episode)
+            else:
+                suffix = "%d-%d" % (season, episode)
             for source in ("custom", "tvdb", "imdb"):
                 if sids.get(source):
-                    return "episode/%s/%s/%s" % (source, sids[source], suffix)
-            return "episode/series/%s/%s" % (series_id.lower(), suffix)
-        return "episode/id/%s" % item_id.lower()
+                    return "episode/%s/%s/%s" % (source, _value(sids[source]), suffix)
+            return "episode/series/%s/%s" % (_value(series_id.lower()), suffix)
+        return "episode/id/%s" % _value(item_id.lower())
     for source in ("tmdb", "imdb"):
         if ids.get(source):
-            return "%s/%s/%s" % (kind, source, ids[source])
-    return "%s/id/%s" % (kind, item_id.lower())
+            return "%s/%s/%s" % (kind, source, _value(ids[source]))
+    return "%s/id/%s" % (kind, _value(item_id.lower()))
+
+
+def _value(text: str) -> str:
+    return quote(str(text), safe="")
+
+
+def is_key(key: str) -> bool:
+    return bool(_KEY.match(key))
 
 
 def to_item(raw: Mapping, series: Optional[Mapping] = None) -> BookmarkItem:
@@ -123,7 +139,7 @@ def from_prefs(custom_prefs: Mapping[str, Optional[str]]) -> Dict[str, FrozenSet
     """The keys and seconds in a CustomPrefs answer. The server adds keys of its own
     (``tvhome``, ``skipBackLength`` ...); only ours count."""
     return {key: decode(value) for key, value in custom_prefs.items()
-            if _KEY.match(key) and decode(value)}
+            if is_key(key) and decode(value)}
 
 
 def to_prefs(marks: Mapping[str, AbstractSet[int]]) -> Dict[str, str]:

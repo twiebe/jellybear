@@ -87,3 +87,24 @@ def test_kodi_thumb():
     assert B.kodi_thumb("special://masterprofile/Thumbnails/Video/Bookmarks/80d1bb09_106.jpg")
     assert not B.kodi_thumb("http://s/Items/x/Images/Chapter/0")
     assert not B.kodi_thumb("")
+
+
+ODD_IDS = ["603", "tt0133093", "a/b", "x y", "ü", "%2F", "a%b/c", ".."]
+
+
+def test_every_stable_key_survives_the_server_round_trip():
+    keys = [B.stable_key("movie", ITEM, {"Tmdb": v}) for v in ODD_IDS]
+    keys += [B.stable_key("episode", ITEM, {}, "S1", {"Tvdb": v}, 1, 2) for v in ODD_IDS]
+    keys += [B.stable_key("episode", ITEM, {}, "S1", {"Tvdb": "9"}, s, e)
+             for s, e in [(1, 1001), (1000, 1), (0, 0), (100, 1001), (1001, 1)]]
+    marks = {k: {7} for k in keys}
+    assert len(set(keys)) == len(keys)
+    assert B.from_prefs(B.to_prefs(marks)) == marks
+    assert all(B.is_key(k) for k in keys)
+
+
+def test_large_episode_numbers_do_not_collide():
+    key = lambda s, e: B.stable_key("episode", ITEM, {}, "S1", {"Tvdb": "9"}, s, e)
+    assert key(1001, 1) != key(100, 1001)
+    assert key(1, 2) == "episode/tvdb/9/001002"          # Jellyfin's own form stays
+    assert key(-1, 2) == "episode/id/" + ITEM
