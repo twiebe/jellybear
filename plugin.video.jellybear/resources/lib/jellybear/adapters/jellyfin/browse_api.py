@@ -60,6 +60,14 @@ class JellyfinBrowse:
             "enableTotalRecordCount": "true",
         }, people_once=True)
 
+    def item(self, item_id: str) -> List[dict]:
+        return _items(self._client.get("/Items", {
+            "ids": item_id,
+            "userId": self._user_id,
+            "fields": BROWSE_FIELDS + "," + PEOPLE_FIELD,
+            "enableUserData": "true",
+        }, timeout=TIMEOUT))
+
     def name(self, item_id: str) -> str:
         answer = self._client.get("/Items/%s" % item_id, {"userId": self._user_id},
                                   timeout=TIMEOUT)
@@ -139,3 +147,6 @@ class JellyfinBrowseSource:
 
     def playlist_items(self, playlist_id: str) -> List[BrowseEntry]:
         return self._entries(self._api.playlist_items(playlist_id))
+
+    def item(self, item_id: str) -> List[BrowseEntry]:
+        return self._entries(self._api.item(item_id))

@@ -278,6 +278,17 @@ def read_strangers() -> Dict[str, int]:
     return strangers_of(row[0] if row else None)
 
 
+def read_mapped(connection_id: str, item_id: str) -> bool:
+    """Whether the title has a row of ours in Kodi's library (plugin process, read only, 2 s
+    on a busy file)."""
+    db = _read_only(paths())
+    try:
+        return db.execute("SELECT 1 FROM item_map WHERE connection_id = ? AND item_id = ?"
+                          " LIMIT 1", (connection_id, item_id)).fetchone() is not None
+    finally:
+        db.close()
+
+
 def read_connections():
     """The stored connections not leaving (plugin process, read only, 2 s on a busy file)."""
     return _read_connections(paths())[0]

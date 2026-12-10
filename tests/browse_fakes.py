@@ -53,6 +53,10 @@ class FakeBrowseSource:
         self._enter("playlist_items", playlist_id)
         return list(self._playlist_items)
 
+    def item(self, item_id: str) -> List[BrowseEntry]:
+        self._enter("item", item_id)
+        return [make_entry(item_id)]
+
     def name(self, item_id: str) -> str:
         self.named.append(item_id)
         return self.names.get(item_id, "")

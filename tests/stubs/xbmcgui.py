@@ -191,6 +191,9 @@ class ListItem:
     def addContextMenuItems(self, items, replaceItems=False):
         self.context_menu.extend(items)
 
+    def setPath(self, path):
+        self.path = path
+
     def select(self, selected):
         self.selected = bool(selected)
 

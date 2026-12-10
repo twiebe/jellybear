@@ -494,3 +494,34 @@ def test_a_name_the_server_cannot_give_leaves_no_heading():
     src.name = broken
     svc, _ = service(src)
     assert svc.listing("c1", "children/P").title == ""
+
+
+def test_one_title_is_read_fresh_each_time():
+    src = FakeBrowseSource()
+    svc, _ = service(src)
+    listing = svc.listing("c1", "item/E1")
+    assert [e.item_id for e in listing.entries] == ["E1"]
+    svc.listing("c1", "item/E1")
+    assert src.calls == [("item", "E1"), ("item", "E1")]
+
+
+def test_one_title_of_an_unknown_connection_raises():
+    from jellybear.app.browse_service import UnknownConnection
+    svc, _ = service(FakeBrowseSource())
+    with pytest.raises(UnknownConnection):
+        svc.listing("c9", "item/E1")
+
+
+@pytest.mark.parametrize("path", ["item/", "item/a/b", "item/../x"])
+def test_a_bad_title_path_is_refused(path):
+    from jellybear.app.browse_service import BadBrowsePath
+    svc, _ = service(FakeBrowseSource())
+    with pytest.raises(BadBrowsePath):
+        svc.listing("c1", path)
+
+
+def test_one_title_answers_over_ipc():
+    svc, _ = service(FakeBrowseSource())
+    answer = ipc_handler(svc)({"connection_id": "c1", "path": "item/E1"})
+    assert answer["ok"]
+    assert [e.item_id for e in listing_from_json(answer["listing"]).entries] == ["E1"]

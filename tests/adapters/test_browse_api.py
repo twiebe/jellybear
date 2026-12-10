@@ -206,6 +206,9 @@ class FakeBrowse:
     def playlist_items(self, playlist_id):
         return fixture("browse_playlist_items.json")["Items"]
 
+    def item(self, item_id):
+        return [r for r in self.raws if r["Id"] == item_id]
+
 
 @pytest.fixture
 def source():
@@ -269,3 +272,24 @@ def test_name_of_a_folder(browse, fake):
     assert fake.calls == [Call("/Items/F1", {"userId": "U1"})]
     fake.answers["/Items/F2"] = None
     assert browse.name("F2") == ""
+
+
+def test_one_title_is_read_as_a_folder_line_with_its_cast(browse, fake):
+    fake.answers["/Items"] = {"Items": fixture("browse_movies.json")["Items"][:1]}
+    raws = browse.item("I1")
+    assert fake.calls == [Call("/Items", {
+        "ids": "I1", "userId": "U1", "fields": BROWSE_FIELDS + ",People",
+        "enableUserData": "true"})]
+    assert raws == fixture("browse_movies.json")["Items"][:1]
+
+
+def test_one_title_the_server_lacks_is_none(browse, fake):
+    fake.answers["/Items"] = {"Items": []}
+    assert browse.item("gone") == []
+
+
+def test_source_maps_one_title(source):
+    src, api = source
+    first = api.raws[0]
+    entries = src.item(first["Id"])
+    assert [(e.item_id, e.title) for e in entries] == [(first["Id"], "Kdev Alpha")]
