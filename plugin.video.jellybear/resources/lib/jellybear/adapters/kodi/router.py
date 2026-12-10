@@ -654,14 +654,62 @@ def _is_song_action(query: str) -> bool:
     return parse_qs(query.lstrip("?")).get("action", [""])[0] == browse_view.PLAY_SONG_ACTION
 
 
-def _resolve_to_kodi(handle: int, path: str, parsed, request, fallback) -> None:
+def _resolve_to_kodi(handle: int, path: str, parsed, request, fallback,
+                     entry_of: Optional[Callable[[str, str], Optional[object]]] = None) -> None:
+    """The stream for Kodi. A title of Browse comes with its line's title, art and info:
+    Kodi started by its URL alone (a widget, a favourite, a skin's play, the resume of a path)
+    has no list item and no library row for it, and would show the id the URL ends in."""
+    found: list = []
+    reader = None
+    if entry_of is not None:
+        reader = threading.Thread(target=lambda: found.append(entry_of(parsed[0], parsed[1])),
+                                  name="jellybear-play-entry", daemon=True)
+        reader.start()
     resolved = _resolve(parsed[0], parsed[1], request, fallback)
-    item = xbmcgui.ListItem(path=resolved.url)
+    if reader is not None:
+        reader.join(ENTRY_WAIT)
+    item = _played_item(found[0] if found else None)
+    item.setPath(resolved.url)
     if resolved.subtitles:
         item.setSubtitles(resolved.subtitles)
     item.setProperty(SESSION_PROP, resolved.to_json())
     item.setProperty(PATH_PROP, path)
     xbmcplugin.setResolvedUrl(handle, True, item)
+
+
+def _played_item(entry) -> "xbmcgui.ListItem":
+    if entry is not None:
+        try:
+            return browse_view.list_item(entry)
+        except Exception:       # an odd entry costs its info, not the playback
+            _LOG.warning("line of %s not built", entry.item_id, exc_info=True)
+    return xbmcgui.ListItem()
+
+
+ENTRY_WAIT = 5.0     # s the stream waits for its title's line; without it Kodi shows the bare id
+
+
+def _browse_entry_of(request, browse, browse_choices, mapped=None):
+    """(connection, item) -> the title's Browse line, or None for one Kodi's library has (its
+    row carries the info; a resolved item's art would replace the library's) and on any
+    failure."""
+    def entry_of(cid: str, item_id: str):
+        try:
+            if (mapped or _default_mapped)(cid, item_id):
+                return None
+            listing, _ = _fetch(cid, "item/" + item_id, request, browse,
+                                browse_choices or _default_browse_choices)
+        except Exception:       # the bare stream still plays
+            _LOG.warning("line of %s not read", item_id, exc_info=True)
+            return None
+        entries = [e for e in (listing.entries if listing else ()) if e.item_id == item_id]
+        return entries[0] if entries else None
+    return entry_of
+
+
+def _default_mapped(cid: str, item_id: str) -> bool:
+    from jellybear import composition
+    return composition.read_mapped(cid, item_id)
 
 
 def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connections=None,
@@ -695,7 +743,8 @@ def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connec
                 _fail(handle, "invalid url")
                 return
             _resolve_to_kodi(handle, "%splay/%s/%s" % (ROOT, song[0], song[1]),
-                             (song[0], song[1]), request, fallback)
+                             (song[0], song[1]), request, fallback,
+                             _browse_entry_of(request, browse, browse_choices))
             return
         if "action=" in query or (argv and argv[0] == ROOT):
             try:
@@ -714,6 +763,7 @@ def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connec
         if parsed is None:
             _fail(handle, "invalid url")
             return
-        _resolve_to_kodi(handle, argv[0], parsed, request, fallback)
+        _resolve_to_kodi(handle, argv[0], parsed, request, fallback,
+                         _browse_entry_of(request, browse, browse_choices))
     except Exception as exc:  # never an exception to Kodi
         _fail(handle, type(exc).__name__)  # message may carry an ApiKey

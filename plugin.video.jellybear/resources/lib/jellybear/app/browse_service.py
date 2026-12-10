@@ -19,6 +19,8 @@ _LOG = log.get("app.browse")
 _ID = r"[A-Za-z0-9_-]+"
 _CHILDREN = re.compile(r"children/(%s)\Z" % _ID)
 _PLAYLIST = re.compile(r"playlist/(%s)\Z" % _ID)
+# one title, for the player when Kodi starts it by its URL alone (router._resolve_to_kodi)
+_ITEM = re.compile(r"item/(%s)\Z" % _ID)
 
 _PLAYLISTS = "playlists"
 MAX_ENTRIES = 10000     # cache bound: entries over all listings, not listings (a folder is whole)
@@ -56,6 +58,8 @@ class BrowseService:
     def listing(self, connection_id: str, path: str) -> Listing:
         children = _CHILDREN.match(path)
         playlist = _PLAYLIST.match(path)
+        if _ITEM.match(path):
+            return self._item(connection_id, _ITEM.match(path).group(1))
         if not (children or playlist or path in ("views", "playlists")):
             raise BadBrowsePath("bad browse path: %r" % (path,))
         # before the lookup: a source swapped in after it drops, and its old answer is not kept
@@ -101,6 +105,15 @@ class BrowseService:
                 while self._entries > self._size:
                     self._forget(next(iter(self._cache)))
         return result
+
+    def _item(self, connection_id: str, item_id: str) -> Listing:
+        """Uncached: read once per play, and its watched state must be the server's now."""
+        try:
+            source = self._sources(connection_id)
+        except KeyError as error:
+            raise UnknownConnection(connection_id) from error
+        entries = source.item(item_id)
+        return Listing(content_of(entries), tuple(entries))
 
     def _titled(self, source: BrowseSource, cid: str, result: Listing, match) -> Listing:
         """The listing with its folder's name; the names of the folders it lists are kept

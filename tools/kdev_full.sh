@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.." || exit 1
 KDEV=${KDEV:-/workspaces/kodi-dev/kdev}
 export KDEV_OUT=${KDEV_OUT:-kdev-out/full-$(date +%Y%m%d-%H%M)}
 mkdir -p "$KDEV_OUT"
-FILES="test_e2e_music.py test_e2e_v02.py test_e2e_browse.py test_e2e.py test_e2e_v021.py
+FILES="test_e2e_music.py test_e2e_v02.py test_e2e_browse.py test_e2e_browse_player.py test_e2e.py test_e2e_v021.py
        test_e2e_musicvideos.py test_e2e_info.py test_e2e_picker.py test_e2e_auth.py
        test_e2e_filter.py test_e2e_playlist.py test_e2e_delete.py test_e2e_back.py"
 

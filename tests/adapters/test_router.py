@@ -1504,3 +1504,83 @@ def test_the_delete_action_hands_the_line_to_the_item_actions():
     router.handle_action([ROOT, "-1", "?action=delete&item=i9"], -1,
                          item_actions=lambda: actions)
     assert len(actions.deleted) == 1
+
+
+# the played title's line: Kodi started by a URL alone shows what the resolved item carries
+
+def pilot(cid="c1", iid="i1"):
+    return BrowseEntry(cid, iid, "Episode", "Pilot", False, "episode",
+                       {"tvshowtitle": "Kdev Show", "season": 1, "episode": 1}, (0.0, 0.0),
+                       {"thumb": "http://x/t.png", "poster": "http://x/p.png"}, (), {})
+
+
+def resolve_req(lines):
+    def req(msg, timeout=5.0, max_answer=None):
+        if msg["op"] == "resolve":
+            return {"ok": True, "resolved": Resolved(
+                "http://x/v", ["http://x/s.srt"], "ps", "DirectPlay", "ms").to_json()}
+        got = lines[(msg["connection_id"], msg["path"])]
+        if isinstance(got, Exception):
+            raise got
+        return {"ok": True, "listing": listing_to_json(got)}
+    return req
+
+
+def play_run(lines, mapped=False, url=BASE + "c1/episode/i1", query=""):
+    router._default_mapped = lambda cid, iid: mapped
+    router.run([url, "7", query], 7, request=resolve_req(lines),
+               browse_choices=lambda: {"c1": set()})
+    (h, ok, li), = xbmcplugin.RESOLVED
+    return ok, li
+
+
+@pytest.fixture(autouse=True)
+def keep_mapped(monkeypatch):
+    monkeypatch.setattr(router, "_default_mapped", router._default_mapped)
+
+
+def test_a_browse_title_plays_with_its_lines_title_art_and_info():
+    ok, li = play_run({("c1", "item/i1"): Listing("episodes", (pilot(),))})
+    assert ok and li.path == "http://x/v" and li.label == "Pilot"
+    assert li.art == {"thumb": "http://x/t.png", "poster": "http://x/p.png"}
+    assert li.video_tag.args("setTitle") == [("Pilot",)]
+    assert li.video_tag.args("setTvShowTitle") == [("Kdev Show",)]
+    assert li.subtitles == ["http://x/s.srt"]
+    assert li.getProperty("jellybear.path") == BASE + "c1/episode/i1"
+    assert Resolved.from_json(li.getProperty("jellybear.session")).play_session_id == "ps"
+
+
+def test_a_library_title_plays_bare_so_its_row_keeps_title_and_art():
+    ok, li = play_run({}, mapped=True)
+    assert ok and li.path == "http://x/v" and li.label == "" and li.art == {}
+    assert li.video_tag.calls == []
+
+
+@pytest.mark.parametrize("answer", [
+    ipc.IpcError("broken"), ipc.IpcTimeout("slow"), Listing("files", ()),
+    Listing("episodes", (pilot(iid="other"),))])
+def test_a_title_whose_line_is_not_read_still_plays(answer):
+    ok, li = play_run({("c1", "item/i1"): answer})
+    assert ok and li.path == "http://x/v" and li.label == ""
+    assert li.getProperty("jellybear.path") == BASE + "c1/episode/i1"
+
+
+def test_a_failing_library_check_still_plays():
+    def boom(cid, iid):
+        raise RuntimeError("db busy")
+    router._default_mapped = boom
+    router.run([BASE + "c1/i1", "7", ""], 7, request=resolve_req({}),
+               browse_choices=lambda: {"c1": set()})
+    (_, ok, li), = xbmcplugin.RESOLVED
+    assert ok and li.path == "http://x/v"
+
+
+def test_a_song_resolved_by_kodi_plays_with_its_lines_info():
+    song = BrowseEntry("c1", "s2", "Audio", "Song Two", False, "song",
+                       {"artist": ["A"], "album": "Alb"}, (0.0, 0.0), {"thumb": "http://x/c.png"},
+                       (), {})
+    ok, li = play_run({("c1", "item/s2"): Listing("songs", (song,))}, url=ROOT,
+                      query="?action=play_song&connection=c1&item=s2")
+    assert ok and li.path == "http://x/v" and li.label == "Song Two"
+    assert li.art == {"thumb": "http://x/c.png"}
+    assert li.recorded_music.calls

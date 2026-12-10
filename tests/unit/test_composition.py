@@ -1214,3 +1214,17 @@ def test_make_socket_hands_on_the_rejected_callback():
     sock = composition._make_socket(conn, "TOKEN", callbacks, FakeClock())
     sock._on_rejected()
     assert asked == [1]
+
+
+def test_read_mapped_knows_a_synced_title_read_only(profile):
+    from jellybear.domain.model import ItemRef, KodiRef, UserData
+    _browse_rows(profile, leaving=False)
+    mapping = SqliteMappingStore(str(profile.data / "jellybear.db"))
+    mapping.put_item(ItemRef(CONN.id, "m1"), "lib-s", KodiRef("movie", 1, 1, 1), "e",
+                     UserData(False, 0, 0.0, None, False), kodi_db="video")
+    mapping.close()
+    before = snapshot(profile)
+    assert composition.read_mapped(CONN.id, "m1")
+    assert not composition.read_mapped(CONN.id, "b1")
+    assert not composition.read_mapped("c2", "m1")
+    assert snapshot(profile) == before
