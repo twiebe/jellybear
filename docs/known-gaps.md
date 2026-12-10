@@ -131,4 +131,11 @@ What Jellybear does not do yet, or does differently from what you might expect.
   with the old id and do not come back.
 - Bookmarks are synced when playback stops and before a title plays; Kodi's bookmark
   thumbnails stay on the box that made them, other boxes show the chapter image or the
-  backdrop instead. Two boxes saving at the same moment: the later one wins for that sync.
+  backdrop instead. Two boxes that save within the same moment (between one box's read and
+  write of the server's bookmark list, a few milliseconds) can lose the other's change;
+  later changes are caught when Jellybear reads the list back after writing.
+- Several Jellyfin users on the same server address in one Kodi profile share Kodi's
+  bookmarks: Kodi files them under the stream address, which carries no user. Each user's
+  server list then gets the bookmarks set while any of them watched.
+- If the server's bookmark list is emptied by hand while this box still knows bookmarks,
+  the box takes the empty list as unknown and writes its bookmarks back.

@@ -5,15 +5,15 @@ path and files rows are Kodi's, not ours: a rebuild leaves them alone, and Jelly
 ever touches their bookmarks of type 0. The tables are the same in MyVideos131 (Kodi 21)
 and the Kodi 22 family.
 
-Each call opens its own short connection: bookmarks are written from the IPC thread (before
-Kodi plays) and from the service loop (after a stop), never inside the library writer's
-transaction, and the rows are none of the writer's.
+Only the bookmark worker (app/bookmark_service.py) calls this, one call at a time; each
+call opens its own short connection, outside the library writer's transactions, whose rows
+these are not (docs/design.md, "Bookmarks").
 """
 from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 from jellybear.domain import bookmarks as B
 from jellybear.domain.bookmarks import Mark
@@ -21,6 +21,13 @@ from jellybear.domain.bookmarks import Mark
 USER = 0  # CBookmark::STANDARD; 1 is the resume point, 2 an episode bookmark
 PLAYER = "VideoPlayer"
 TIMEOUT = 2.0
+
+FileKey = Tuple[str, str]       # Kodi's path and file name of a stream
+
+
+class StreamFile(NamedTuple):
+    item_id: str
+    marks: List[Mark]       # its user bookmarks, oldest position first; may be none
 
 
 class KodiBookmarks:
@@ -33,47 +40,40 @@ class KodiBookmarks:
     def _open(self) -> sqlite3.Connection:
         return sqlite3.connect(self._path, timeout=self._timeout, isolation_level=None)
 
-    def read(self, server_url: str,
-             item_ids: Optional[Iterable[str]] = None) -> Dict[str, List[Mark]]:
-        """The user bookmarks of every stream of ``server_url`` (or of ``item_ids``), by
-        item id, oldest position first."""
+    def snapshot(self, server_url: str,
+                 item_ids: Optional[Iterable[str]] = None) -> Dict[FileKey, StreamFile]:
+        """Every stream file Kodi keeps of ``server_url`` (or of ``item_ids``), with its user
+        bookmarks. A file without bookmarks is in it too: Kodi keeps the row when the user
+        deletes the last one, a reset of its database (Jellyfin for Kodi's "local database
+        reset", a new database) takes it."""
         wanted = {i.lower() for i in item_ids} if item_ids is not None else None
         conn = self._open()
         try:
             rows = conn.execute(
                 "SELECT p.strPath, f.strFilename, b.timeInSeconds, b.totalTimeInSeconds, "
-                "b.thumbNailImage FROM bookmark b JOIN files f ON f.idFile = b.idFile "
-                "JOIN path p ON p.idPath = f.idPath WHERE b.type = ? AND p.strPath LIKE ? "
-                "ORDER BY b.timeInSeconds", (USER, _like(server_url))).fetchall()
+                "b.thumbNailImage FROM files f JOIN path p ON p.idPath = f.idPath "
+                "LEFT JOIN bookmark b ON b.idFile = f.idFile AND b.type = ? "
+                "WHERE p.strPath LIKE ? ORDER BY b.timeInSeconds",
+                (USER, _like(server_url))).fetchall()
         finally:
             conn.close()
-        found: Dict[str, List[Mark]] = {}
+        found: Dict[FileKey, StreamFile] = {}
         for path, name, seconds, total, thumb in rows:
             item = B.item_of_stream_dir(server_url, path)
-            if item and (wanted is None or item in wanted):
-                found.setdefault(item, []).append(
-                    Mark(seconds, total or 0.0, thumb or "", path, name))
+            if not item or (wanted is not None and item not in wanted):
+                continue
+            stream = found.setdefault((path, name), StreamFile(item, []))
+            if seconds is not None:
+                stream.marks.append(Mark(seconds, total or 0.0, thumb or "", path, name))
         return found
 
-    def known(self, server_url: str, item_ids: Iterable[str]) -> Set[str]:
-        """The items of ``item_ids`` Kodi has a stream row for. Kodi keeps the row when the
-        user deletes the last bookmark; a reset of its database (Jellyfin for Kodi's "local
-        database reset", a new database) takes it."""
-        wanted = {i.lower() for i in item_ids}
-        conn = self._open()
-        try:
-            paths = [r[0] for r in conn.execute(
-                "SELECT p.strPath FROM files f JOIN path p ON p.idPath = f.idPath "
-                "WHERE p.strPath LIKE ?", (_like(server_url),)).fetchall()]
-        finally:
-            conn.close()
-        return {i for i in (B.item_of_stream_dir(server_url, p) for p in paths)
-                if i in wanted}
-
-    def replace(self, path: str, name: str, marks: Sequence[Mark]) -> None:
-        """The user bookmarks of one stream become ``marks``; the resume point stays. The
-        path and files rows are made as Kodi's ``AddFile`` makes them, if missing."""
-        self._write(lambda conn: self._replace(conn, path, name, marks))
+    def apply(self, path: str, name: str, add: Sequence[Mark], remove: Iterable[int]) -> None:
+        """Insert ``add`` (a second already there stays as it is) and delete the user
+        bookmarks at the whole seconds in ``remove``; every other row stays, also one the
+        user set meanwhile. The path and files rows are made as Kodi's ``AddFile`` makes
+        them, if missing."""
+        gone = sorted({int(s) for s in remove})
+        self._write(lambda conn: self._apply(conn, path, name, add, gone))
 
     def wipe(self, server_url: str, item_ids: Iterable[str]) -> int:
         """Remove the user bookmarks of every stream of ``item_ids``; how many went."""
@@ -104,17 +104,22 @@ class KodiBookmarks:
         finally:
             conn.close()
 
-    def _replace(self, conn: sqlite3.Connection, path: str, name: str,
-                 marks: Sequence[Mark]) -> None:
-        file_id = self._file_id(conn, path, name, create=bool(marks))
+    def _apply(self, conn: sqlite3.Connection, path: str, name: str, add: Sequence[Mark],
+               gone: List[int]) -> None:
+        file_id = self._file_id(conn, path, name, create=bool(add))
         if file_id is None:
             return
-        conn.execute("DELETE FROM bookmark WHERE idFile = ? AND type = ?", (file_id, USER))
+        for second in gone:
+            conn.execute("DELETE FROM bookmark WHERE idFile = ? AND type = ? "
+                         "AND CAST(timeInSeconds AS INTEGER) = ?", (file_id, USER, second))
+        there = {int(r[0]) for r in conn.execute(
+            "SELECT timeInSeconds FROM bookmark WHERE idFile = ? AND type = ?",
+            (file_id, USER))}
         conn.executemany(
             "INSERT INTO bookmark(idFile, timeInSeconds, totalTimeInSeconds, thumbNailImage, "
             "player, playerState, type) VALUES (?, ?, ?, ?, ?, '', ?)",
             [(file_id, float(m.seconds), float(m.total), m.thumb, PLAYER, USER)
-             for m in marks])
+             for m in add if int(m.seconds) not in there])
 
     def _file_id(self, conn: sqlite3.Connection, path: str, name: str,
                  create: bool) -> Optional[int]:

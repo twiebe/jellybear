@@ -1,3 +1,5 @@
+import sqlite3
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -39,6 +41,7 @@ class FakeServer:
         self.prefs = {}
         self.posts = 0
         self.gets = 0
+        self.after_post = None      # another box writing right after us
 
     def add(self, item_id, key=KEY, chapters=(), backdrop=None):
         self.items[item_id] = B.BookmarkItem(item_id, key, 600.0, tuple(chapters), backdrop)
@@ -53,14 +56,24 @@ class FakeServer:
     def set_bookmark_prefs(self, prefs):
         self.posts += 1
         self.prefs = dict(prefs)
+        if self.after_post is not None:
+            self.after_post, other = None, self.after_post
+            other(self)
 
     def seconds(self, key=KEY):
         return B.decode(self.prefs.get(key))
 
 
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
 @pytest.fixture
 def world(tmp_path):
-    import sqlite3
     kodi_path = str(tmp_path / "MyVideos131.db")
     conn = sqlite3.connect(kodi_path)
     conn.executescript(_SCHEMA)
@@ -70,27 +83,50 @@ def world(tmp_path):
     kodi = KodiBookmarks(kodi_path)
     exists = set()
     on = [True]
+    clock = Clock()
     connection = SimpleNamespace(server_url=SERVER, verify_tls=True)
     service = BookmarkService(lambda cid: server, lambda cid: connection, base,
-                              lambda: on[0], lambda t: t in exists, lambda: 0.0, for_kodi,
-                              kodi)
-    return SimpleNamespace(server=server, base=base, kodi=kodi, service=service,
-                           exists=exists, on=on, kodi_path=kodi_path)
+                              lambda: on[0], lambda t: t in exists, clock, for_kodi, kodi)
+    yield SimpleNamespace(server=server, base=base, kodi=kodi, service=service,
+                          exists=exists, on=on, kodi_path=kodi_path, clock=clock)
+    assert service.wait_idle(5)
 
 
-def kodi_seconds(w, item_id):
-    return sorted(int(m.seconds) for m in w.kodi.read(SERVER, [item_id]).get(item_id, []))
+def idle(w):
+    assert w.service.wait_idle(5)
 
 
-def add_in_kodi(w, item_id, *seconds, thumb=""):
-    path, name = B.kodi_file_key(url(item_id))
-    current = w.kodi.read(SERVER, [item_id]).get(item_id, [])
-    w.kodi.replace(path, name, list(current) + [Mark(s, 600, thumb) for s in seconds])
+def kodi_marks(w, item_id, name=None):
+    return sorted(int(m.seconds) for f, s in w.kodi.snapshot(SERVER, [item_id]).items()
+                  if name is None or f[1] == name for m in s.marks)
 
 
-def play_and_stop(w, item_id):
-    w.service.started(ItemRef("c1", item_id), SimpleNamespace(url=url(item_id)), 600)
+def add_in_kodi(w, item_id, *seconds, name="stream", thumb=""):
+    w.kodi.apply(*B.kodi_file_key(url(item_id, name)), [Mark(s, 600, thumb) for s in seconds], [])
+
+
+def delete_in_kodi(w, item_id, *seconds, name="stream"):
+    w.kodi.apply(*B.kodi_file_key(url(item_id, name)), [], seconds)
+
+
+def reset_kodi(w):
+    conn = sqlite3.connect(w.kodi_path)
+    conn.executescript("DELETE FROM bookmark; DELETE FROM files; DELETE FROM path;")
+    conn.close()
+
+
+def play_and_stop(w, item_id, name="stream"):
+    w.service.started(ItemRef("c1", item_id), SimpleNamespace(url=url(item_id, name)), 600)
     w.service.stopped()
+    idle(w)
+
+
+def catch_up(w):
+    w.service.catch_up_once("c1")
+    idle(w)
+
+
+# the basics
 
 
 def test_stop_uploads_kodis_bookmarks_under_the_stable_key(world):
@@ -105,31 +141,28 @@ def test_before_play_restores_into_the_url_about_to_play(world):
     world.server.add(NEW, chapters=[B.Chapter(0, 0, "c0"), B.Chapter(200, 1, "c1")])
     world.server.prefs = {KEY: "106,331"}
     world.service.before_play("c1", NEW, url(NEW) + "|verifypeer=false")
-    marks = world.kodi.read(SERVER, [NEW])[NEW]
-    assert [(int(m.seconds), m.path.endswith("|verifypeer=false")) for m in marks] == \
-        [(106, True), (331, True)]
-    assert marks[1].thumb == SERVER + "/Items/%s/Images/Chapter/1?tag=c1" % NEW
-    assert marks[0].total == 600.0
+    (f, stream), = world.kodi.snapshot(SERVER, [NEW]).items()
+    assert f[0].endswith("|verifypeer=false")
+    assert [int(m.seconds) for m in stream.marks] == [106, 331]
+    assert stream.marks[1].thumb == SERVER + "/Items/%s/Images/Chapter/1?tag=c1" % NEW
+    assert stream.marks[0].total == 600.0
 
 
 def test_a_reset_kodi_database_is_restored_not_emptied(world):
     world.server.add(NEW)
     add_in_kodi(world, NEW, 106)
     play_and_stop(world, NEW)
-    import sqlite3
-    conn = sqlite3.connect(world.kodi_path)
-    conn.executescript("DELETE FROM bookmark; DELETE FROM files; DELETE FROM path;")
-    conn.close()
+    reset_kodi(world)
     world.service.before_play("c1", NEW, url(NEW))
     assert world.server.seconds() == {106}
-    assert kodi_seconds(world, NEW) == [106]
+    assert kodi_marks(world, NEW) == [106]
 
 
 def test_deleting_the_last_bookmark_in_kodi_deletes_it_on_the_server(world):
     world.server.add(NEW)
     add_in_kodi(world, NEW, 106)
     play_and_stop(world, NEW)
-    world.kodi.replace(*B.kodi_file_key(url(NEW)), [])
+    delete_in_kodi(world, NEW, 106)
     play_and_stop(world, NEW)
     assert world.server.seconds() == frozenset()
 
@@ -139,11 +172,11 @@ def test_three_way_merge_with_another_box(world):
     add_in_kodi(world, NEW, 10, 20, 30)
     play_and_stop(world, NEW)
     world.server.prefs = {KEY: "10,30,50"}             # the other box: -20 +50
-    world.kodi.replace(*B.kodi_file_key(url(NEW)), [Mark(10, 600, ""), Mark(20, 600, ""),
-                                                    Mark(40, 600, "")])   # here: -30 +40
+    delete_in_kodi(world, NEW, 30)
+    add_in_kodi(world, NEW, 40)                         # here: -30 +40
     play_and_stop(world, NEW)
     assert world.server.seconds() == {10, 40, 50}
-    assert kodi_seconds(world, NEW) == [10, 40, 50]
+    assert kodi_marks(world, NEW) == [10, 40, 50]
 
 
 def test_re_created_item_takes_over_the_old_rows_and_kodis_thumb(world):
@@ -155,29 +188,26 @@ def test_re_created_item_takes_over_the_old_rows_and_kodis_thumb(world):
     del world.server.items[OLD]                         # Jellyfin re-created the item
     world.server.add(NEW)
     world.service.before_play("c1", NEW, url(NEW))
-    marks = world.kodi.read(SERVER, [NEW, OLD])
-    assert list(marks) == [NEW]
-    assert [(int(m.seconds), m.thumb) for m in marks[NEW]] == [(152, thumb)]
+    snap = world.kodi.snapshot(SERVER, [NEW, OLD])
+    assert [(int(m.seconds), m.thumb) for s in snap.values() if s.item_id == NEW
+            for m in s.marks] == [(152, thumb)]
+    assert kodi_marks(world, OLD) == []
     assert world.base.ids_of("c1", KEY) == {NEW}
 
 
-def test_kodis_thumb_comes_back_after_a_reset(world):
+def test_kodis_thumb_comes_back_after_a_reset_while_the_file_exists(world):
     thumb = "special://masterprofile/Thumbnails/Video/Bookmarks/2eee7c9f_152.jpg"
     world.exists.add(thumb)
     world.server.add(NEW, backdrop=(NEW, "bd"))
     add_in_kodi(world, NEW, 152, thumb=thumb)
     play_and_stop(world, NEW)
-    world.kodi.wipe(SERVER, [NEW])
-    import sqlite3
-    conn = sqlite3.connect(world.kodi_path)
-    conn.executescript("DELETE FROM files; DELETE FROM path;")
-    conn.close()
+    reset_kodi(world)
     world.service.before_play("c1", NEW, url(NEW))
-    assert [m.thumb for m in world.kodi.read(SERVER)[NEW]] == [thumb]
+    assert [m.thumb for s in world.kodi.snapshot(SERVER).values() for m in s.marks] == [thumb]
+    reset_kodi(world)
     world.exists.clear()                                # the thumbnail file went
-    world.kodi.replace(*B.kodi_file_key(url(NEW)), [Mark(152, 600, "")])
     world.service.before_play("c1", NEW, url(NEW))
-    assert [m.thumb for m in world.kodi.read(SERVER)[NEW]] == \
+    assert [m.thumb for s in world.kodi.snapshot(SERVER).values() for m in s.marks] == \
         [SERVER + "/Items/%s/Images/Backdrop/0?tag=bd" % NEW]
 
 
@@ -187,12 +217,14 @@ def test_catch_up_uploads_everything_in_one_post(world):
     add_in_kodi(world, NEW, 1)
     add_in_kodi(world, OTHER, 2)
     add_in_kodi(world, OLD, 3)                          # gone from the server, no key
-    world.service.catch_up("c1")
-    assert world.server.posts == 1 and world.server.gets == 1
+    catch_up(world)
+    assert world.server.posts == 1
     assert world.server.seconds() == {1}
     assert world.server.seconds("movie/id/" + OTHER) == {2}
-    world.service.catch_up("c1")                        # nothing changed: no traffic
-    assert (world.server.posts, world.server.gets) == (1, 1)
+    gets = world.server.gets
+    world.service._caught_up.clear()
+    catch_up(world)                                     # nothing changed: no traffic
+    assert (world.server.posts, world.server.gets) == (1, gets)
 
 
 def test_setting_off_or_errors_never_reach_playback(world):
@@ -200,7 +232,7 @@ def test_setting_off_or_errors_never_reach_playback(world):
     add_in_kodi(world, NEW, 1)
     world.on[0] = False
     play_and_stop(world, NEW)
-    world.service.catch_up("c1")
+    catch_up(world)
     assert world.server.posts == 0
     world.on[0] = True
     world.server.bookmark_prefs = lambda: (_ for _ in ()).throw(OSError("down"))
@@ -215,20 +247,182 @@ def test_nothing_without_kodis_database(world):
     assert world.server.gets == 0
 
 
-def test_catch_up_once_per_connection_until_it_worked(world):
-    import threading
-    runs = []
-    done = threading.Event()
+# review findings
 
-    def catch_up(cid):
-        runs.append(cid)
-        done.set()
-        return len(runs) > 1
-    world.service.catch_up = catch_up
-    for _ in range(3):
-        done.clear()
-        world.service.catch_up_once("c1")
-        done.wait(2)
-        import time
-        time.sleep(0.05)
-    assert runs == ["c1", "c1"]
+
+def test_1_a_failed_kodi_write_keeps_no_base_and_loses_nothing(world):
+    world.server.add(OLD, key="movie/tmdb/1")
+    world.server.add(NEW, key="movie/tmdb/2")
+    add_in_kodi(world, OLD, 100)
+    add_in_kodi(world, NEW, 200)
+    world.server.prefs = {"movie/tmdb/1": "50", "movie/tmdb/2": "60"}
+    real = world.kodi.apply
+
+    def locked(path, name, add, remove):
+        if OLD in path:
+            raise sqlite3.OperationalError("database is locked")
+        return real(path, name, add, remove)
+    world.kodi.apply = locked
+    catch_up(world)
+    world.kodi.apply = real
+    assert world.base.base("c1", "movie/tmdb/1") == frozenset()
+    assert world.base.base("c1", "movie/tmdb/2") == {60, 200}
+    play_and_stop(world, OLD)
+    assert kodi_marks(world, OLD) == [50, 100]
+    assert world.server.seconds("movie/tmdb/1") == {50, 100}
+    assert kodi_marks(world, NEW) == [60, 200]
+
+
+def test_1_a_failed_post_keeps_no_base(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    world.server.set_bookmark_prefs = lambda prefs: (_ for _ in ()).throw(OSError("down"))
+    play_and_stop(world, NEW)
+    assert world.base.base("c1", KEY) == frozenset()
+    del world.server.set_bookmark_prefs
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {100}
+
+
+def test_2_an_episode_past_999_keeps_its_bookmark(world):
+    key = B.stable_key("episode", OLD, {}, "s1", {"Tvdb": "9"}, 1, 1001)
+    world.server.add(OLD, key=key)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    play_and_stop(world, OLD)
+    assert kodi_marks(world, OLD) == [100]
+    assert world.server.seconds(key) == {100}
+
+
+def test_3_two_versions_of_one_title_share_their_bookmarks(world):
+    world.server.add(OLD)
+    world.server.add(NEW)                               # same key, both exist (4K, 1080p)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    add_in_kodi(world, NEW, 200)
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {100, 200}
+    assert kodi_marks(world, OLD) == [100, 200]
+    assert kodi_marks(world, NEW) == [100, 200]
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == {100, 200}
+
+
+def test_4_a_document_without_our_keys_is_unknown_not_empty(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    play_and_stop(world, NEW)
+    world.server.prefs = {}                             # e.g. the user's prefs were reset
+    play_and_stop(world, NEW)
+    assert kodi_marks(world, NEW) == [100]
+    assert world.server.seconds() == {100}
+
+
+def test_5_another_box_writing_between_our_post_and_read_back(world):
+    world.server.add(NEW)
+    world.server.add(OTHER, key="movie/tmdb/9")
+    add_in_kodi(world, NEW, 100)
+    play_and_stop(world, NEW)
+    add_in_kodi(world, NEW, 200)
+    # the other box read before our POST and writes its own change over ours
+    world.server.after_post = lambda s: s.prefs.update({KEY: "100", "movie/tmdb/9": "5"})
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {100, 200}
+    assert world.server.seconds("movie/tmdb/9") == {5}
+    play_and_stop(world, NEW)
+    assert kodi_marks(world, NEW) == [100, 200]
+
+
+def test_6_a_delete_in_one_file_is_not_brought_back_from_another(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100, name="stream")
+    add_in_kodi(world, OLD, 100, name="master.m3u8")
+    play_and_stop(world, OLD)
+    delete_in_kodi(world, OLD, 100, name="stream")
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == frozenset()
+    assert kodi_marks(world, OLD) == []
+
+
+def test_7_stop_does_not_wait_for_the_server(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    gate = threading.Event()
+    real = world.server.bookmark_prefs
+
+    def slow():
+        gate.wait(5)
+        return real()
+    world.server.bookmark_prefs = slow
+    world.service.started(ItemRef("c1", NEW), SimpleNamespace(url=url(NEW)), 600)
+    done = threading.Event()
+    threading.Thread(target=lambda: (world.service.stopped(), done.set())).start()
+    assert done.wait(1)
+    gate.set()
+    idle(world)
+    assert world.server.seconds() == {100}
+
+
+def test_8_every_kodi_access_runs_on_the_one_worker(world):
+    threads = set()
+    for name in ("snapshot", "apply", "wipe"):
+        real = getattr(world.kodi, name)
+
+        def spy(*a, _real=real, **k):
+            threads.add(threading.current_thread().name)
+            return _real(*a, **k)
+        setattr(world.kodi, name, spy)
+    world.server.add(NEW)
+    world.server.prefs = {KEY: "7"}
+    add_in_kodi(world, NEW, 100)
+    threads.clear()
+    t = threading.Thread(target=world.service.before_play, args=("c1", NEW, url(NEW)))
+    t.start()
+    t.join()
+    play_and_stop(world, NEW)
+    catch_up(world)
+    assert threads == {"jellybear-bookmarks"}
+
+
+def test_9_a_late_play_job_writes_nothing_into_kodi(world):
+    world.server.add(NEW)
+    world.server.prefs = {KEY: "100"}
+    gate = threading.Event()
+    real = world.server.bookmark_items
+
+    def slow(ids):
+        gate.wait(5)
+        return real(ids)
+    world.server.bookmark_items = slow
+    world.service.before_play("c1", NEW, url(NEW), wait=0.2)    # gives up waiting
+    world.clock.now = 10.0                                       # the play went on
+    gate.set()
+    idle(world)
+    assert kodi_marks(world, NEW) == []
+    assert world.base.base("c1", KEY) == frozenset()
+
+
+def test_12_an_incomplete_lookup_changes_nothing(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    play_and_stop(world, NEW)
+    world.service._items.clear()
+    world.server.bookmark_items = lambda ids: (_ for _ in ()).throw(B.Incomplete("series"))
+    delete_in_kodi(world, NEW, 100)
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {100}              # nothing synced, nothing lost
+    assert world.base.base("c1", KEY) == {100}
+
+
+def test_catch_up_once_per_connection_until_it_worked(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 1)
+    world.server.bookmark_prefs = lambda: (_ for _ in ()).throw(OSError("down"))
+    catch_up(world)
+    assert "c1" not in world.service._caught_up
+    del world.server.bookmark_prefs
+    catch_up(world)
+    assert "c1" in world.service._caught_up
+    posts = world.server.posts
+    catch_up(world)
+    assert world.server.posts == posts

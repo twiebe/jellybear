@@ -26,7 +26,7 @@ So the feature is "bookmarks follow you across boxes and reinstalls", and its sh
   follows Jellyfin's own user data key, e.g. `movie/tmdb/603`, so it survives a re-created
   item the way watched state does (see 6).
 - **Write to the server** after playback stops: read the item's local bookmarks, merge
-  three-way against what was last synced (kept in `jellybear.db`), POST the full document.
+  three-way against what was last synced (kept in `bookmarks.db`), POST the full document.
 - **Write to Kodi** when an item is resolved for playback, before `setResolvedUrl`: the
   service knows the exact URL Kodi is about to play, so it fills the bookmarks into that
   URL's files row. This covers direct play, transcode, a new server address and a new box
@@ -191,7 +191,7 @@ What does work (screenshots, Kodi 21):
   matches `80d1bb09` of the test). A restore on the same box finds it again
   (`k21-3-restored-kept-thumb.png`). Kodi 22 names it from the dynamic path *with* query
   (22.0rc2 line 492), which changes on each play (seen: `736db999_108.jpg`, while the plugin
-path gives `b43b5fb2`): keep the stored name in `jellybear.db` instead.
+path gives `b43b5fb2`): keep the stored name in `bookmarks.db` instead.
 - **Any image URL**: the string goes through the texture cache like other art, so an HTTP
   URL shows (`k21-4-restored-url-thumb.png`, Jellyfin's icon as a stand-in).
 - **Empty**: the dialog shows an empty tile with the time (`k21-2-restored-no-thumb.png`).
@@ -221,7 +221,7 @@ When Jellybear reads:
   for a box that loses power while playing.
 
 Reconciliation, per item, with `base` = the seconds both sides held after the last sync
-(new table in `jellybear.db`, key `(connection_id, stable key)`, with the item ids seen for
+(table in `bookmarks.db`, key `(connection_id, stable key)`, with the item ids seen for
 it):
 
     merged = (base ∩ local ∩ server) ∪ (local − base) ∪ (server − base)
@@ -330,8 +330,8 @@ thumb, and the dialog shows it on the re-created item (`k21-recreated-item-migra
   same second can lose one side's change.
 - A re-created item without provider ids (home videos, most music videos, a movie Jellyfin
   could not identify) gets a new key; so does an episode whose series was re-created without
-  provider ids. Jellyfin loses its watched state then too (6). The migration from the old
-  Kodi rows still works while `jellybear.db` remembers the old id.
+  provider ids. Jellyfin loses its watched state then too (6). The old Kodi rows stay under
+  the old id: `bookmarks.db` knows the old id's key, but the new id has another one.
 - Bookmarks made before the feature, of an item re-created before the feature: no record
   links the old id to the item, they stay hidden.
 - Episode bookmarks (type 2, multi-episode files) and DVD/Blu-ray `playerState` are not

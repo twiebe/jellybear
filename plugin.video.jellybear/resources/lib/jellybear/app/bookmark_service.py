@@ -2,22 +2,40 @@
 
 - Before Kodi plays (the IPC resolve, ``before_play``): the item's bookmarks are merged and
   written under the URL Kodi is about to play, so the dialog and Kodi's markers find them.
-- After a stop (``stopped`` as a playback listener, on the loop thread): Kodi's bookmarks
-  of the item are merged and the server document gets the result.
-- At service start (``catch_up``): bookmarks that changed while the service did not see it
-  (a stop it missed, the first start with this feature) go to the server.
+- After a stop (``stopped``, a playback listener): Kodi's bookmarks of the item are merged
+  and the server document gets the result.
+- At service start (``catch_up_once``): files that changed while the service did not see it
+  (a stop it missed, the first start with this feature) go to the server, in one POST.
 
-Each sync is a three-way merge per item key with the base this box kept, so an addition on
-either side stays and a removal on either side goes. The key survives a re-created item
-(``stable_key``); Kodi rows of an id the server no longer has are taken over by the item
-with the same key and then removed. Nothing here ever fails playback: every error ends in
-the log.
+All of it runs on one bookmark worker thread, the only writer of bookmark rows in Kodi's
+database and of bookmarks.db (docs/design.md, "Bookmarks"); a play waits for its job at most
+``BEFORE_PLAY_WAIT`` and goes first in the queue. A job that reaches Kodi after its play's
+deadline writes nothing into Kodi: the stop's sync does it.
+
+One sync of a key, for every item id of it (versions of a title, an id Jellyfin replaced):
+
+1. Local side: per Kodi stream file, what changed since that file's last sync (its own
+   base); a file without one adds only. So a bookmark deleted in one file goes everywhere,
+   and a database reset (no files left) deletes nothing.
+2. Server side: three-way merge with the key's base. A document without any key of ours
+   while this box holds bases counts as unknown, not as "all deleted".
+3. POST when the server differs, then read it back: if another box wrote in between, merge
+   again and POST once more.
+4. Kodi: insert and delete single rows in every file of the key's live ids and the URL about
+   to play; rows of ids the server no longer has (re-created item) are taken over and go.
+5. Only then the bases are kept. Nothing is kept of a run that failed before, so the next
+   run sees the same changes again.
+
+Nothing here ever fails playback: every error ends in the log.
 """
 from __future__ import annotations
 
+import itertools
+import queue
 import threading
 import time
-from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
+from dataclasses import dataclass, field
+from typing import Callable, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 from .. import log
 from ..domain import bookmarks as B
@@ -28,6 +46,70 @@ _LOG = log.get("bookmarks")
 ITEM_TTL = 600.0        # seconds an item's key and images are kept in memory
 BEFORE_PLAY_WAIT = 2.0  # the most a play waits for its bookmarks
 READY_WAIT = 10.0       # the most a catch-up waits for its connection to be set up
+PLAY, LATER = 0, 1      # job priorities: a play first
+
+FileKey = Tuple[str, str]
+_NONE: FrozenSet[int] = frozenset()
+
+
+class ServerMoved(RuntimeError):
+    """The server document changed again between our POST and the read-back."""
+
+
+@dataclass
+class _Plan:
+    """One key's sync."""
+    key: str
+    requested: List[str] = field(default_factory=list)
+    items: Dict[str, B.BookmarkItem] = field(default_factory=dict)
+    urls: List[Tuple[str, str]] = field(default_factory=list)       # (item id, url)
+    gone: Set[str] = field(default_factory=set)
+    snapshot: dict = field(default_factory=dict)
+    lost: Set[FileKey] = field(default_factory=set)
+    base: FrozenSet[int] = _NONE
+    local: FrozenSet[int] = _NONE
+    merged: FrozenSet[int] = _NONE
+
+
+class _Worker:
+    """One daemon thread running jobs by priority, then in order."""
+
+    def __init__(self) -> None:
+        self._jobs: "queue.PriorityQueue" = queue.PriorityQueue()
+        self._order = itertools.count()
+        self._lock = threading.Lock()
+        self._idle = threading.Condition(self._lock)
+        self._pending = 0
+        self._thread: Optional[threading.Thread] = None
+
+    def submit(self, priority: int, job: Callable[[], None]) -> threading.Event:
+        done = threading.Event()
+        with self._lock:
+            self._pending += 1
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._run, name="jellybear-bookmarks",
+                                                daemon=True)
+                self._thread.start()
+        self._jobs.put((priority, next(self._order), job, done))
+        return done
+
+    def wait_idle(self, timeout: float) -> bool:
+        with self._lock:
+            return self._idle.wait_for(lambda: self._pending == 0, timeout)
+
+    def _run(self) -> None:
+        while True:
+            _, _, job, done = self._jobs.get()
+            try:
+                job()
+            except Exception:
+                _LOG.exception("bookmark job failed")
+            finally:
+                done.set()
+                with self._lock:
+                    self._pending -= 1
+                    if not self._pending:
+                        self._idle.notify_all()
 
 
 class BookmarkService:
@@ -45,7 +127,7 @@ class BookmarkService:
         self._monotonic = monotonic
         self._for_kodi = for_kodi
         self.kodi = kodi
-        self._lock = threading.Lock()
+        self._worker = _Worker()
         self._items: Dict[Tuple[str, str], Tuple[B.BookmarkItem, float]] = {}
         self._playing: Optional[Tuple[ItemRef, str]] = None
         self._caught_up: Set[str] = set()
@@ -54,20 +136,19 @@ class BookmarkService:
              connection_of: Callable[[str], object]) -> None:
         self._server_of, self._connection_of = server_of, connection_of
 
-    # entry points
+    # entry points, on any thread; the work runs on the worker
 
     def before_play(self, connection_id: str, item_id: str, url: str,
                     wait: float = BEFORE_PLAY_WAIT) -> None:
-        """On the IPC thread, before the URL goes to Kodi: at most ``wait`` seconds, the
-        sync goes on in the background after that."""
+        """On the IPC thread, before the URL goes to Kodi: waits at most ``wait``."""
         if not self._on():
             return
-        worker = threading.Thread(target=self.sync, args=(connection_id, item_id, url),
-                                  name="jellybear-bookmarks", daemon=True)
-        worker.start()
-        worker.join(wait)
-        if worker.is_alive():
-            _LOG.info("bookmarks of %s not ready before play, finishing later", item_id)
+        deadline = self._monotonic() + wait
+        wanted = {item_id.lower(): url}
+        done = self._worker.submit(PLAY, lambda: self._guarded(
+            "before play", lambda: self._sync(connection_id, wanted, deadline)))
+        if not done.wait(wait):
+            _LOG.info("bookmarks of %s not ready before play", item_id)
 
     def started(self, ref: ItemRef, resolved, runtime: float) -> None:
         self._playing = (ref, getattr(resolved, "url", "") or "")
@@ -76,188 +157,208 @@ class BookmarkService:
         pass
 
     def stopped(self) -> None:
+        """On the playback worker: queues the sync and returns at once."""
         playing, self._playing = self._playing, None
-        if playing is not None:
-            self.sync(playing[0].connection_id, playing[0].item_id, playing[1])
-
-    def catch_up(self, connection_id: str) -> bool:
-        """Kodi's bookmarks of this server that differ from the base go to the server.
-        False when it failed."""
-        if not self._on():
-            return False
-        try:
-            with self._lock:
-                self._catch_up(connection_id)
-            return True
-        except Exception:
-            _LOG.exception("bookmarks of %s not caught up", connection_id)
-            return False
+        if playing is None or not self._on():
+            return
+        cid, wanted = playing[0].connection_id, {playing[0].item_id.lower(): playing[1]}
+        self._worker.submit(LATER, lambda: self._guarded(
+            "after stop", lambda: self._sync(cid, wanted)))
 
     def catch_up_once(self, connection_id: str) -> None:
-        """``catch_up`` in the background, once per connection while the service runs; a
-        failed run (server not reachable) is tried again with the next connection set-up."""
+        """A catch-up, once per connection while the service runs; a failed one (server not
+        reachable) is tried again with the next set-up of the connection."""
         if not self._on() or connection_id in self._caught_up:
             return
+        if self._connection_of(connection_id) is not None:
+            self._worker.submit(LATER, lambda: self._catch_up(connection_id))
+            return
 
-        def run() -> None:
+        def when_ready() -> None:
             # make_parts runs before the service hands out the connection
             for _ in range(int(READY_WAIT / 0.1)):
                 if self._connection_of(connection_id) is not None:
                     break
                 time.sleep(0.1)
-            if self.catch_up(connection_id):
-                self._caught_up.add(connection_id)
-        threading.Thread(target=run, name="jellybear-bookmarks-catch-up", daemon=True).start()
+            self._worker.submit(LATER, lambda: self._catch_up(connection_id))
+        threading.Thread(target=when_ready, name="jellybear-bookmarks-ready",
+                         daemon=True).start()
 
-    def sync(self, connection_id: str, item_id: str, url: str = "") -> None:
-        if not self._on():
-            return
-        try:
-            with self._lock:
-                self._sync(connection_id, item_id.lower(), url)
-        except Exception:
-            _LOG.exception("bookmarks of %s not synced", item_id)
+    def wait_idle(self, timeout: float = 10.0) -> bool:
+        """Whether every queued job finished within ``timeout`` (tests, shutdown)."""
+        return self._worker.wait_idle(timeout)
 
-    # the work, under the lock
+    # on the worker
 
     def _on(self) -> bool:
         return self.kodi is not None and self._enabled()
 
+    def _guarded(self, what: str, run: Callable[[], None]) -> bool:
+        try:
+            run()
+            return True
+        except Exception:
+            _LOG.exception("bookmarks not synced %s", what)
+            return False
+
     def _catch_up(self, cid: str) -> None:
+        if self._guarded("at start", lambda: self._catch_up_run(cid)):
+            self._caught_up.add(cid)
+
+    def _catch_up_run(self, cid: str) -> None:
+        if not self._on():
+            raise RuntimeError("bookmarks off")
+        conn = self._connection(cid)
+        synced = self._base.files(cid)
+        due: Set[str] = set()
+        for f, stream in self.kodi.snapshot(conn.server_url).items():
+            local = _seconds(stream.marks)
+            known = synced.get(f)
+            if (known is None and local) or (known is not None and local != known[1]):
+                due.add(stream.item_id)
+        if due:
+            self._sync(cid, {i: "" for i in due})
+            _LOG.info("bookmarks of %d item(s) caught up", len(due))
+
+    def _connection(self, cid: str):
         conn = self._connection_of(cid)
         if conn is None:
             raise LookupError("connection %s not set up" % cid)
-        rows = self.kodi.read(conn.server_url)
-        if not rows:
-            return
-        unknown = sorted(i for i in rows if self._base.key_of(cid, i) is None)
-        due = {item.item_id for item in self._fetch(cid, unknown)}
-        for item_id in rows:
-            key = self._base.key_of(cid, item_id)
-            if key is not None and _seconds(rows[item_id]) != self._base.base(cid, key):
-                due.add(item_id)
-        if not due:
-            return
-        doc = _Doc(self._server_of(cid))
-        for item_id in sorted(due):
-            self._sync(cid, item_id, "", doc)
-        doc.save()
-        _LOG.info("bookmarks of %d item(s) caught up", len(due))
+        return conn
 
-    def _sync(self, cid: str, item_id: str, url: str, doc: Optional["_Doc"] = None) -> None:
-        conn = self._connection_of(cid)
-        if conn is None:
+    def _sync(self, cid: str, wanted: Dict[str, str], deadline: Optional[float] = None) -> None:
+        if not self._on():
             return
-        item = self._item(cid, item_id)
-        if item is None:
+        conn = self._connection(cid)
+        plans: Dict[str, _Plan] = {}
+        for item in self._lookup(cid, sorted(wanted)):
+            plan = plans.setdefault(item.key, _Plan(item.key))
+            plan.requested.append(item.item_id)
+            plan.items[item.item_id] = item
+            if wanted.get(item.item_id):
+                plan.urls.append((item.item_id, wanted[item.item_id]))
+        if not plans:
             return                      # gone from the server: its rows wait for its key
-        key = item.key
-        self._base.note(cid, item_id, key)
-        ids = self._base.ids_of(cid, key) | {item_id}
-        rows = self.kodi.read(conn.server_url, ids)
-        others = sorted(i for i in rows if i != item_id)
-        gone: Set[str] = set()
-        if others:
-            gone = set(others) - {i.item_id for i in self._fetch(cid, others)}
-        own = rows.get(item_id, [])
-        taken = [m for i in sorted(gone) for m in rows[i]]
-        base = self._base.base(cid, key)
-        if own or taken or self.kodi.known(conn.server_url, ids):
-            local = _seconds(own) | _seconds(taken)
-        else:
-            local = base                # Kodi lost the rows: nothing was deleted here
-        single = doc is None
-        doc = doc or _Doc(self._server_of(cid))
-        on_server = doc.get(key)
-        merged = B.merge(base, local, on_server)
-        if merged != on_server:
-            doc.put(key, merged)
-            _LOG.info("bookmarks of %s on the server: %s", key, B.encode(merged) or "none")
-        if single:
-            doc.save()
-        kodi_thumbs = dict(self._base.thumbs(cid, key))
-        for m in list(own) + taken:
-            if B.kodi_thumb(m.thumb):
-                kodi_thumbs.setdefault(int(m.seconds), m.thumb)
-        marks = self._marks(conn, item, merged, kodi_thumbs, own)
-        for path, name in self._targets(conn, item_id, own, url, bool(merged)):
-            current = sorted((int(m.seconds), m.thumb) for m in own
-                             if (m.path, m.name) == (path, name))
-            if current != [(int(m.seconds), m.thumb) for m in marks]:
-                self.kodi.replace(path, name, marks)
-        if gone:
-            self.kodi.wipe(conn.server_url, gone)
-            self._base.forget_ids(cid, gone)
-            _LOG.info("bookmarks of %s taken over from %s", item_id, ", ".join(sorted(gone)))
-        self._base.set_base(cid, key, merged)
-        self._base.remember_thumbs(cid, key, {s: t for s, t in kodi_thumbs.items()
-                                              if s in merged}, keep=merged)
+        for plan in plans.values():
+            self._gather(cid, conn, plan)
+        self._settle(cid, list(plans.values()))
+        for plan in plans.values():
+            if deadline is not None and self._monotonic() > deadline:
+                _LOG.info("bookmarks of %s: play started, left to its stop", plan.key)
+                return
+            self._guarded("into Kodi", lambda: self._write(cid, conn, plan))
 
-    def _marks(self, conn, item: B.BookmarkItem, merged: Iterable[int],
-               kodi_thumbs: Dict[int, str], own) -> list:
-        total = item.runtime or max([m.total for m in own] or [0.0])
-        marks = []
-        for second in sorted(merged):
-            thumb = kodi_thumbs.get(second, "")
-            if not (thumb and self._thumb_exists(thumb)):
-                thumb = B.thumb_for(second, item, conn.server_url)
-                thumb = self._for_kodi(thumb, conn.verify_tls) if thumb else ""
-            marks.append(B.Mark(second, total, thumb))
-        return marks
-
-    def _targets(self, conn, item_id: str, own, url: str, any_marks: bool) -> List[Tuple[str, str]]:
-        """Every stream row of the item that has bookmarks, and the URL about to play; with
-        neither, the direct-play URL, where a later play looks first."""
-        targets = {(m.path, m.name) for m in own}
-        if url:
-            targets.add(B.kodi_file_key(url))
-        elif not targets and any_marks:
-            targets.add(B.kodi_file_key(self._for_kodi(B.direct_url(conn.server_url, item_id),
-                                                 conn.verify_tls)))
-        return sorted(targets)
-
-    def _item(self, cid: str, item_id: str) -> Optional[B.BookmarkItem]:
-        cached = self._items.get((cid, item_id))
-        if cached is not None and self._monotonic() - cached[1] < ITEM_TTL:
-            return cached[0]
-        found = self._fetch(cid, [item_id])
-        return found[0] if found else None
-
-    def _fetch(self, cid: str, item_ids: List[str]) -> List[B.BookmarkItem]:
-        if not item_ids:
-            return []
-        items = self._server_of(cid).bookmark_items(item_ids)
+    def _lookup(self, cid: str, item_ids: List[str]) -> List[B.BookmarkItem]:
         now = self._monotonic()
-        for item in items:
-            self._items[(cid, item.item_id)] = (item, now)
-        return items
+        found, missing = [], []
+        for item_id in item_ids:
+            cached = self._items.get((cid, item_id))
+            if cached is not None and now - cached[1] < ITEM_TTL:
+                found.append(cached[0])
+            else:
+                missing.append(item_id)
+        if missing:
+            for item in self._server_of(cid).bookmark_items(missing):
+                self._items[(cid, item.item_id)] = (item, now)
+                found.append(item)
+        return found
+
+    def _gather(self, cid: str, conn, plan: _Plan) -> None:
+        """Every live id of the key, its Kodi files, and the local side of the merge."""
+        others = self._base.ids_of(cid, plan.key) - set(plan.items)
+        if others:
+            alive = {i.item_id: i for i in self._server_of(cid).bookmark_items(sorted(others))}
+            for item_id, item in alive.items():
+                if item.key == plan.key:
+                    plan.items[item_id] = item
+                else:
+                    self._base.note(cid, item_id, item.key)
+            plan.gone = others - set(alive)
+        for item_id in plan.items:
+            self._base.note(cid, item_id, plan.key)
+        plan.snapshot = self.kodi.snapshot(conn.server_url, set(plan.items) | plan.gone)
+        synced = self._base.files(cid)
+        plan.base = self._base.base(cid, plan.key)
+        added: Set[int] = set()
+        deleted: Set[int] = set()
+        for f, stream in plan.snapshot.items():
+            local = _seconds(stream.marks)
+            known = synced.get(f)
+            if known is None:
+                added |= local - plan.base
+            else:
+                added |= local - known[1]
+                deleted |= known[1] - local
+        plan.local = frozenset((plan.base - deleted) | added)
+        plan.lost = {f for f, (key, _) in synced.items()
+                     if key == plan.key and f not in plan.snapshot}
+
+    def _settle(self, cid: str, plans: List[_Plan]) -> None:
+        """Merge with the server and POST what changed; raises when it did not stick."""
+        server = self._server_of(cid)
+        has_bases = self._base.has_bases(cid)
+
+        def merge_with(doc: Dict[str, FrozenSet[int]]) -> None:
+            unknown = not doc and has_bases
+            if unknown:
+                _LOG.warning("no bookmarks of ours on the server: taken as unknown")
+            for p in plans:
+                p.merged = B.merge(p.base, p.local, p.base if unknown else doc.get(p.key, _NONE))
+
+        doc = dict(B.from_prefs(server.bookmark_prefs()))
+        merge_with(doc)
+        if all(p.merged == doc.get(p.key, _NONE) for p in plans):
+            return
+        for attempt in (1, 2):
+            for p in plans:
+                doc[p.key] = p.merged
+            server.set_bookmark_prefs(B.to_prefs(doc))
+            back = dict(B.from_prefs(server.bookmark_prefs()))
+            if all(back.get(p.key, _NONE) == p.merged for p in plans):
+                for p in plans:
+                    _LOG.info("bookmarks of %s on the server: %s", p.key,
+                              B.encode(p.merged) or "none")
+                return
+            if attempt == 2:
+                raise ServerMoved("bookmarks document changed during the sync")
+            doc = back
+            merge_with(doc)
+
+    def _write(self, cid: str, conn, plan: _Plan) -> None:
+        targets: Dict[FileKey, str] = {f: s.item_id for f, s in plan.snapshot.items()
+                                       if s.item_id in plan.items}
+        for item_id, url in plan.urls:
+            targets.setdefault(B.kodi_file_key(url), item_id)
+        if not targets and plan.merged:
+            first = plan.requested[0]
+            url = self._for_kodi(B.direct_url(conn.server_url, first), conn.verify_tls)
+            targets[B.kodi_file_key(url)] = first
+        thumbs = dict(self._base.thumbs(cid, plan.key))
+        for stream in plan.snapshot.values():
+            for m in stream.marks:
+                if B.kodi_thumb(m.thumb):
+                    thumbs.setdefault(int(m.seconds), m.thumb)
+        for f, item_id in sorted(targets.items()):
+            current = _seconds(plan.snapshot[f].marks) if f in plan.snapshot else _NONE
+            add, remove = plan.merged - current, current - plan.merged
+            if add or remove:
+                item = plan.items[item_id]
+                self.kodi.apply(f[0], f[1], [self._mark(conn, item, s, thumbs.get(s, ""))
+                                             for s in sorted(add)], remove)
+        if plan.gone:
+            self.kodi.wipe(conn.server_url, plan.gone)
+            _LOG.info("bookmarks of %s taken over from %s", plan.key,
+                      ", ".join(sorted(plan.gone)))
+        dropped = plan.lost | {f for f, s in plan.snapshot.items() if s.item_id in plan.gone}
+        self._base.commit(cid, plan.key, plan.merged, targets, dropped, plan.gone, thumbs)
+
+    def _mark(self, conn, item: B.BookmarkItem, second: int, kodi_thumb: str) -> B.Mark:
+        thumb = kodi_thumb if kodi_thumb and self._thumb_exists(kodi_thumb) else ""
+        if not thumb:
+            thumb = B.thumb_for(second, item, conn.server_url)
+            thumb = self._for_kodi(thumb, conn.verify_tls) if thumb else ""
+        return B.Mark(second, item.runtime, thumb)
 
 
-class _Doc:
-    """The server document, read once and written once per sync run."""
-
-    def __init__(self, server) -> None:
-        self._server = server
-        self._prefs: Optional[Dict[str, frozenset]] = None
-        self._dirty = False
-
-    def _load(self) -> Dict[str, frozenset]:
-        if self._prefs is None:
-            self._prefs = dict(B.from_prefs(self._server.bookmark_prefs()))
-        return self._prefs
-
-    def get(self, key: str) -> frozenset:
-        return frozenset(self._load().get(key, frozenset()))
-
-    def put(self, key: str, seconds) -> None:
-        self._load()[key] = frozenset(seconds)
-        self._dirty = True
-
-    def save(self) -> None:
-        if self._dirty:
-            self._server.set_bookmark_prefs(B.to_prefs(self._load()))
-            self._dirty = False
-
-
-def _seconds(marks) -> frozenset:
+def _seconds(marks: Iterable) -> FrozenSet[int]:
     return frozenset(int(m.seconds) for m in marks)

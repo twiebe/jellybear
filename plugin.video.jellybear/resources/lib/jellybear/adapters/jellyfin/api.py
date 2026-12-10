@@ -14,6 +14,7 @@ from jellybear.domain import bookmarks
 from jellybear.domain.deleting import Target
 from jellybear.domain.playlists import Playlist
 
+BOOKMARK_CHUNK = 100     # ids per /Items call of bookmarks
 SYNC_FIELDS = ("Etag,Overview,Taglines,Genres,Studios,ProductionLocations,People,ProviderIds,"
                "DateCreated,PremiereDate,ProductionYear,OriginalTitle,SortName,OfficialRating,"
                "CommunityRating,RemoteTrailers,MediaStreams,MediaSources,ParentId,SeriesId,"
@@ -266,24 +267,27 @@ class JellyfinApi:
 
     def bookmark_items(self, item_ids: Sequence[str]) -> List[bookmarks.BookmarkItem]:
         """Key and thumb sources of the items that still exist; an episode's key needs its
-        series' provider ids, read in one more call."""
-        if not item_ids:
-            return []
-        fields = "ProviderIds,Chapters"
-        raws = (self._client.get("/Items", {"userId": self._user_id, "Ids": ",".join(item_ids),
-                                            "Fields": fields},
-                                 timeout=PLAYBACK_TIMEOUT) or {}).get("Items") or []
+        series' provider ids (bookmarks.Incomplete when the server leaves the series out)."""
+        raws = self._items_by_id(item_ids, "ProviderIds,Chapters")
         series_ids = sorted({r["SeriesId"] for r in raws
                              if r.get("Type") == "Episode" and r.get("SeriesId")})
-        series: Dict[str, dict] = {}
-        if series_ids:
-            answer = self._client.get("/Items", {"userId": self._user_id,
-                                                 "Ids": ",".join(series_ids),
-                                                 "Fields": "ProviderIds"},
-                                      timeout=PLAYBACK_TIMEOUT) or {}
-            series = {s["Id"]: s for s in answer.get("Items") or [] if s.get("Id")}
+        series = {s["Id"]: s for s in self._items_by_id(series_ids, "ProviderIds")
+                  if s.get("Id")}
+        missing = [s for s in series_ids if s not in series]
+        if missing:
+            raise bookmarks.Incomplete("series %s not in the answer" % ", ".join(missing))
         return [bookmarks.to_item(r, series.get(r.get("SeriesId") or ""))
                 for r in raws if r.get("Id")]
+
+    def _items_by_id(self, item_ids: Sequence[str], fields: str) -> List[dict]:
+        found: List[dict] = []
+        for start in range(0, len(item_ids), BOOKMARK_CHUNK):
+            chunk = item_ids[start:start + BOOKMARK_CHUNK]
+            answer = self._client.get("/Items", {"userId": self._user_id, "Ids": ",".join(chunk),
+                                                 "Fields": fields},
+                                      timeout=PLAYBACK_TIMEOUT) or {}
+            found.extend(answer.get("Items") or [])
+        return found
 
     def set_favorite(self, item_id: str, favorite: bool) -> None:
         route = "/UserFavoriteItems/%s" % item_id
