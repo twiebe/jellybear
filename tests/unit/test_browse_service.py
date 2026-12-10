@@ -185,7 +185,7 @@ def test_views_hide_unsupported_types_and_add_playlists():
     src = FakeBrowseSource(libraries=_libs(), playlists=[make_entry("L", True)])
     svc, _ = service(src)
     titles = [e.title for e in svc.listing("c1", "views").entries]
-    assert titles == ["Movies", "Shows", "Mixed", "Playlists"]
+    assert titles == ["Movies", "Home", "Shows", "Mixed", "Playlists"]
     assert ("playlists", "p") in src.calls
     last = svc.listing("c1", "views").entries[-1]
     assert last.kind == "Playlists" and last.properties == {"count": "1"}
@@ -194,7 +194,7 @@ def test_views_hide_unsupported_types_and_add_playlists():
 def test_views_without_playlists_have_no_playlists_entry():
     src = FakeBrowseSource(libraries=_libs())
     svc, _ = service(src)
-    assert [e.title for e in svc.listing("c1", "views").entries] == ["Movies", "Shows", "Mixed"]
+    assert [e.title for e in svc.listing("c1", "views").entries] == ["Movies", "Home", "Shows", "Mixed"]
 
 
 def test_playlists_path_lists_the_playlists():

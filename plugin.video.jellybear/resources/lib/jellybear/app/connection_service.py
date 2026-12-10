@@ -793,6 +793,8 @@ class ConnectionService:
             mode = self._t(strings.LIB_HELD, connection=locked[lib.id])
         else:
             mode = self._t(_MODE_TEXT[modes[lib.id]])
+            if lib.collection_type not in SYNCED_TYPES:     # homevideos, mixed: never Sync
+                mode = self._t(strings.LIB_BROWSE_ONLY, mode=mode)
         return self._t(strings.LIBRARY_LABEL, name=lib.name, mode=mode)
 
     def _save_choices(self, conn: Connection, choices: List[LibraryChoice],

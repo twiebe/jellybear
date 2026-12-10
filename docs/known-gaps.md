@@ -121,6 +121,7 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - Browse: Kodi keeps its own bookmark rows for the plugin URLs it plays, and does not clean
   them.
 - Browse: on a box without a music database the library dialog still offers Sync for music.
+- Browse: a Home Videos and Photos library opens in Browse only, with its folders and videos. Its photos are left out: Jellybear is a video add-on.
 - Browse: on Windows the Browse entries are missing from the add-on root. The target is
   CoreELEC.
 - Kodi 22 is written up to `MyVideos151`. A newer Kodi waits for a release.

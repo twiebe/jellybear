@@ -61,7 +61,8 @@ Kodi's library sections and its search.
 
 Browse suits the libraries you dip into now and then: a huge archive, home videos, a
 collection you would rather keep out of your widgets. Your Jellyfin playlists always open
-this way.
+this way. Home Videos and Photos libraries and mixed libraries open only this way, with their
+videos (no photos); the library dialog marks them as Browse only.
 
 ### Off
 
