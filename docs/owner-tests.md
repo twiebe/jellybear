@@ -4,6 +4,13 @@ What only a real box and a real server can show, per version. Newest first.
 
 ## v0.4.0
 
+Filter: in a Browse movie folder, context menu, "Filtern …" ("Filter …"). Pick a genre and a
+resolution, then "Ergebnisse zeigen" ("Show results"): the list shrinks to matching titles. In
+Nightcity the filter pill above the list does the same. Back undoes the filter, Back again goes
+one folder up, also with Kodi's ".." entries hidden.
+
+Empty folder: open an empty playlist, OK on "Nothing here": one folder up.
+
 Add to playlist: open the context menu of a synced movie, "Jellybear …", "Zu Playlist
 hinzufügen …" ("Add to playlist …"). Only your video playlists are listed, under "Neue
 Playlist …" ("New playlist …"). Tick two, OK: one notification, and both playlists hold the

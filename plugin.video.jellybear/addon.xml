@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.jellybear" name="Jellybear" version="0.3.3" provider-name="Jellybear">
+<addon id="plugin.video.jellybear" name="Jellybear" version="0.4.0" provider-name="Jellybear">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests"/>
@@ -23,10 +23,11 @@
     <summary lang="de_DE">Jellyfin-Bibliotheken in Kodis Bibliothek und als Ordner</summary>
     <description lang="en_GB">Syncs the movies, shows, music videos and music of one or more Jellyfin servers and users into the Kodi library, with watched state and playback progress kept in step. Libraries set to Browse and the server's playlists open as folders, without writing to the Kodi library.</description>
     <description lang="de_DE">Synchronisiert die Filme, Serien, Musikvideos und Musik von einem oder mehreren Jellyfin-Servern und Benutzern in die Kodi-Bibliothek, mit abgeglichenem Gesehen-Status und Wiedergabefortschritt. Bibliotheken auf Durchsuchen und die Playlists des Servers öffnen sich als Ordner, ohne in die Kodi-Bibliothek zu schreiben.</description>
-    <news>0.4.0 - Browse: Filter a folder. In a Browse folder of movies, shows, episodes or music videos you can now narrow the list by watched state, genre, resolution, HDR, audio, channels and studio, and music by genre. Skins that know about it, such as Nightcity, offer their own filter; in every other skin it is Filter … in the context menu. It costs no trip to the server, and a filtered folder can be kept as a favourite or widget.
+    <news>0.4.0 - Browse: Filter a folder. In a Browse folder of movies, shows, episodes or music videos you can now narrow the list by watched state, genre, resolution, HDR, audio, channels and studio, and music by genre. Skins that know about it, such as Nightcity, offer their own filter; in every other skin it is Filter … in the context menu. A filtered folder can be kept as a favourite or widget.
 Browse: Richer titles. A folder shows its name as heading, and titles carry their ids, tags, tagline and trailer, so skins find them like library titles. Cast comes along in smaller folders only, as in big ones it would slow every folder down. There are more sort orders too.
 Context menu: Add to playlist. Put a movie, episode, music video, song or album into one or more of your Jellyfin playlists at once, or into a new one. We only offer playlists that fit, video or music, and mark those that already hold it. Series and seasons are left out on purpose: Jellyfin copies them as the episodes of that day, so the playlist would not grow with new ones.
-Context menu: Delete from server. Titles, seasons, series and albums can now be deleted right from Kodi, and they leave Kodi at once. This removes the files on your server, for good, so we always ask first. You only see it where your Jellyfin user may delete; you can turn it off in the add-on settings.</news>
+Context menu: Delete from server. Titles, seasons, series and albums can now be deleted right from Kodi, and they leave Kodi at once. This removes the files on your server, for good, so we always ask first. You only see it where your Jellyfin user may delete; you can turn it off in the add-on settings.
+Browse: OK on Nothing here in an empty folder takes you one level up, handy when your skin hides the .. entries.</news>
     <platform>all</platform>
     <license>GPL-3.0-or-later</license>
     <assets>

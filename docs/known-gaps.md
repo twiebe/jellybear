@@ -115,6 +115,9 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - Browse: a server that needs more than 15 s for a page shows as "server not reachable". With
   several servers down, only one notice shows per open of the root; the others go to the log.
 - Browse: a playlist with songs and videos plays as a video playlist.
+- Playlists: Jellyfin itself drops the entries of a playlist whose media went missing at a
+  library scan, so a playlist can come back empty. Jellybear does not change playlists on
+  its own.
 - Browse: Kodi keeps its own bookmark rows for the plugin URLs it plays, and does not clean
   them.
 - Browse: on a box without a music database the library dialog still offers Sync for music.
