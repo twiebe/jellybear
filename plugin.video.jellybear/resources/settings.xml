@@ -92,6 +92,13 @@
           </control>
         </setting>
       </group>
+      <group id="3" label="32332">
+        <setting id="bookmarks.server" type="boolean" label="32333" help="32334">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
     </category>
     <category id="context" label="32222">
       <group id="1">

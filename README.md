@@ -81,6 +81,8 @@ Sync it syncs again.
   connection you can set a maximum bitrate.
 - Browse folders can be filtered by watched state, genre, studio, resolution, HDR, audio and
   channels, from the context menu or from your skin's own filter if it offers one.
+- Bookmarks you set while watching are kept on your Jellyfin server too, so they come back
+  after a new Kodi database and show up on your other Kodi boxes.
 - Intros, recaps, credits, previews and commercials from Jellyfin's media segments can be
   skipped automatically, with a button in skins that show one, or not at all, set per kind.
 - From Kodi's context menu you can add a title to your favourites on the server, put it into

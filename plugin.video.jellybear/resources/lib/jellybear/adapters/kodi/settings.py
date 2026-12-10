@@ -35,3 +35,7 @@ class KodiSettings:
     def offer_delete(self) -> bool:
         """context.delete: "Delete from server …" in the context menu; on unless set off."""
         return xbmcaddon.Addon().getSetting("context.delete") != "false"
+
+    def backup_bookmarks(self) -> bool:
+        """bookmarks.server: bookmarks kept on the server too; on unless set off."""
+        return xbmcaddon.Addon().getSetting("bookmarks.server") != "false"

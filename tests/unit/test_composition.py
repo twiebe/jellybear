@@ -507,7 +507,12 @@ def test_build_service_routes_music(profile, major):
     assert service._playback._signal is service._signal
     from jellybear.adapters.kodi.browse_view import BrowseDrop
     from jellybear.app.segment_service import SegmentService
-    assert [type(l) for l in service._playback._listeners] == [SegmentService, BrowseDrop]
+    from jellybear.app.bookmark_service import BookmarkService
+    listeners = service._playback._listeners
+    assert [type(l) for l in listeners] == [SegmentService, BrowseDrop, BookmarkService]
+    # bookmarks write into the video DB the store opened
+    assert listeners[2].kodi._path == store._stores["video"]._conn.execute(
+        "PRAGMA database_list").fetchone()[2]
     assert "music" in service._synced_types == set(SYNCED_TYPES)
     music_conn = store._stores["music"]._conn
     assert music_conn.execute("SELECT count(*) FROM song").fetchone() is not None

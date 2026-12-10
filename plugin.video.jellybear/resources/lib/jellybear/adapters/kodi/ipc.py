@@ -7,7 +7,7 @@ import secrets
 import socket
 import socketserver
 import threading
-from typing import Callable
+from typing import Callable, Optional
 
 import xbmcgui
 
@@ -121,11 +121,17 @@ def request(msg: dict, timeout: float = 5.0, max_answer: int = _MAX_LINE) -> dic
     return answer
 
 
-def resolve_handler(service) -> Callable[[dict], dict]:
-    """IPC handler for op "resolve"; the service wires this into IpcServer."""
+def resolve_handler(service, before_play: Optional[Callable[[str, str, str], None]] = None
+                    ) -> Callable[[dict], dict]:
+    """IPC handler for op "resolve"; the service wires this into IpcServer.
+    ``before_play(connection_id, item_id, url)`` runs before the answer goes back, while
+    Kodi waits for the URL (the bookmarks of that URL)."""
     def handle(msg: dict) -> dict:
         if msg.get("op") != "resolve":
             return {"ok": False, "error": "unknown op"}
-        resolved = service.resolve(str(msg.get("connection_id", "")), str(msg.get("item_id", "")))
+        cid, item_id = str(msg.get("connection_id", "")), str(msg.get("item_id", ""))
+        resolved = service.resolve(cid, item_id)
+        if before_play is not None:
+            before_play(cid, item_id, resolved.url)
         return {"ok": True, "resolved": resolved.to_json()}
     return handle

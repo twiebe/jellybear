@@ -124,3 +124,10 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - Browse: on Windows the Browse entries are missing from the add-on root. The target is
   CoreELEC.
 - Kodi 22 is written up to `MyVideos151`. A newer Kodi waits for a release.
+- Bookmarks on the server follow a title by its TMDb or IMDb id (an episode by its show's
+  ids and its season and episode number). A title without such ids is followed by its
+  Jellyfin id, so when Jellyfin re-creates it (e.g. after the file moved) its bookmarks stay
+  with the old id and do not come back.
+- Bookmarks are synced when playback stops and before a title plays; Kodi's bookmark
+  thumbnails stay on the box that made them, other boxes show the chapter image or the
+  backdrop instead. Two boxes saving at the same moment: the later one wins for that sync.

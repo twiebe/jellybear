@@ -532,3 +532,35 @@ def test_an_api_without_connection_and_art_reads_no_items(fake, kw):
         bare.items("L", [ItemKind.MOVIE], 0, 10)
     with pytest.raises(ValueError):
         bare.episodes("S1")
+
+
+def test_bookmark_prefs_read_and_replace(api, fake):
+    fake.answer("/DisplayPreferences/jellybear-bookmarks",
+                {"CustomPrefs": {"movie/tmdb/603": "106,331", "tvhome": ""}})
+    assert api.bookmark_prefs() == {"movie/tmdb/603": "106,331", "tvhome": ""}
+    get = fake.calls[-1]
+    assert get.params == {"userId": "U1", "client": "jellybear"}
+    api.set_bookmark_prefs({"movie/tmdb/603": "1"})
+    post = fake.calls[-1]
+    assert (post.method, post.path, post.params) == \
+        ("POST", "/DisplayPreferences/jellybear-bookmarks", {"userId": "U1", "client": "jellybear"})
+    assert post.json["CustomPrefs"] == {"movie/tmdb/603": "1"}
+    assert post.json["Client"] == "jellybear"
+    assert fake.timeouts[-2:] == [PLAYBACK_TIMEOUT, PLAYBACK_TIMEOUT]
+
+
+def test_bookmark_items_reads_series_provider_ids_for_episodes(api, fake):
+    answers = iter([
+        {"Items": [{"Id": "e1", "Type": "Episode", "SeriesId": "s1", "ParentIndexNumber": 1,
+                    "IndexNumber": 2},
+                   {"Id": "m1", "Type": "Movie", "ProviderIds": {"Tmdb": "603"}}]},
+        {"Items": [{"Id": "s1", "ProviderIds": {"Tvdb": "81189"}}]}])
+    fake.answers["/Items"] = None
+    fake._do = lambda method, path, params, body: (fake.calls.append(
+        Call(method, path, params, body)), next(answers))[1]
+    items = api.bookmark_items(["e1", "m1"])
+    assert [i.key for i in items] == ["episode/tvdb/81189/001002", "movie/tmdb/603"]
+    assert fake.calls[0].params["Ids"] == "e1,m1"
+    assert fake.calls[0].params["Fields"] == "ProviderIds,Chapters"
+    assert fake.calls[1].params["Ids"] == "s1"
+    assert api.bookmark_items([]) == []

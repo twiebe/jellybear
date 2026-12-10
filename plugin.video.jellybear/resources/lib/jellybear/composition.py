@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import queue
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
@@ -29,6 +30,7 @@ ADDON_DATA = "special://profile/addon_data/plugin.video.jellybear/"
 DATABASE = "special://database/"
 JFK_DATA = "special://profile/addon_data/plugin.video.jellyfin/"
 DB_NAME = "jellybear.db"
+BOOKMARKS_DB_NAME = "bookmarks.db"
 SECRETS_NAME = "secrets.json"
 
 
@@ -522,6 +524,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi.skin_contract import SkinContract
     from .adapters.kodi.ui import KodiUi, has_addon, mark_music_off, mark_sync_off
     from .adapters.kodi_db import locate
+    from .adapters.kodi_db.bookmarks import KodiBookmarks
     from .adapters.kodi_db.routed_store import RoutedLibraryStore
     from .adapters.mapping.store import SqliteMappingStore
     from .app.artwork_service import ArtworkService
@@ -565,6 +568,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     sync_enabled = False
     types = tuple(t for t in SYNCED_TYPES if t != "music")
     late_signal = _LateSignal(KodiJsonRpcSignal(ADDON_DATA, clock, kodi_major=major))
+    bookmarks = _bookmark_service(where)
 
     def open_dbs() -> KodiDbs:
         nonlocal store, sync_enabled, types
@@ -589,6 +593,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
                 conn.close()
             raise
         store, sync_enabled, late_signal.target = routed, True, routed_signal
+        bookmarks.kodi = KodiBookmarks(locate.video_db_path(where.database_dir, major))
         if dbs.music is not None:
             types = SYNCED_TYPES
         return KodiDbs(True, rebuild, artwork, types, [c.close for c in dbs.conns],
@@ -608,6 +613,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
                                     check=_check_server, discover=_discover,
                                     has_addon=has_addon)
     servers = Servers()
+    bookmarks.bind(servers.server, servers.connection)
 
     segments = SegmentService(servers.server, SkinContract(xbmcgui.Window(10000)), player,
                               modes=KodiSettings().segment_modes)
@@ -626,7 +632,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     servers.watch_drop(forget_source)
     browse_drop = BrowseDrop(browse.drop)
     playback = PlaybackWorker(servers.server, mapping, signal, player, clock, pstate,
-                              listeners=[segments, browse_drop])
+                              listeners=[segments, browse_drop, bookmarks])
     userdata = UserDataService(mapping, servers.server, signal, jsonrpc.call, clock=clock,
                                played_lately=pstate.played_lately)
 
@@ -652,6 +658,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         browse_sources[conn.id] = _AuthWatched(_browse_source(own, token, make_client, height),
                                                lambda: servers.auth_rejected(conn.id, server))
         browse.drop(conn.id)
+        bookmarks.catch_up_once(conn.id)
         callbacks = replace(callbacks, on_change=_dropping(conn.id, callbacks.on_change, userdata=False),
                             on_state=_dropping(conn.id, callbacks.on_state))
         if not sync_enabled:
@@ -686,7 +693,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         opener=opener if opener.pending else None,
         ipc=ipc.IpcServer(handle),
         resolve=ipc.resolve_handler(PlaybackService(servers.server, clock,
-                                                     KodiSettings().max_bitrate)),
+                                                     KodiSettings().max_bitrate),
+                                    before_play=bookmarks.before_play),
         closers=closers, sync_off_notice=first.sync_off_notice, keep=(monitor, player),
         artwork=first.artwork, token_of=secrets.token, forget=secrets.forget,
         drop_leftovers=secrets.drop_leftovers, synced_types=types,
@@ -695,6 +703,18 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         if sync_enabled and jellyfin_kodi_move.MOVE_ENABLED else None,
         ok=ui.ok, move_enabled=jfk.enabled)
     return service
+
+
+def _bookmark_service(where: Paths):
+    """Bookmarks kept on the server (app/bookmark_service.py); Kodi's DB comes with
+    open_dbs, the servers once they exist."""
+    from .adapters.jellyfin.kodi_url import for_kodi
+    from .adapters.kodi.settings import KodiSettings
+    from .adapters.mapping.bookmarks import BookmarkBase
+    from .app.bookmark_service import BookmarkService
+    base = BookmarkBase(os.path.join(where.addon_data, BOOKMARKS_DB_NAME))
+    return BookmarkService(None, None, base, KodiSettings().backup_bookmarks, xbmcvfs.exists,
+                           time.monotonic, for_kodi)
 
 
 class _LateSignal:
