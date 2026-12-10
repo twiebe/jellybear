@@ -14,7 +14,7 @@ def entry(media="movie", folder=False, **kw):
 
 def test_constants():
     assert PAGE_SIZE == 200
-    assert BROWSE_TYPES == ("movies", "tvshows", "music", "musicvideos", "")
+    assert BROWSE_TYPES == ("movies", "tvshows", "music", "musicvideos", "homevideos", "")
     assert HIDDEN_TYPES == ("playlists",)
 
 

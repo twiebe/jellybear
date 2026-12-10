@@ -9,7 +9,7 @@ from typing import Dict, Iterable, Tuple
 from jellybear.domain.model import Library, Stream
 
 PAGE_SIZE = 200
-BROWSE_TYPES = ("movies", "tvshows", "music", "musicvideos", "")   # "" = mixed content
+BROWSE_TYPES = ("movies", "tvshows", "music", "musicvideos", "homevideos", "")   # "" = mixed content
 HIDDEN_TYPES = ("playlists",)
 
 _CONTENT = {

@@ -289,6 +289,23 @@ def read_mapped(connection_id: str, item_id: str) -> bool:
         db.close()
 
 
+def read_owned(connection_id: str, item_ids) -> frozenset:
+    """Of these titles, the ones that have a row of ours in Kodi's library (plugin process,
+    read only, 2 s on a busy file)."""
+    ids = list(item_ids)
+    found = set()
+    db = _read_only(paths())
+    try:
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            found.update(r[0] for r in db.execute(
+                "SELECT item_id FROM item_map WHERE connection_id = ? AND item_id IN (%s)"
+                % ",".join("?" * len(chunk)), [connection_id] + chunk))
+    finally:
+        db.close()
+    return frozenset(found)
+
+
 def read_connections():
     """The stored connections not leaving (plugin process, read only, 2 s on a busy file)."""
     return _read_connections(paths())[0]

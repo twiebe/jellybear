@@ -644,10 +644,10 @@ def test_root_skips_one_bad_library_entry(monkeypatch):
     from jellybear.adapters.kodi import browse_view
     real = browse_view.list_item
 
-    def item(e):
+    def item(e, *rest):
         if e.item_id == "v1":
             raise TypeError("odd")
-        return real(e)
+        return real(e, *rest)
     monkeypatch.setattr(browse_view, "list_item", item)
     b = Browse({("c1", "views"): views_of("c1", "v1", "v2", playlists=1)})
     browse_run(ROOT, b, choices={"c1": {"v1", "v2"}})
@@ -696,7 +696,7 @@ def test_the_unusable_line_does_nothing():
 def test_browse_route_lists_children():
     b = Browse({("c1", "children/p"): Listing("movies", (entry("c1", "m1"), entry("c1", "f", True)))})
     browse_run(BR + "c1/p", b)
-    assert shown() == [(ROOT + "play/c1/movie/m1", "m1", False), (BR + "c1/f", "f", True)]
+    assert shown() == [(ROOT + "play/c1/m1", "m1", False), (BR + "c1/f", "f", True)]
     assert b.sent[0] == ({"op": "browse", "connection_id": "c1", "path": "children/p"},
                          30, ipc.MAX_BROWSE_ANSWER)
     assert xbmcplugin.ENDED[-1] == (3, True)
@@ -911,7 +911,7 @@ def test_playlist_route_starts_with_play_all():
     b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"),))})
     browse_run(ROOT + "playlist/c1/pl", b)
     assert shown() == [(ROOT + "?action=play_all&connection=c1&playlist=pl", "Play all", False),
-                       (ROOT + "play/c1/movie/m1", "m1", False)]
+                       (ROOT + "play/c1/m1", "m1", False)]
     assert xbmcplugin.ITEMS[0][2].getProperty("IsPlayable") == "false"
 
 
@@ -920,7 +920,7 @@ def test_play_all_action_plays_the_playlist():
     browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
     (playlist, _), = xbmc.PLAYED
     assert playlist.type == xbmc.PLAYLIST_VIDEO
-    assert [u for u, _ in playlist.entries] == [ROOT + "play/c1/movie/m1", ROOT + "play/c1/movie/m2"]
+    assert [u for u, _ in playlist.entries] == [ROOT + "play/c1/m1", ROOT + "play/c1/m2"]
     assert xbmcplugin.ITEMS == []
 
 
@@ -1584,3 +1584,34 @@ def test_a_song_resolved_by_kodi_plays_with_its_lines_info():
     assert ok and li.path == "http://x/v" and li.label == "Song Two"
     assert li.art == {"thumb": "http://x/c.png"}
     assert li.recorded_music.calls
+
+
+def test_owned_asks_for_the_titles_that_can_have_a_row():
+    from jellybear.adapters.kodi import router
+    asked = []
+
+    def read(cid, ids):
+        asked.append((cid, list(ids)))
+        return frozenset({"m1"})
+    listing = Listing("files", (entry("c1", "m1"), entry("c1", "f", folder=True),
+                                entry("c1", "s1", media="song")))
+    assert router._owned(listing, read) == {"m1"}
+    assert asked == [("c1", ["m1"])]
+    assert router._owned(Listing("files", (entry("c1", "f", folder=True),)), read) == frozenset()
+    assert len(asked) == 1
+
+
+def test_an_unreadable_library_leaves_the_plain_urls():
+    from jellybear.adapters.kodi import router
+
+    def read(cid, ids):
+        raise OSError("busy")
+    assert router._owned(Listing("movies", (entry("c1", "m1"),)), read) == frozenset()
+
+
+def test_the_listing_lists_a_title_of_the_library_by_its_row(monkeypatch):
+    from jellybear.adapters.kodi import router
+    monkeypatch.setattr(router, "_default_owned", lambda cid, ids: frozenset({"m2"}))
+    b = Browse({("c1", "children/f"): Listing("movies", (entry("c1", "m1"), entry("c1", "m2")))})
+    browse_run(BR + "c1/f", b)
+    assert [u for u, _, _ in shown()] == [ROOT + "play/c1/m1", ROOT + "play/c1/movie/m2"]

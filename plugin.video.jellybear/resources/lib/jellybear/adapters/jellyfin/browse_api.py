@@ -24,6 +24,7 @@ BROWSE_FIELDS = ("Overview,Genres,Studios,ProviderIds,DateCreated,PremiereDate,P
 # kdev, People tripled the read of a 1000-title folder with only 5 people a title, and real
 # titles carry 20 to 50 (docs/browse-filter.md).
 PEOPLE_FIELD = "People"
+PICTURES = ("Photo", "PhotoAlbum")      # a video add-on lists none (home videos libraries hold them)
 
 
 def _items(answer: object) -> List[dict]:
@@ -53,6 +54,7 @@ class JellyfinBrowse:
         return self._all("/Items", {
             "parentId": parent_id,
             "recursive": "false",
+            "excludeItemTypes": ",".join(PICTURES),
             "userId": self._user_id,
             "sortBy": "ParentIndexNumber,IndexNumber,SortName",
             "fields": BROWSE_FIELDS + "," + PEOPLE_FIELD,
@@ -126,6 +128,8 @@ class JellyfinBrowseSource:
     def _entries(self, raws: List[dict]) -> List[BrowseEntry]:
         out: List[BrowseEntry] = []
         for raw in raws:
+            if isinstance(raw, dict) and raw.get("Type") in PICTURES:
+                continue
             try:
                 out.append(to_entry(raw, self._connection_id, self._art))
             except Exception as error:      # one odd item never costs the page

@@ -1532,10 +1532,38 @@ def test_mixed_library_offers_browse_only(tmp_path):
     env.svc.libraries(conn)
 
     shown = [c[2][4] for c in env.ui.of("select")]
-    assert shown == ["Gemischt: Aus", "Gemischt: Durchsuchen", "Gemischt: Aus",
-                     "Gemischt: Durchsuchen"]
+    assert shown == ["Gemischt: Aus · nur Durchsuchen", "Gemischt: Durchsuchen · nur Durchsuchen",
+                     "Gemischt: Aus · nur Durchsuchen", "Gemischt: Durchsuchen · nur Durchsuchen"]
     assert 4 not in lib_options(env, 0)[4]
     assert LibraryChoice("srv-new", "x", "c1", Mode.BROWSE) in env.mapping.choices()
+
+
+def test_home_videos_offer_browse_and_off_with_the_hint(tmp_path):
+    env = Env(tmp_path)
+    env.server.libs.append(Library("h", "Heim", "homevideos"))
+    conn = one_user(env)
+    env.ui.selects.extend(["Heim", "Heim", "Heim", None])
+
+    env.svc.libraries(conn)
+
+    shown = [c[2][4] for c in env.ui.of("select")]
+    assert shown == ["Heim: Aus · nur Durchsuchen", "Heim: Durchsuchen · nur Durchsuchen",
+                     "Heim: Aus · nur Durchsuchen", "Heim: Durchsuchen · nur Durchsuchen"]
+    assert LibraryChoice("srv-new", "h", "c1", Mode.BROWSE) in env.mapping.choices()
+    assert Mode.SYNC not in {c.mode for c in env.mapping.choices() if c.library_id == "h"}
+
+
+def test_synced_types_carry_no_browse_only_hint(tmp_path):
+    env = Env(tmp_path)
+    env.server.libs.append(Library("mu", "Musik", "music"))
+    conn = one_user(env)
+    env.ui.selects.extend(["Musik", None])
+
+    env.svc.libraries(conn)
+
+    options = lib_options(env, 0)[2]
+    assert not [o for o in options if "nur Durchsuchen" in o]
+
 
 
 def test_playlists_view_is_not_listed(tmp_path):
