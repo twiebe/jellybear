@@ -50,7 +50,7 @@ def test_movie_item_has_tag_streams_and_resume():
     assert tag.args("addSubtitleStream")[0][0].language == "ger"
     assert item.art == art                      # handed over as it is
     assert item.getProperty("IsPlayable") == "true"
-    assert item.path == BASE + "play/c1/movie/m1"
+    assert item.path == BASE + "play/c1/m1"
 
 
 def test_item_without_resume_sets_none():
@@ -100,17 +100,31 @@ def test_urls_of_folders_playlists_and_titles():
     assert browse_view.url_of(entry("f", "Folder", True, "")) == BASE + "browse/c1/f"
     assert browse_view.url_of(entry("p", "Playlist", True, "")) == BASE + "playlist/c1/p"
     assert browse_view.url_of(entry("playlists", "Playlists", True, "")) == BASE + "playlists/c1"
-    assert browse_view.url_of(entry("m1")) == BASE + "play/c1/movie/m1"
+    assert browse_view.url_of(entry("m1")) == BASE + "play/c1/m1"
 
 
 @pytest.mark.parametrize("media, url", [
     ("movie", "play/c1/movie/i"), ("episode", "play/c1/episode/i"),
     ("musicvideo", "play/c1/musicvideo/i"), ("song", "play/c1/i"), ("video", "play/c1/i"),
     ("", "play/c1/i")])
-def test_a_title_plays_from_the_url_its_library_row_holds(media, url):
+def test_a_title_with_a_library_row_plays_from_the_url_of_that_row(media, url):
     """The same URL as the library row of the item: Kodi's bookmark and watched state of
     that file show in the folder too."""
-    assert browse_view.url_of(entry("i", media=media)) == BASE + url
+    assert browse_view.url_of(entry("i", media=media), {"i"}) == BASE + url
+
+
+@pytest.mark.parametrize("media", ["movie", "episode", "musicvideo", "video", ""])
+def test_a_title_without_a_library_row_plays_from_the_plain_url(media):
+    """Not from the kind folder: that path of the library has a scraper, and Kodi's info
+    page (select action "Show information") on a file there finds no row, starts a refresh
+    a plugin does not allow, and never opens."""
+    assert browse_view.url_of(entry("i", media=media)) == BASE + "play/c1/i"
+    assert browse_view.url_of(entry("i", media=media), {"other"}) == BASE + "play/c1/i"
+
+
+def test_show_gives_only_the_titles_with_a_row_the_kind_url():
+    browse_view.show(7, Listing("movies", (entry("a"), entry("b"))), owned={"b"})
+    assert [u for _, u, _, _ in xbmcplugin.ITEMS] == [BASE + "play/c1/a", BASE + "play/c1/movie/b"]
 
 
 def test_show_sets_content_and_sorts():
@@ -122,7 +136,7 @@ def test_show_sets_content_and_sorts():
         xbmcplugin.SORT_METHOD_VIDEO_RATING, xbmcplugin.SORT_METHOD_VIDEO_RUNTIME,
         xbmcplugin.SORT_METHOD_LASTPLAYED, xbmcplugin.SORT_METHOD_PLAYCOUNT]
     assert [(u, f) for _, u, _, f in xbmcplugin.ITEMS] == [
-        (BASE + "play/c1/movie/a", False), (BASE + "browse/c1/b", True)]
+        (BASE + "play/c1/a", False), (BASE + "browse/c1/b", True)]
     assert xbmcplugin.ENDED == [(7, True)]
     assert xbmcplugin.END_CACHE == [False]
     assert xbmcplugin.CATEGORY == [] and xbmcplugin.PROPERTIES == {}
@@ -215,7 +229,7 @@ def _broken(monkeypatch, bad):
 def test_one_bad_entry_is_skipped_and_logged(monkeypatch):
     _broken(monkeypatch, "b")
     browse_view.show(7, Listing("movies", (entry("a"), entry("b"), entry("c"))))
-    assert [u for _, u, _, _ in xbmcplugin.ITEMS] == [BASE + "play/c1/movie/a", BASE + "play/c1/movie/c"]
+    assert [u for _, u, _, _ in xbmcplugin.ITEMS] == [BASE + "play/c1/a", BASE + "play/c1/c"]
     assert xbmcplugin.ENDED == [(7, True)]
     assert [m for m, _ in xbmc.LOGGED if "skipped browse entry" in m] == [
         "[jellybear] jellybear.browse_view: skipped browse entry b: TypeError"]
@@ -230,7 +244,7 @@ def test_a_folder_of_only_bad_entries_shows_the_empty_line(monkeypatch):
 def test_play_all_skips_a_bad_entry(monkeypatch):
     _broken(monkeypatch, "m1")
     assert browse_view.play_all(Listing("movies", playables(3)), "Video") == 2
-    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [BASE + "play/c1/movie/m0", BASE + "play/c1/movie/m2"]
+    assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [BASE + "play/c1/m0", BASE + "play/c1/m2"]
 
 
 def test_empty_listing_shows_one_line():
@@ -265,7 +279,7 @@ def test_play_all_fills_the_video_playlist_in_order():
     assert browse_view.play_all(Listing("movies", mixed), "Video") == 2
     (playlist, _), = xbmc.PLAYED
     assert playlist.type == xbmc.PLAYLIST_VIDEO
-    assert [u for u, _ in playlist.entries] == [BASE + "play/c1/movie/m1", BASE + "play/c1/movie/m2"]
+    assert [u for u, _ in playlist.entries] == [BASE + "play/c1/m1", BASE + "play/c1/m2"]
 
 
 def test_play_all_uses_the_music_playlist_for_audio():

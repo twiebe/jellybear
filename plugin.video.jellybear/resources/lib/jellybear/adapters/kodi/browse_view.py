@@ -1,7 +1,7 @@
 """Browse listings as Kodi list items, play all, and the drop after a stop. No DB writes."""
 from __future__ import annotations
 
-from typing import Callable, Iterable, List, Optional, Tuple
+from typing import Callable, Container, Iterable, List, Optional, Tuple
 
 import re
 from urllib.parse import urlencode
@@ -35,7 +35,8 @@ _PAGE_LIST = re.compile(r"\A%s(browse|playlist)/[^/?]+/([^/?]+)\Z" % re.escape(B
 FOLDER_URLS = (BASE + "browse/", BASE + "playlist/", BASE + "playlists/")
 _MUSIC = ("song", "album", "artist")
 
-def url_of(entry: BrowseEntry) -> str:
+def url_of(entry: BrowseEntry, owned: Container[str] = ()) -> str:
+    """``owned``: the ids of the listing that have a row of ours in Kodi's library."""
     cid, item = entry.connection_id, entry.item_id
     if entry.kind == "Playlists":
         return "%splaylists/%s" % (BASE, cid)
@@ -43,8 +44,11 @@ def url_of(entry: BrowseEntry) -> str:
         return "%splaylist/%s/%s" % (BASE, cid, item)
     if entry.folder:
         return "%sbrowse/%s/%s" % (BASE, cid, item)
-    if entry.media in PLAY_KINDS:
-        # the file of the item's library row: Kodi's bookmark and watched state of it show
+    if entry.media in PLAY_KINDS and item in owned:
+        # the file of the item's library row: Kodi's bookmark and watched state of it show.
+        # Only for an item that has one: the kind folder is a path of the library with a
+        # scraper, and Kodi's info page on a file there looks for a row, finds none and
+        # starts a refresh a plugin does not allow (the page never opens).
         return play_url(ItemRef(cid, item), entry.media)
     return "%splay/%s/%s" % (BASE, cid, item)
 
@@ -127,16 +131,17 @@ def _is_song_row(entry: BrowseEntry) -> bool:
     return entry.media == "song" and not entry.folder
 
 
-def _row_url(entry: BrowseEntry, song_list: Optional[str]) -> str:
+def _row_url(entry: BrowseEntry, song_list: Optional[str], owned: Container[str] = ()) -> str:
     if song_list is not None and _is_song_row(entry):
         return song_url(entry, song_list)
-    return url_of(entry)
+    return url_of(entry, owned)
 
 
-def list_item(entry: BrowseEntry, song_list: Optional[str] = None) -> xbmcgui.ListItem:
+def list_item(entry: BrowseEntry, song_list: Optional[str] = None,
+              owned: Container[str] = ()) -> xbmcgui.ListItem:
     """``song_list`` not None: a song is an action row (the path of its list, "" for none)."""
     action = song_list is not None and _is_song_row(entry)
-    item = xbmcgui.ListItem(entry.title, path=_row_url(entry, song_list), offscreen=True)
+    item = xbmcgui.ListItem(entry.title, path=_row_url(entry, song_list, owned), offscreen=True)
     if entry.media in _MUSIC:
         _music_tag(item.getMusicInfoTag(), entry)
     elif entry.media:
@@ -152,19 +157,19 @@ def list_item(entry: BrowseEntry, song_list: Optional[str] = None) -> xbmcgui.Li
     return item
 
 
-def items_of(entries: Iterable[BrowseEntry],
-             song_list: Optional[str] = None) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
+def items_of(entries: Iterable[BrowseEntry], song_list: Optional[str] = None,
+             owned: Container[str] = ()) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
     """(url, list item, is folder) of each entry; one Kodi refuses is skipped and logged."""
-    return [row for _, row in _rows(entries, song_list)]
+    return [row for _, row in _rows(entries, song_list, owned)]
 
 
-def _rows(entries: Iterable[BrowseEntry], song_list: Optional[str]
+def _rows(entries: Iterable[BrowseEntry], song_list: Optional[str], owned: Container[str] = ()
           ) -> List[Tuple[BrowseEntry, Tuple[str, xbmcgui.ListItem, bool]]]:
     out = []
     for entry in entries:
         try:
-            item = list_item(entry) if song_list is None else list_item(entry, song_list)
-            out.append((entry, (_row_url(entry, song_list), item, entry.folder)))
+            item = list_item(entry, song_list, owned)
+            out.append((entry, (_row_url(entry, song_list, owned), item, entry.folder)))
         except Exception as error:      # one odd entry never costs the folder
             _LOG.warning("skipped browse entry %s: %s", entry.item_id, type(error).__name__)
     return out
@@ -196,7 +201,8 @@ def delete_url(entry: BrowseEntry) -> str:
 
 def show(handle: int, listing: Listing, page_url: str = "",
          text: Callable[[str, dict], str] = strings.browse_text,
-         offer: Optional[Offer] = None, offer_delete: bool = False) -> None:
+         offer: Optional[Offer] = None, offer_delete: bool = False,
+         owned: Container[str] = ()) -> None:
     """``offer``: the folder filters itself (docs/browse-filter.md): container properties
     for skins and a context menu entry on every line for the rest. ``offer_delete``: the
     user's setting for "Delete from server …"."""
@@ -205,7 +211,7 @@ def show(handle: int, listing: Listing, page_url: str = "",
         xbmcplugin.setPluginCategory(handle, listing.title)
     for name in SORTS:
         xbmcplugin.addSortMethod(handle, getattr(xbmcplugin, name))
-    rows = _rows(listing.entries, list_path_of(page_url))
+    rows = _rows(listing.entries, list_path_of(page_url), owned)
     items = [row for _, row in rows]
     if not items:
         line = xbmcgui.ListItem(text("empty", {}), offscreen=True)
@@ -230,13 +236,13 @@ def show(handle: int, listing: Listing, page_url: str = "",
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 
 
-def play_all(listing: Listing, media_type: str) -> int:
+def play_all(listing: Listing, media_type: str, owned: Container[str] = ()) -> int:
     """Queue every playable entry in server order and start the first; returns the count."""
     music = media_type.lower() in ("audio", "music")
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC if music else xbmc.PLAYLIST_VIDEO)
     playlist.clear()
     count = 0
-    for url, item, _ in items_of(e for e in listing.entries if not e.folder):
+    for url, item, _ in items_of((e for e in listing.entries if not e.folder), None, owned):
         playlist.add(url, item)
         count += 1
     if count:
