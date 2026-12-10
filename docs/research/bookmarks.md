@@ -330,8 +330,8 @@ thumb, and the dialog shows it on the re-created item (`k21-recreated-item-migra
   same second can lose one side's change.
 - A re-created item without provider ids (home videos, most music videos, a movie Jellyfin
   could not identify) gets a new key; so does an episode whose series was re-created without
-  provider ids. Jellyfin loses its watched state then too (6). The migration from the old
-  Kodi rows still works while `jellybear.db` remembers the old id.
+  provider ids. Jellyfin loses its watched state then too (6). The old Kodi rows stay under
+  the old id: `bookmarks.db` knows the old id's key, but the new id has another one.
 - Bookmarks made before the feature, of an item re-created before the feature: no record
   links the old id to the item, they stay hidden.
 - Episode bookmarks (type 2, multi-episode files) and DVD/Blu-ray `playerState` are not
