@@ -13,8 +13,10 @@ with Jellyfin 12.3.0. Screenshots and the probe output are in
 
 Yes, it works, but the reason to do it is a different one than expected. A Jellybear rebuild
 does **not** lose bookmarks: Kodi files them under the stream URL, a files row Jellybear
-never owns (see 2). They get lost when the Kodi database goes (new box, new profile, a
-reinstall), and they never travel to a second box. They also hide when the URL Kodi plays
+never owns (see 2), and neither does Kodi's "Clean library" (tested). They get lost when
+the Kodi database goes (new box, new profile, a reinstall) or is emptied: Jellyfin for Kodi's
+"Perform local database reset" deletes every row of every video table, bookmarks included,
+the likely cause of the owner's loss (see "Loss cases"). They never travel to a second box. They also hide when the URL Kodi plays
 changes: another server address, or a transcode instead of a direct play.
 
 So the feature is "bookmarks follow you across boxes and reinstalls", and its shape is:
@@ -106,14 +108,67 @@ Consequences:
 
 - **A Jellybear rebuild keeps bookmarks.** Tested: "Rebuild library" gave Kdev Alpha a new
   `idMovie`/`idFile`; bookmarks 5 and 6 stayed on the stream's files row and show in the
-  dialog with their thumbs (`k21-after-jellybear-rebuild.png`). Kodi's own clean library
-  keeps the row too: it only deletes files that are no movie/episode/music video, or have no
-  path (`CleanDatabase`, `VideoDatabase.cpp` lines 10034-10157).
+  dialog with their thumbs (`k21-after-jellybear-rebuild.png`). Kodi's clean library keeps
+  the row too, see "Loss cases".
 - **The key holds the server address.** A changed server URL, a `|verifypeer=false` from an
   unchecked certificate, or a transcode (`TranscodingUrl`, e.g. `/videos/{id}/master.m3u8`)
   is another key: the bookmarks are still in the database, but the dialog does not show them.
 - Resume points (type 1) are a different matter: Kodi stores those under the plugin path,
   and Jellybear takes them from the server anyway.
+
+### Loss cases
+
+What removes or hides the stream rows' bookmarks, and what does not:
+
+| Action | Bookmarks | Evidence |
+|---|---|---|
+| Kodi "Clean library" | **kept** | test below; code below |
+| Jellybear "Rebuild library" | **kept** | tested, `k21-after-jellybear-rebuild.png` |
+| Jellybear library set to Off, connection removed | **kept** | code below |
+| Jellyfin for Kodi (add-on mode) → Jellybear | **carried over** | tested, `k21-jfk-bookmark-in-jellybear.png` |
+| Jellyfin for Kodi "Perform local database reset" | **all deleted** | code below |
+| Jellyfin for Kodi with direct paths (native mode) → Jellybear | hidden; deleted once the move is on | code below |
+| Deleted or new Kodi database, new box, new profile | gone | no copy outside `MyVideos*.db` |
+| Other server address, transcode instead of direct play | hidden | key differs (section 2) |
+
+**Kodi "Clean library"** (`CleanDatabase`; Omega `VideoDatabase.cpp` from line 9950, master
+from 11294). It lists every files row (Omega line 9993). A row outside every video source,
+like our `http://…/Videos/{id}/stream`, becomes only a *candidate*. Kodi deletes files of the
+movies, episodes, music videos and versions it decided to remove (`CleanMediaType`, Omega
+line 10120). Besides those it deletes only files without a path row (Omega line 10097,
+master 11487). A stream row has a path and no media, so it stays. Master adds one delete,
+for the extra version files of a removed movie (line 11717), which is not ours either.
+Tested on `bm-0` with `VideoLibrary.Clean`: before, 4 user bookmarks, 6 stream files rows,
+1006 movies. After: 4, 6, and 3 movies. Clean took Jellyfin for Kodi's 1003 test movies (its
+plugin no longer lists them on this worker), not Jellybear's 3, and not a single bookmark.
+
+**Jellybear's own removals** touch only what its mapping names. Library Off
+(`service_loop.py` line 1109) and removing a connection (`remove_rows`, line 1005) both run
+`RebuildService.rebuild`, which removes mapped items with `tx.remove(kref)`. That deletes the
+item's own files row (`video_writer.py` lines 601, 740, 946: the `plugin://` row; Kodi's
+`delete_file` trigger takes that row's resume point) and only paths under
+`plugin://plugin.video.jellybear/` (`sql_video.delete_path`). The orphan removal goes by the
+same prefixes. Stream rows are never named.
+
+**Coming from Jellyfin for Kodi:**
+
+- In add-on mode it plays `<server>/Videos/{id}/stream?static=true&MediaSourceId=…&ApiKey=…`
+  (jellyfin-kodi `helper/playutils.py` `direct_url`), the same key as Jellybear's. Tested: a
+  bookmark set while playing Kdev Beta through Jellyfin for Kodi shows in the dialog when the
+  same movie plays through Jellybear. That holds while both use the same server address.
+- With direct paths, or when it direct-plays a reachable file (`direct_play`, the native
+  path), the bookmark sits on Jellyfin for Kodi's own files row of that path. Jellybear plays
+  the stream instead, so those bookmarks don't show. With the move switched on, the move
+  deletes that files row (`jfk_video.py` line 256), and Kodi's `delete_file` trigger
+  (Omega `VideoDatabase.cpp` line 361) deletes its bookmarks with it. `MOVE_ENABLED` is off
+  today.
+- **Its "Perform local database reset"** (menu entry and settings action, `mode=reset`,
+  asks "Are you sure you want to reset your local Kodi database?") runs `reset_kodi()`,
+  which runs `DELETE FROM` on **every table of the video database** except `version` and
+  `videoversiontype` (jellyfin-kodi `database/__init__.py` lines 266-276; upstream
+  jellyfin/jellyfin-kodi the same, lines 254-264). That deletes every bookmark in Kodi, from
+  any add-on or file. This is the most likely cause of a "deleted and rebuilt library" that
+  lost bookmarks.
 
 ## 3. Thumbnails
 
