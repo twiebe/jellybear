@@ -1,9 +1,9 @@
 """Add to playlist end to end in a kodi-dev worker: from the "Jellybear …" menu of a synced
 movie and from a Browse line's own menu, into an existing and a new Jellyfin playlist.
 
-Run on one worker at a time (``KDEV_INSTANCE``), seeded with
-``tools/kdev_seed.py --add "tester:Movies,Shows=browse,Music=browse"``. The playlists the
-tests make are named "e2e …" and removed again.
+Run on one worker at a time (``KDEV_INSTANCE``), seeded with ``tools/kdev_seed.py --add
+"tester:Movies,Shows=browse,Music=browse" --add nopass``. The playlists the tests make are named
+"e2e …" and removed again.
 """
 import pytest
 
@@ -149,8 +149,11 @@ def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kde
         wait_for(lambda: _ids_in(worker, pid) == songs, 10, "songs in order", interval=0.5)
         info = worker.jf("GET", "/Items/%s?userId=%s" % (pid, worker.user_id))
         assert info.get("MediaType") == "Audio"
-        # the user's own, as the web client makes them: not open to every user of the server
-        assert worker.jf("GET", "/Playlists/%s" % pid).get("OpenAccess") is False
+        # the user's own, as the web client makes them: another user of the server sees none
+        other = worker.seed["users"]["nopass"]["id"]
+        theirs = worker.jf("GET", "/Items?userId=%s&includeItemTypes=Playlist&recursive=true"
+                           % other)
+        assert name not in [i["Name"] for i in theirs.get("Items") or []]
 
         gui_idle(worker)
         _focus_label(worker, kdev, album["Name"])
