@@ -275,8 +275,10 @@ class JellyfinApi:
         return [str(i) for i in (answer or {}).get("ItemIds") or []]
 
     def create_playlist(self, name: str, media_type: str) -> str:
+        # IsPublic defaults to true on the server: the playlist would show for every user,
+        # also those without access to its library. The web client makes them private.
         answer = self._client.post("/Playlists", json={
-            "Name": name, "MediaType": media_type, "UserId": self._user_id})
+            "Name": name, "MediaType": media_type, "UserId": self._user_id, "IsPublic": False})
         try:
             return str(answer["Id"])  # type: ignore[index]
         except (KeyError, TypeError):

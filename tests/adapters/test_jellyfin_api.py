@@ -351,7 +351,7 @@ def test_create_and_add_to_a_playlist(api, fake):
     fake.answer("/Playlists", {"Id": "NEW"})
     assert api.create_playlist("Friday", "Audio") == "NEW"
     assert fake.calls[-1] == Call("POST", "/Playlists", None, {
-        "Name": "Friday", "MediaType": "Audio", "UserId": "U1"})
+        "Name": "Friday", "MediaType": "Audio", "UserId": "U1", "IsPublic": False})
     api.add_to_playlist("NEW", ["a", "b"])
     assert fake.calls[-1] == Call("POST", "/Playlists/NEW/Items",
                                   {"ids": "a,b", "userId": "U1"}, None)
