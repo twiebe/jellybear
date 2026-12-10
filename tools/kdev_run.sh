@@ -28,6 +28,7 @@ case $F in
         .venv/bin/python tools/kdev_scratch.py --instance "$W" &&
         $SEED --add "tester:Movies,Scratch Movies,Scratch Shows=browse";;
     test_e2e_browse.py|test_e2e_picker.py|test_e2e_filter.py|test_e2e_playlist.py) $SEED --add "tester:Movies,Shows=browse,Music=browse";;
+    test_e2e_back.py) $SEED --add "tester:Movies=browse" --add nopass;;
     *) true;;                               # the file prepares the worker itself
 esac > "$OUT/$W-$F.seed.txt" 2>&1
 # a failed seed leaves the last run's databases in place: tests would read stale rows
