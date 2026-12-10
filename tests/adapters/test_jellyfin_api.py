@@ -564,3 +564,27 @@ def test_bookmark_items_reads_series_provider_ids_for_episodes(api, fake):
     assert fake.calls[0].params["Fields"] == "ProviderIds,Chapters"
     assert fake.calls[1].params["Ids"] == "s1"
     assert api.bookmark_items([]) == []
+
+
+def _answering(fake, answer):
+    def do(method, path, params, body):
+        fake.calls.append(Call(method, path, params, body))
+        return answer(params)
+    fake._do = do
+
+
+def test_bookmark_items_asks_in_chunks(api, fake):
+    ids = ["i%03d" % n for n in range(250)]
+    _answering(fake, lambda p: {"Items": [{"Id": i, "Type": "Movie"}
+                                          for i in p["Ids"].split(",")]})
+    assert [i.item_id for i in api.bookmark_items(ids)] == ids
+    assert [len(c.params["Ids"].split(",")) for c in fake.calls] == [100, 100, 50]
+
+
+def test_bookmark_items_never_rekeys_an_episode_without_its_series(api, fake):
+    from jellybear.domain.bookmarks import Incomplete
+    _answering(fake, lambda p: {"Items": [{"Id": "e1", "Type": "Episode", "SeriesId": "s1",
+                                           "ParentIndexNumber": 1, "IndexNumber": 2}]}
+               if p["Ids"] == "e1" else {"Items": []})
+    with pytest.raises(Incomplete):
+        api.bookmark_items(["e1"])

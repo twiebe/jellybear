@@ -41,6 +41,11 @@ class Mark(NamedTuple):
     name: str = ""
 
 
+class Incomplete(LookupError):
+    """The server left out what a key needs (an episode's series): no key rather than
+    another one, or the item's bookmarks would move to it."""
+
+
 @dataclass(frozen=True)
 class Chapter:
     start: float        # seconds
