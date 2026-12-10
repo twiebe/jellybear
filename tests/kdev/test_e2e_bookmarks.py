@@ -96,6 +96,7 @@ def movie(worker, stopped):
     _bookmarks_db(worker, "DELETE FROM base")
     _bookmarks_db(worker, "DELETE FROM item")
     _bookmarks_db(worker, "DELETE FROM thumb")
+    _bookmarks_db(worker, "DELETE FROM file")
     yield movie
     stop(worker)
     _reset_kodi_rows(worker, item_id)
