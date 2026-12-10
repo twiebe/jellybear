@@ -15,10 +15,13 @@ deadline writes nothing into Kodi: the stop's sync does it.
 One sync of a key, for every item id of it (versions of a title, an id Jellyfin replaced):
 
 1. Local side: per Kodi stream file, what changed since that file's last sync (its own
-   base); a file without one adds only. So a bookmark deleted in one file goes everywhere,
-   and a database reset (no files left) deletes nothing.
-2. Server side: three-way merge with the key's base. A document without any key of ours
-   while this box holds bases counts as unknown, not as "all deleted".
+   base, kept with Kodi's idFile and dateAdded); a file without one, or a row Kodi made
+   anew (a reset database), adds only. So a bookmark deleted in one file goes everywhere,
+   and a reset deletes nothing.
+2. Server side: three-way merge with the key's base. Only a document with our marker
+   (``bookmarks.MARKER``) can delete: one without it (new, reset, older beta) adds only.
+   An item the server cannot key now (an episode without its series) is left out of the
+   run, neither synced nor taken as gone.
 3. POST when the server differs, then read it back: if another box wrote in between, merge
    again and POST once more.
 4. Kodi: insert and delete single rows in every file of the key's live ids and the URL about
@@ -86,7 +89,7 @@ class _Worker:
         done = threading.Event()
         with self._lock:
             self._pending += 1
-            if self._thread is None:
+            if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run, name="jellybear-bookmarks",
                                                 daemon=True)
                 self._thread.start()
@@ -98,18 +101,29 @@ class _Worker:
             return self._idle.wait_for(lambda: self._pending == 0, timeout)
 
     def _run(self) -> None:
-        while True:
-            _, _, job, done = self._jobs.get()
-            try:
-                job()
-            except Exception:
-                _LOG.exception("bookmark job failed")
-            finally:
-                done.set()
-                with self._lock:
-                    self._pending -= 1
-                    if not self._pending:
-                        self._idle.notify_all()
+        """Until a job raises SystemExit or KeyboardInterrupt (Kodi ends the interpreter):
+        then the thread ends, and the next submit starts a new one for what is queued."""
+        try:
+            while True:
+                _, _, job, done = self._jobs.get()
+                try:
+                    job()
+                except (SystemExit, KeyboardInterrupt):
+                    raise
+                except BaseException:
+                    _LOG.exception("bookmark job failed")
+                finally:
+                    done.set()
+                    with self._lock:
+                        self._pending -= 1
+                        if not self._pending:
+                            self._idle.notify_all()
+        except (SystemExit, KeyboardInterrupt):
+            _LOG.info("bookmark worker ends")
+        finally:
+            with self._lock:
+                if self._thread is threading.current_thread():
+                    self._thread = None
 
 
 class BookmarkService:
@@ -213,8 +227,8 @@ class BookmarkService:
         due: Set[str] = set()
         for f, stream in self.kodi.snapshot(conn.server_url).items():
             local = _seconds(stream.marks)
-            known = synced.get(f)
-            if (known is None and local) or (known is not None and local != known[1]):
+            known = _same_file(synced.get(f), stream)
+            if local != (known.seconds if known is not None else _NONE):
                 due.add(stream.item_id)
         if due:
             self._sync(cid, {i: "" for i in due})
@@ -232,6 +246,10 @@ class BookmarkService:
         conn = self._connection(cid)
         plans: Dict[str, _Plan] = {}
         for item in self._lookup(cid, sorted(wanted)):
+            if not item.key:
+                _LOG.info("bookmarks of %s left out: the server did not tell its series",
+                          item.item_id)
+                continue
             plan = plans.setdefault(item.key, _Plan(item.key))
             plan.requested.append(item.item_id)
             plan.items[item.item_id] = item
@@ -271,8 +289,9 @@ class BookmarkService:
             for item_id, item in alive.items():
                 if item.key == plan.key:
                     plan.items[item_id] = item
-                else:
+                elif item.key:
                     self._base.note(cid, item_id, item.key)
+                # no key this time: not gone, not part of this run
             plan.gone = others - set(alive)
         for item_id in plan.items:
             self._base.note(cid, item_id, plan.key)
@@ -283,46 +302,50 @@ class BookmarkService:
         deleted: Set[int] = set()
         for f, stream in plan.snapshot.items():
             local = _seconds(stream.marks)
-            known = synced.get(f)
-            if known is None:
+            known = _same_file(synced.get(f), stream)
+            if known is None:           # never synced, or a row Kodi made anew
                 added |= local - plan.base
             else:
-                added |= local - known[1]
-                deleted |= known[1] - local
+                added |= local - known.seconds
+                deleted |= known.seconds - local
         plan.local = frozenset((plan.base - deleted) | added)
-        plan.lost = {f for f, (key, _) in synced.items()
-                     if key == plan.key and f not in plan.snapshot}
+        plan.lost = {f for f, known in synced.items()
+                     if known.key == plan.key and f not in plan.snapshot}
 
     def _settle(self, cid: str, plans: List[_Plan]) -> None:
         """Merge with the server and POST what changed; raises when it did not stick."""
         server = self._server_of(cid)
-        has_bases = self._base.has_bases(cid)
 
-        def merge_with(doc: Dict[str, FrozenSet[int]]) -> None:
-            unknown = not doc and has_bases
-            if unknown:
-                _LOG.warning("no bookmarks of ours on the server: taken as unknown")
+        def merge_with(raw) -> Dict[str, FrozenSet[int]]:
+            doc = dict(B.from_prefs(raw))
+            ours = B.marked(raw)
+            if not ours:
+                _LOG.info("bookmarks document not written by us yet: it adds, never deletes")
             for p in plans:
-                p.merged = B.merge(p.base, p.local, p.base if unknown else doc.get(p.key, _NONE))
+                on_server = doc.get(p.key, _NONE)
+                if not ours:
+                    on_server = on_server | p.base
+                p.merged = B.merge(p.base, p.local, on_server)
+            return doc
 
-        doc = dict(B.from_prefs(server.bookmark_prefs()))
-        merge_with(doc)
-        if all(p.merged == doc.get(p.key, _NONE) for p in plans):
+        raw = server.bookmark_prefs()
+        doc = merge_with(raw)
+        if B.marked(raw) and all(p.merged == doc.get(p.key, _NONE) for p in plans):
             return
         for attempt in (1, 2):
             for p in plans:
                 doc[p.key] = p.merged
             server.set_bookmark_prefs(B.to_prefs(doc))
-            back = dict(B.from_prefs(server.bookmark_prefs()))
-            if all(back.get(p.key, _NONE) == p.merged for p in plans):
+            raw = server.bookmark_prefs()
+            back = dict(B.from_prefs(raw))
+            if B.marked(raw) and all(back.get(p.key, _NONE) == p.merged for p in plans):
                 for p in plans:
                     _LOG.info("bookmarks of %s on the server: %s", p.key,
                               B.encode(p.merged) or "none")
                 return
             if attempt == 2:
                 raise ServerMoved("bookmarks document changed during the sync")
-            doc = back
-            merge_with(doc)
+            doc = merge_with(raw)
 
     def _write(self, cid: str, conn, plan: _Plan) -> None:
         targets: Dict[FileKey, str] = {f: s.item_id for f, s in plan.snapshot.items()
@@ -338,19 +361,22 @@ class BookmarkService:
             for m in stream.marks:
                 if B.kodi_thumb(m.thumb):
                     thumbs.setdefault(int(m.seconds), m.thumb)
+        idents: Dict[FileKey, Optional[Tuple[int, str]]] = {}
         for f, item_id in sorted(targets.items()):
             current = _seconds(plan.snapshot[f].marks) if f in plan.snapshot else _NONE
+            idents[f] = plan.snapshot[f].ident if f in plan.snapshot else None
             add, remove = plan.merged - current, current - plan.merged
             if add or remove:
                 item = plan.items[item_id]
-                self.kodi.apply(f[0], f[1], [self._mark(conn, item, s, thumbs.get(s, ""))
-                                             for s in sorted(add)], remove)
+                idents[f] = self.kodi.apply(f[0], f[1], [
+                    self._mark(conn, item, s, thumbs.get(s, "")) for s in sorted(add)], remove)
+        idents = {f: i for f, i in idents.items() if i is not None}   # no row, no base
         if plan.gone:
             self.kodi.wipe(conn.server_url, plan.gone)
             _LOG.info("bookmarks of %s taken over from %s", plan.key,
                       ", ".join(sorted(plan.gone)))
         dropped = plan.lost | {f for f, s in plan.snapshot.items() if s.item_id in plan.gone}
-        self._base.commit(cid, plan.key, plan.merged, targets, dropped, plan.gone, thumbs)
+        self._base.commit(cid, plan.key, plan.merged, idents, dropped, plan.gone, thumbs)
 
     def _mark(self, conn, item: B.BookmarkItem, second: int, kodi_thumb: str) -> B.Mark:
         thumb = kodi_thumb if kodi_thumb and self._thumb_exists(kodi_thumb) else ""
@@ -358,6 +384,11 @@ class BookmarkService:
             thumb = B.thumb_for(second, item, conn.server_url)
             thumb = self._for_kodi(thumb, conn.verify_tls) if thumb else ""
         return B.Mark(second, item.runtime, thumb)
+
+
+def _same_file(known, stream):
+    """The synced state of a file, if it is still the same row of Kodi's."""
+    return known if known is not None and known.ident == stream.ident else None
 
 
 def _seconds(marks: Iterable) -> FrozenSet[int]:

@@ -582,9 +582,8 @@ def test_bookmark_items_asks_in_chunks(api, fake):
 
 
 def test_bookmark_items_never_rekeys_an_episode_without_its_series(api, fake):
-    from jellybear.domain.bookmarks import Incomplete
     _answering(fake, lambda p: {"Items": [{"Id": "e1", "Type": "Episode", "SeriesId": "s1",
                                            "ParentIndexNumber": 1, "IndexNumber": 2}]}
                if p["Ids"] == "e1" else {"Items": []})
-    with pytest.raises(Incomplete):
-        api.bookmark_items(["e1"])
+    (item,) = api.bookmark_items(["e1"])
+    assert (item.item_id, item.key) == ("e1", "")

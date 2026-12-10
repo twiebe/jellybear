@@ -19,6 +19,9 @@ from typing import AbstractSet, Dict, FrozenSet, Iterable, Mapping, NamedTuple, 
 
 PREFS_ID = "jellybear-bookmarks"
 PREFS_CLIENT = "jellybear"
+# In every document we write: without it a document is one we never wrote (new, reset by
+# hand, written by 0.4.1~beta2 or older), and an item missing from it says nothing.
+MARKER = "meta/jellybear/v1"
 
 # A key of ours: kind/source/value[/episode], see stable_key. Values are percent-encoded
 # (no "/" left in them); the episode part is Jellyfin's SSSEEE, or S-E past 999. stable_key
@@ -26,6 +29,7 @@ PREFS_CLIENT = "jellybear"
 # a key the next sync then reads as deleted.
 _KEY = re.compile(r"^(movie|episode|musicvideo|video)/(tmdb|imdb|tvdb|custom|series|id)/"
                   r"[^/]+(/(\d{6}|\d+-\d+))?$")
+_MARKER_VALUE = "1"
 # the directory Kodi files a stream of ours under; the host part is checked by the caller
 _STREAM_DIR = re.compile(r"/videos/([0-9a-f]{32})/(?:\|.*)?$", re.IGNORECASE)
 _KINDS = {"Movie": "movie", "Episode": "episode", "MusicVideo": "musicvideo",
@@ -41,11 +45,6 @@ class Mark(NamedTuple):
     name: str = ""
 
 
-class Incomplete(LookupError):
-    """The server left out what a key needs (an episode's series): no key rather than
-    another one, or the item's bookmarks would move to it."""
-
-
 @dataclass(frozen=True)
 class Chapter:
     start: float        # seconds
@@ -57,7 +56,7 @@ class Chapter:
 class BookmarkItem:
     """What bookmarks need of a server item: its key and the images for a thumb."""
     item_id: str
-    key: str
+    key: str                # "" when the server left out what the key needs (see to_item)
     runtime: float = 0.0
     chapters: Tuple[Chapter, ...] = ()
     backdrop: Optional[Tuple[str, str]] = None      # (item id, image tag)
@@ -122,9 +121,12 @@ def is_key(key: str) -> bool:
 
 def to_item(raw: Mapping, series: Optional[Mapping] = None) -> BookmarkItem:
     """A BookmarkItem from an ``/Items`` answer with ProviderIds and Chapters; ``series``
-    is the episode's series, for its provider ids."""
+    is the episode's series, for its provider ids. An episode whose series is missing gets
+    no key (""), not another one: its bookmarks would move to that."""
     item_id = str(raw.get("Id") or "").lower()
     kind = _KINDS.get(str(raw.get("Type") or ""), "video")
+    if kind == "episode" and raw.get("SeriesId") and series is None:
+        return BookmarkItem(item_id, "")
     key = stable_key(kind, item_id, raw.get("ProviderIds") or {},
                      str(raw.get("SeriesId") or ""), (series or {}).get("ProviderIds") or {},
                      raw.get("ParentIndexNumber"), raw.get("IndexNumber"))
@@ -148,8 +150,16 @@ def from_prefs(custom_prefs: Mapping[str, Optional[str]]) -> Dict[str, FrozenSet
 
 
 def to_prefs(marks: Mapping[str, AbstractSet[int]]) -> Dict[str, str]:
-    """CustomPrefs for a POST; a key without seconds drops out (the POST replaces all)."""
-    return {key: encode(seconds) for key, seconds in sorted(marks.items()) if seconds}
+    """CustomPrefs for a POST, with MARKER; a key without seconds drops out (the POST
+    replaces all)."""
+    prefs = {key: encode(seconds) for key, seconds in sorted(marks.items()) if seconds}
+    prefs[MARKER] = _MARKER_VALUE
+    return prefs
+
+
+def marked(custom_prefs: Mapping[str, Optional[str]]) -> bool:
+    """Whether we wrote this document: then a key missing from it was deleted."""
+    return custom_prefs.get(MARKER) == _MARKER_VALUE
 
 
 def merge(base: AbstractSet[int], local: AbstractSet[int],

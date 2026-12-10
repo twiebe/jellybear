@@ -136,5 +136,7 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - Several Jellyfin users on the same server address in one Kodi profile share Kodi's
   bookmarks: Kodi files them under the stream address, which carries no user. Each user's
   server list then gets the bookmarks set while any of them watched.
-- If the server's bookmark list is emptied by hand while this box still knows bookmarks,
-  the box takes the empty list as unknown and writes its bookmarks back.
+- If the server's bookmark list is deleted or reset by hand, each box writes its bookmarks
+  back: a list Jellybear did not write itself only adds, never deletes.
+- An episode whose series the server does not return (e.g. hidden by a parental rating)
+  is left out of the bookmark sync until it does.

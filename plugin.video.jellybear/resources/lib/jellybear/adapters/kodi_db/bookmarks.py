@@ -25,9 +25,13 @@ TIMEOUT = 2.0
 FileKey = Tuple[str, str]       # Kodi's path and file name of a stream
 
 
+FileId = Tuple[int, str]        # Kodi's idFile and files.dateAdded: which row it is
+
+
 class StreamFile(NamedTuple):
     item_id: str
     marks: List[Mark]       # its user bookmarks, oldest position first; may be none
+    ident: FileId           # a reset Kodi database makes the row anew, with another one
 
 
 class KodiBookmarks:
@@ -50,30 +54,32 @@ class KodiBookmarks:
         conn = self._open()
         try:
             rows = conn.execute(
-                "SELECT p.strPath, f.strFilename, b.timeInSeconds, b.totalTimeInSeconds, "
-                "b.thumbNailImage FROM files f JOIN path p ON p.idPath = f.idPath "
+                "SELECT p.strPath, f.strFilename, f.idFile, f.dateAdded, b.timeInSeconds, "
+                "b.totalTimeInSeconds, b.thumbNailImage FROM files f JOIN path p ON p.idPath = f.idPath "
                 "LEFT JOIN bookmark b ON b.idFile = f.idFile AND b.type = ? "
                 "WHERE p.strPath LIKE ? ORDER BY b.timeInSeconds",
                 (USER, _like(server_url))).fetchall()
         finally:
             conn.close()
         found: Dict[FileKey, StreamFile] = {}
-        for path, name, seconds, total, thumb in rows:
+        for path, name, file_id, added, seconds, total, thumb in rows:
             item = B.item_of_stream_dir(server_url, path)
             if not item or (wanted is not None and item not in wanted):
                 continue
-            stream = found.setdefault((path, name), StreamFile(item, []))
+            stream = found.setdefault((path, name),
+                                      StreamFile(item, [], (file_id, added or "")))
             if seconds is not None:
                 stream.marks.append(Mark(seconds, total or 0.0, thumb or "", path, name))
         return found
 
-    def apply(self, path: str, name: str, add: Sequence[Mark], remove: Iterable[int]) -> None:
+    def apply(self, path: str, name: str, add: Sequence[Mark],
+              remove: Iterable[int]) -> Optional[FileId]:
         """Insert ``add`` (a second already there stays as it is) and delete the user
         bookmarks at the whole seconds in ``remove``; every other row stays, also one the
         user set meanwhile. The path and files rows are made as Kodi's ``AddFile`` makes
-        them, if missing."""
+        them, if missing. Returns the file's identity, None without a file."""
         gone = sorted({int(s) for s in remove})
-        self._write(lambda conn: self._apply(conn, path, name, add, gone))
+        return self._write(lambda conn: self._apply(conn, path, name, add, gone))
 
     def wipe(self, server_url: str, item_ids: Iterable[str]) -> int:
         """Remove the user bookmarks of every stream of ``item_ids``; how many went."""
@@ -105,10 +111,10 @@ class KodiBookmarks:
             conn.close()
 
     def _apply(self, conn: sqlite3.Connection, path: str, name: str, add: Sequence[Mark],
-               gone: List[int]) -> None:
+               gone: List[int]) -> Optional[FileId]:
         file_id = self._file_id(conn, path, name, create=bool(add))
         if file_id is None:
-            return
+            return None
         for second in gone:
             conn.execute("DELETE FROM bookmark WHERE idFile = ? AND type = ? "
                          "AND CAST(timeInSeconds AS INTEGER) = ?", (file_id, USER, second))
@@ -120,6 +126,9 @@ class KodiBookmarks:
             "player, playerState, type) VALUES (?, ?, ?, ?, ?, '', ?)",
             [(file_id, float(m.seconds), float(m.total), m.thumb, PLAYER, USER)
              for m in add if int(m.seconds) not in there])
+        added = conn.execute("SELECT dateAdded FROM files WHERE idFile = ?",
+                             (file_id,)).fetchone()[0]
+        return file_id, added or ""
 
     def _file_id(self, conn: sqlite3.Connection, path: str, name: str,
                  create: bool) -> Optional[int]:
