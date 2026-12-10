@@ -408,6 +408,86 @@ msgctxt "#32200"
 msgid "That did not work, please try again"
 msgstr "Das hat nicht geklappt, bitte erneut versuchen"
 
+msgctxt "#32203"
+msgid "Add to playlist …"
+msgstr "Zu Playlist hinzufügen …"
+
+msgctxt "#32204"
+msgid "Add to playlists"
+msgstr "Zu Playlists hinzufügen"
+
+msgctxt "#32205"
+msgid "New playlist …"
+msgstr "Neue Playlist …"
+
+msgctxt "#32206"
+msgid "{name} (already in)"
+msgstr "{name} (schon drin)"
+
+msgctxt "#32207"
+msgid "Name of the new playlist"
+msgstr "Name der neuen Playlist"
+
+msgctxt "#32208"
+msgid "Added to {name}"
+msgstr "Zu {name} hinzugefügt"
+
+msgctxt "#32209"
+msgid "Added to {count} playlists"
+msgstr "Zu {count} Playlists hinzugefügt"
+
+msgctxt "#32210"
+msgid "Already in the chosen playlists"
+msgstr "Schon in den gewählten Playlists"
+
+msgctxt "#32211"
+msgid "Could not add it to: {names}"
+msgstr "Konnte nicht hinzugefügt werden zu: {names}"
+
+msgctxt "#32212"
+msgid "Nothing to add: the server lists no songs in it"
+msgstr "Nichts hinzuzufügen: Der Server führt darin keine Songs"
+
+msgctxt "#32213"
+msgid "Delete from server …"
+msgstr "Vom Server löschen …"
+
+msgctxt "#32214"
+msgid "Delete from server"
+msgstr "Vom Server löschen"
+
+msgctxt "#32215"
+msgid "Delete {name} on the server? Its files are removed from the server. This cannot be undone."
+msgstr "{name} auf dem Server löschen? Die Dateien werden vom Server entfernt. Das lässt sich nicht rückgängig machen."
+
+msgctxt "#32216"
+msgid "Delete {name} with {count} episodes on the server? Their files are removed from the server. This cannot be undone."
+msgstr "{name} mit {count} Episoden auf dem Server löschen? Die Dateien werden vom Server entfernt. Das lässt sich nicht rückgängig machen."
+
+msgctxt "#32217"
+msgid "Delete {name} with {count} songs on the server? Their files are removed from the server. This cannot be undone."
+msgstr "{name} mit {count} Songs auf dem Server löschen? Die Dateien werden vom Server entfernt. Das lässt sich nicht rückgängig machen."
+
+msgctxt "#32218"
+msgid "{name} deleted"
+msgstr "{name} gelöscht"
+
+msgctxt "#32219"
+msgid "The server could not delete it. Often it may not remove files in that folder."
+msgstr "Der Server konnte es nicht löschen. Oft darf er in diesem Ordner keine Dateien entfernen."
+
+msgctxt "#32220"
+msgid "Offer deleting from the server"
+msgstr "Löschen vom Server anbieten"
+
+msgctxt "#32221"
+msgid "Adds \"Delete from server …\" to the context menu of titles your Jellyfin user may delete. Deleting removes the files on the server, after a question."
+msgstr "Ergänzt „Vom Server löschen …“ im Kontextmenü von Titeln, die dein Jellyfin-Benutzer löschen darf. Löschen entfernt die Dateien auf dem Server, nach einer Rückfrage."
+
+msgctxt "#32222"
+msgid "Context menu"
+msgstr "Kontextmenü"
+
 msgctxt "#32201"
 msgid "jellybear.db is from a newer version. Please delete the file or update Jellybear."
 msgstr "jellybear.db ist von einer neueren Version. Bitte die Datei löschen oder Jellybear aktualisieren."

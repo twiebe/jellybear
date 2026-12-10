@@ -136,6 +136,8 @@ def _info(raw: dict, kind: Optional[str], runtime: int) -> Dict[str, object]:
     info = {k: v for k, v in values.items() if v not in (None, "", [])}
     # the sync's rule (signal.apply_user_data): Jellyfin counts plays of unplayed items too
     info["playcount"] = max(int(user.get("PlayCount") or 0), 1) if user.get("Played") else 0
+    if raw.get("CanDelete") is True:    # the user's right on the server; no tag reads it
+        info["can_delete"] = True
     return info
 
 

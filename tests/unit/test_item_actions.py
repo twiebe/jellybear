@@ -1,3 +1,4 @@
+import pytest
 import sqlite3
 
 from fakes import FakeMediaServer, FakeUi, http_error
@@ -39,8 +40,8 @@ class Rig:
             raise self.answer
         return self.answer
 
-    def menu(self):
-        self.actions.menu("movie", 7)
+    def menu(self, kodi_type="movie"):
+        self.actions.menu(kodi_type, 7)
 
 
 def texts(ui, kind):
@@ -57,12 +58,13 @@ def test_context_on_foreign_item_does_nothing():
 def test_favorite_label_follows_the_server_state():
     rig = Rig()
     rig.menu()
-    assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [str(strings.FAVORITE_ADD),
-                                                                 str(strings.REFRESH)])
+    assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [
+        str(strings.FAVORITE_ADD), str(strings.REFRESH), str(strings.PLAYLIST_ADD)])
     rig = Rig()
     rig.server.user_datas["m1"] = {"IsFavorite": True}
     rig.menu()
-    assert rig.ui.of("select")[0][2] == [str(strings.FAVORITE_REMOVE), str(strings.REFRESH)]
+    assert rig.ui.of("select")[0][2] == [str(strings.FAVORITE_REMOVE), str(strings.REFRESH),
+                                         str(strings.PLAYLIST_ADD)]
 
 
 def test_favorite_toggles_on_the_server():
@@ -82,7 +84,7 @@ def test_favorite_toggles_on_the_server():
 def test_back_does_nothing():
     rig = Rig()
     rig.menu()
-    assert [c[0] for c in rig.server.calls] == ["user_data"]
+    assert [c[0] for c in rig.server.calls] == ["user_data", "delete_target"]
     assert rig.ui.of("notify") == [] and rig.sent == []
 
 
@@ -168,3 +170,267 @@ def test_a_failed_lookup_says_to_try_again():
         rig.menu()
         assert rig.ui.of("notify") == [("notify", str(strings.TRY_AGAIN))]
         assert rig.server.calls == [] and rig.sent == []
+
+
+# add to playlist
+
+PLAYLIST = 2
+NEW = 0
+
+
+def lists(rig, **named):
+    """name=(media type, ids) -> playlist ids p_<name>."""
+    for name, (media, ids) in named.items():
+        rig.server.lists["p_" + name] = (name, media, list(ids))
+
+
+def labels(rig):
+    return rig.ui.of("multiselect")[0][2]
+
+
+@pytest.mark.parametrize("kind", ["tvshow", "season", "set"])
+def test_no_playlist_entry_for_shows_and_seasons(kind):
+    """A show or season would go in as today's episodes and never grow."""
+    rig = Rig()
+    rig.menu(kind)
+    assert str(strings.PLAYLIST_ADD) not in rig.ui.of("select")[0][2]
+
+
+def test_only_playlists_of_the_media_type_are_offered_by_name():
+    rig = Rig()
+    lists(rig, Zeta=("Video", []), songs=("Audio", []), alpha=("Video", ["x"]))
+    rig.ui.selects = [PLAYLIST]
+    rig.menu()
+    assert rig.ui.of("multiselect")[0][1] == str(strings.PLAYLIST_HEADING)
+    assert labels(rig) == [str(strings.PLAYLIST_NEW), "alpha", "Zeta"]
+
+
+def test_adds_to_every_ticked_playlist_and_tells_once():
+    rig = Rig()
+    lists(rig, a=("Video", []), b=("Video", ["x"]), c=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1, 3]]
+    rig.menu()
+    assert rig.server.lists["p_a"][2] == ["m1"] and rig.server.lists["p_c"][2] == ["m1"]
+    assert rig.server.lists["p_b"][2] == ["x"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_MANY))]
+    assert rig.sent == [{"op": "browse_drop", "connection_id": "c1"}]
+
+
+def test_a_playlist_that_holds_it_is_marked_and_skipped():
+    rig = Rig()
+    lists(rig, a=("Video", ["m1"]), b=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1]]
+    rig.menu()
+    assert labels(rig)[1] == str(strings.PLAYLIST_ALREADY)
+    assert not [c for c in rig.server.calls if c[0] == "add_to_playlist"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_HAD_IT))]
+    assert rig.sent == []
+
+
+def test_a_new_playlist_gets_the_media_type_and_the_title():
+    rig = Rig()
+    lists(rig, a=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[NEW, 1]]
+    rig.ui.inputs = ["  Friday  "]
+    rig.menu("musicvideo")
+    assert ("create_playlist", "Friday", "Video") in rig.server.calls
+    new = next(k for k, v in rig.server.lists.items() if v[0] == "Friday")
+    assert rig.server.lists[new][2] == ["m1"] and rig.server.lists["p_a"][2] == ["m1"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_MANY))]
+
+
+def test_a_new_playlist_without_a_name_adds_nothing():
+    rig = Rig()
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[NEW]]
+    rig.ui.inputs = [""]
+    rig.menu()
+    assert not [c for c in rig.server.calls if c[0] in ("create_playlist", "add_to_playlist")]
+    assert rig.ui.of("notify") == [] and rig.sent == []
+
+
+def test_back_or_nothing_ticked_adds_nothing():
+    for picks in (None, []):
+        rig = Rig()
+        lists(rig, a=("Video", []))
+        rig.ui.selects = [PLAYLIST]
+        rig.ui.multiselects = [picks]
+        rig.menu()
+        assert rig.server.lists["p_a"][2] == [] and rig.ui.of("notify") == []
+
+
+def test_an_album_goes_in_as_its_songs_without_repeats():
+    """Jellyfin would expand the album too, but it would add the songs a playlist already
+    holds a second time."""
+    rig = Rig()
+    rig.server.kids["m1"] = ["s1", "s2", "s3"]
+    lists(rig, mix=("Audio", ["s2"]), full=("Audio", ["s3", "s1", "s2"]), vid=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1, 2]]
+    rig.menu("album")
+    assert labels(rig) == [str(strings.PLAYLIST_NEW), str(strings.PLAYLIST_ALREADY), "mix"]
+    assert rig.server.lists["p_mix"][2] == ["s2", "s1", "s3"]
+    assert rig.server.lists["p_full"][2] == ["s3", "s1", "s2"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_ONE))]
+
+
+def test_an_empty_album_says_so():
+    rig = Rig()
+    rig.ui.selects = [PLAYLIST]
+    rig.menu("album")
+    assert rig.ui.of("multiselect") == []
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_NOTHING))]
+
+
+def test_another_users_playlist_is_not_offered():
+    rig = Rig()
+    lists(rig, mine=("Video", []), theirs=("Video", []))
+    rig.server.locked.add("p_theirs")
+    rig.ui.selects = [PLAYLIST]
+    rig.menu()
+    assert labels(rig) == [str(strings.PLAYLIST_NEW), "mine"]
+
+
+def test_a_refused_add_is_named_and_the_others_still_go_in():
+    rig = Rig()
+    lists(rig, a=("Video", []), b=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1, 2]]
+    rig.server.fail_on["add_to_playlist"] = http_error(500)
+    rig.menu()
+    assert rig.server.lists["p_b"][2] == ["m1"]
+    assert texts(rig.ui, "ok") == [(str(strings.TITLE), str(strings.PLAYLIST_FAILED))]
+    assert rig.sent == [{"op": "browse_drop", "connection_id": "c1"}]
+
+
+def test_a_lost_server_while_listing_playlists_says_unreachable():
+    rig = Rig()
+    rig.ui.selects = [PLAYLIST]
+    rig.server.fail_on["playlists"] = ConnectionLost("down")
+    rig.menu()
+    assert texts(rig.ui, "ok") == [(str(strings.TITLE), str(strings.SERVER_UNREACHABLE))]
+
+
+def test_a_browse_line_goes_straight_to_the_playlists_without_the_mapping():
+    rig = Rig()
+    lists(rig, s=("Audio", []))
+    rig.ui.multiselects = [[1]]
+    rig.actions.add_to_playlist(REF, "song")
+    assert rig.looked == [] and rig.ui.of("select") == []
+    assert rig.server.lists["p_s"][2] == ["m1"]
+
+
+def test_the_service_down_still_adds():
+    rig = Rig(answer=ipc.IpcError("down"))
+    lists(rig, a=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1]]
+    rig.menu()
+    assert rig.server.lists["p_a"][2] == ["m1"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_ONE))]
+
+
+# delete from the server
+
+DELETE = 3      # after favourite, refresh and playlist on a movie
+
+
+def deletable(rig, title="Kdev Alpha", count=0, item="m1"):
+    rig.server.targets[item] = (title, True, count)
+
+
+def test_no_delete_entry_without_the_right_or_with_the_setting_off():
+    rig = Rig()
+    rig.menu()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+    rig = Rig()
+    deletable(rig)
+    rig.actions = ItemActions(rig._lookup, rig._api_for, rig.ui, rig._request,
+                              offer_delete=lambda: False)
+    rig.menu()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+    assert not [c for c in rig.server.calls if c[0] == "delete_target"]
+
+
+@pytest.mark.parametrize("kind", ["movie", "episode", "season", "tvshow", "musicvideo",
+                                  "song", "album"])
+def test_the_delete_entry_on_every_kind_the_server_lets_go(kind):
+    rig = Rig()
+    deletable(rig)
+    rig.menu(kind)
+    assert rig.ui.of("select")[0][2][-1] == str(strings.DELETE_ENTRY)
+
+
+def test_no_means_nothing_is_deleted():
+    rig = Rig()
+    deletable(rig)
+    rig.ui.selects = [DELETE]
+    rig.ui.yesnos = [False]
+    rig.menu()
+    (_, heading, text, default_yes), = rig.ui.of("yesno")
+    assert heading == str(strings.DELETE_HEADING) and text == str(strings.DELETE_ONE)
+    assert default_yes is False
+    assert rig.server.deleted == [] and rig.sent == []
+
+
+def test_yes_deletes_and_kodi_lets_go_at_once():
+    rig = Rig()
+    deletable(rig)
+    rig.ui.selects = [DELETE]
+    rig.ui.yesnos = [True]
+    rig.menu()
+    assert rig.server.deleted == ["m1"]
+    assert rig.sent == [{"op": "item_deleted", "connection_id": "c1", "item_ids": ["m1"]}]
+    assert rig.ui.of("gone") == [("gone",)]
+    assert rig.ui.of("notify") == [("notify", str(strings.DELETED))]
+
+
+@pytest.mark.parametrize("kind, question", [("season", strings.DELETE_EPISODES),
+                                            ("tvshow", strings.DELETE_EPISODES),
+                                            ("album", strings.DELETE_SONGS)])
+def test_a_folder_names_its_count_and_takes_all_below_along(kind, question):
+    rig = Rig()
+    deletable(rig, count=3)
+    rig.server.below["m1"] = ["s1", "e1", "e2", "e3"]
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, kind)
+    assert rig.ui.of("yesno")[0][2] == str(question)
+    assert rig.server.deleted == ["m1"]
+    assert rig.sent[0]["item_ids"] == ["m1", "s1", "e1", "e2", "e3"]
+
+
+def test_a_refusal_says_so_and_kodi_keeps_the_title():
+    rig = Rig()
+    deletable(rig)
+    rig.server.fail_on["delete_item"] = http_error(500)
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, "movie")
+    assert texts(rig.ui, "ok") == [(str(strings.DELETE_HEADING), str(strings.DELETE_FAILED))]
+    assert rig.sent == [] and rig.ui.of("gone") == []
+
+
+def test_a_browse_line_checks_the_right_again():
+    rig = Rig()
+    rig.actions.delete(REF, "movie")
+    assert rig.ui.of("yesno") == [] and rig.server.deleted == []
+    assert rig.ui.of("notify") == [("notify", str(strings.SERVER_REFUSED))]
+
+
+def test_an_artist_or_a_set_is_never_deleted():
+    for kind in ("artist", "set"):
+        rig = Rig()
+        deletable(rig)
+        rig.ui.yesnos = [True]
+        rig.actions.delete(REF, kind)
+        assert rig.server.deleted == [] and rig.ui.of("yesno") == []
+
+
+def test_the_service_down_still_deletes_and_refreshes():
+    rig = Rig(answer=ipc.IpcError("down"))
+    deletable(rig)
+    rig.ui.yesnos = [True]
+    rig.actions.delete(REF, "movie")
+    assert rig.server.deleted == ["m1"] and rig.ui.of("gone") == [("gone",)]

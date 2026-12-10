@@ -7,6 +7,8 @@ from typing import Dict, List, Optional, Protocol, Sequence, Tuple
 
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
+from jellybear.domain.deleting import Target
+from jellybear.domain.playlists import Playlist
 
 
 class MediaServer(Protocol):
@@ -51,6 +53,25 @@ class MediaServer(Protocol):
         """Search for missing metadata; ServerRefused 403 for a non-admin."""
     def ancestor_ids(self, item_id: str) -> List[str]:
         """Ids of the item's parents up to the root, library view included."""
+
+    # playlists of the user
+    def playlists(self) -> List[Playlist]: ...
+    def playlist_item_ids(self, playlist_id: str) -> List[str]:
+        """The ids in the playlist, in its order (repeats kept)."""
+    def create_playlist(self, name: str, media_type: str) -> str:
+        """A new empty playlist of the user; its id."""
+    def add_to_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        """Appended in this order."""
+    def child_ids(self, folder_id: str) -> List[str]:
+        """The ids of a folder's titles (an album's songs), in server order."""
+
+    # deleting on the server
+    def delete_target(self, item_id: str) -> Target:
+        """Its name, whether this user may delete it, and the titles a folder holds."""
+    def descendant_ids(self, item_id: str) -> List[str]:
+        """Every item below a folder (seasons and episodes of a series, songs of an album)."""
+    def delete_item(self, item_id: str) -> None:
+        """Remove the item and its files on the server; a folder with all below it."""
 
     def segments(self, item_id: str) -> List[Segment]: ...
     def play_source(self, item_id: str, max_bitrate: Optional[int] = None) -> PlaySource:

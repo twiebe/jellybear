@@ -53,9 +53,11 @@ def test_addon_xml_has_the_context_item():
     assert item.find("label").text == "32190"
     visible = item.find("visible").text
     assert "plugin://plugin.video.jellybear/" in visible
-    for kind in ("movie", "tvshow", "season", "episode", "musicvideo"):
+    for kind in ("movie", "tvshow", "season", "episode", "musicvideo", "song", "album"):
         assert "ListItem.DBTYPE,%s)" % kind in visible
-    assert "+ !String.IsEmpty(ListItem.DBID)" in visible  # not on browse entries (no library id)
+    # not on browse entries (no library id); a library album has no path to tell it by
+    assert visible.startswith("!String.IsEmpty(ListItem.DBID) + [")
+    assert visible.endswith("| String.IsEqual(ListItem.DBTYPE,album)]")
     assert (ADDON / "context.py").is_file()
 
 

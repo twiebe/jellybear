@@ -355,7 +355,9 @@ def build_item_actions(make_client=None, ui=None):
     def label_of(cid: str) -> str:
         conn, _ = _stored_connection(where, cid, 2)
         return cid if conn is None else connection_label(conn, strings.text)
-    return ItemActions(lookup, api_for, ui or KodiUi(), label_of=label_of)
+    from .adapters.kodi.settings import KodiSettings
+    return ItemActions(lookup, api_for, ui or KodiUi(), label_of=label_of,
+                       offer_delete=KodiSettings().offer_delete)
 
 
 # service process
@@ -654,6 +656,13 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         op = msg.get("op")
         if op == "browse":              # here on the IPC thread; never waits for the loop
             return browse_answer(msg)
+        if op in ("browse_drop", "item_deleted"):    # changed from the context menu
+            cid = msg.get("connection_id")
+            if not isinstance(cid, str):
+                return {"ok": False, "error": "bad request"}
+            browse.drop(cid)
+            if op == "browse_drop":
+                return {"ok": True}
         if op == "connections_changed":
             browse.clear()
         return service.handle_ipc(msg)

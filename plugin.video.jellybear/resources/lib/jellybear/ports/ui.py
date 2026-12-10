@@ -1,7 +1,7 @@
 """What the app shows the user."""
 from __future__ import annotations
 
-from typing import Optional, Protocol, Sequence
+from typing import List, Optional, Protocol, Sequence
 
 
 class UiPort(Protocol):
@@ -33,6 +33,13 @@ class UiPort(Protocol):
         are never returned. ``marked`` None: ``preselect`` focuses and marks a row. Given
         (may be empty): exactly those rows carry the marker and ``preselect`` only places
         the focus."""
+
+    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
+        """The indexes ticked and confirmed, None for back."""
+
+    def gone(self) -> None:
+        """The title the menu was opened on is gone: close its info dialog, list the folder
+        again."""
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         """The typed text; "" for back (Kodi cannot tell back from an empty entry)."""

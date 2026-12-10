@@ -2164,6 +2164,34 @@ def test_retry_where_every_run_failed_gives_no_count(rig):
     assert rig.notified == [str(strings.SERVER_UNREACHABLE)]
 
 
+# item_deleted (the context menu deleted on the server)
+
+
+def test_a_deleted_item_leaves_kodi_with_the_next_flush(rig):
+    from jellybear.domain.events import ChangeKind
+    rig.started()
+    msg = {"op": "item_deleted", "connection_id": "c1", "item_ids": ["s1", "e1"]}
+    assert rig.service.handle_ipc(msg) == {"ok": True}
+    rig.service.cycle()
+    pending = rig.service._rts["c1"].buffer._pending
+    assert {r.item_id: c.kind for r, c in pending.items()} == {
+        "s1": ChangeKind.REMOVED, "e1": ChangeKind.REMOVED}
+
+
+def test_item_deleted_needs_ids_and_does_nothing_without_sync(tmp_path, rig):
+    rig.started()
+    assert rig.service.handle_ipc({"op": "item_deleted", "connection_id": "c1",
+                                   "item_ids": [""]})["ok"] is False
+    assert rig.service.handle_ipc({"op": "item_deleted", "connection_id": "c1"})["ok"] is False
+    assert rig.commands.empty()
+    (tmp_path / "off").mkdir()
+    r = Rig(tmp_path / "off", sync_enabled=False)
+    assert r.service.handle_ipc({"op": "item_deleted", "connection_id": "c1",
+                                 "item_ids": ["m1"]}) == {"ok": True}
+    assert r.commands.empty()
+    r.mapping.close()
+
+
 # refresh_item (the context menu)
 
 

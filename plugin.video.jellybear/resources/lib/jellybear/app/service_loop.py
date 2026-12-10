@@ -32,7 +32,7 @@ from typing import (Callable, Collection, Dict, Iterable, List, Optional, Sequen
 from .. import log, strings
 from ..domain import gate
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError
-from ..domain.events import Change
+from ..domain.events import Change, ChangeKind
 from ..domain.gate import KodiState
 from ..domain.model import Connection, ItemRef, Library, Mode
 from ..ports.clock import Clock
@@ -90,7 +90,7 @@ class _RetryRun:
 class Command:
     """Work for the loop from another thread. ``op``: socket (value: (generation, up)),
     restart, socket_auth (value: generation), catch_up (value: reason), auth, rebuild,
-    connections_changed, strangers (value: connection ids)."""
+    connections_changed, strangers (value: connection ids), deleted (value: item ids)."""
 
     op: str
     connection_id: str = ""
@@ -533,6 +533,8 @@ class Service:
         if op == "connections_changed":
             self._commands.put(Command("connections_changed"))
             return {"ok": True}
+        if op == "item_deleted":
+            return self._ipc_deleted(msg.get("connection_id"), msg.get("item_ids"))
         if op == "move_jellyfin_kodi":
             return self._ipc_move()
         if op == "remove_strangers":
@@ -676,6 +678,12 @@ class Service:
             self._retry_due = True
         elif cmd.op == "refresh":
             self._refresh_due.add(ItemRef(cmd.connection_id, str(cmd.value)))
+        elif cmd.op == "deleted":
+            rt = self._rts.get(cmd.connection_id)
+            if rt is not None and not rt.leaving:
+                for item_id in cmd.value:     # type: ignore[union-attr]
+                    rt.buffer.add(Change(ItemRef(cmd.connection_id, item_id),
+                                         ChangeKind.REMOVED))
         elif cmd.op == "connections_changed":
             self._reload()
         elif cmd.op == "strangers":
@@ -1259,6 +1267,16 @@ class Service:
         if ok:
             rt.outage = False
         return ok and not rt.parts.sync.catch_up_failed
+
+    def _ipc_deleted(self, cid, item_ids) -> dict:
+        """Deleted on the server from the context menu: the synced rows go with the next
+        flush, as if the server had announced it. Its later announcement finds nothing."""
+        if not (isinstance(cid, str) and isinstance(item_ids, list)
+                and all(isinstance(i, str) and i for i in item_ids)):
+            return {"ok": False, "error": "bad request"}
+        if self._sync_enabled:
+            self._commands.put(Command("deleted", cid, tuple(item_ids)))
+        return {"ok": True}
 
     def _hold(self, rt: _Runtime, held) -> None:
         """Changes held back by playback go into the buffer for a later flush."""

@@ -14,6 +14,7 @@ import xbmcplugin
 
 from jellybear import log, strings
 from jellybear.adapters.kodi import browse_view, check_exists, filter_dialog, ipc
+from jellybear.adapters.kodi.settings import KodiSettings
 from jellybear.adapters.kodi_db.sql_video import PLAY_KINDS
 from jellybear.app import jellyfin_kodi_move
 from jellybear.app.connection_service import connection_label
@@ -22,6 +23,7 @@ from jellybear.domain.addon import PLAY_URL, PLUGIN_URL, SHOW_URL
 from jellybear.domain import browse_filter
 from jellybear.domain.browse import Listing, listing_from_json
 from jellybear.domain.errors import AuthRejected, ConnectionLost, ServerRefused
+from jellybear.domain.model import ItemRef
 from jellybear.ports.mapping_store import MappingUnusable
 
 _LOG = log.get("router")
@@ -461,7 +463,8 @@ def _show(handle, listing, page_url, text, lead=None, offer=None) -> None:
         line = xbmcgui.ListItem(label=label)
         line.setProperty("IsPlayable", "false")
         xbmcplugin.addDirectoryItem(handle, url, line, isFolder=False)
-    browse_view.show(handle, listing or Listing("files", ()), page_url, text, offer)
+    browse_view.show(handle, listing or Listing("files", ()), page_url, text, offer,
+                     offer_delete=KodiSettings().offer_delete())
 
 
 def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
@@ -569,9 +572,39 @@ def _play_song(query: str, request, ui, connections, browse, browse_choices, tex
     browse_view.play_song(listing, cid, item, title)
 
 
+def _default_item_actions():
+    from jellybear import composition
+    return composition.build_item_actions()
+
+
+def _line_of(query: str):
+    """(ref, Kodi media type) of a Browse line's own menu call; None when malformed."""
+    values = parse_qs(query.lstrip("?"))
+    cid, item, kind = (values.get(k, [""])[0] for k in ("connection", "item", "kind"))
+    return (ItemRef(cid, item), kind) if cid and item and kind else None
+
+
+def _add_to_playlist(query: str, item_actions) -> None:
+    """A Browse line's "Add to playlist …": its ids and Kodi media type ride in the URL."""
+    line = _line_of(query)
+    if line is None:
+        _LOG.warning("add_to_playlist with bad ids")
+        return
+    item_actions().add_to_playlist(*line)
+
+
+def _delete(query: str, item_actions) -> None:
+    """A Browse line's "Delete from server …"."""
+    line = _line_of(query)
+    if line is None:
+        _LOG.warning("delete with bad ids")
+        return
+    item_actions().delete(*line)
+
+
 def handle_action(argv: List[str], handle: int, request=ipc.request, connections=None,
                   ui=None, failures=None, browse=None, browse_choices=None, text=None,
-                  browse_connections=None, move=None) -> bool:
+                  browse_connections=None, move=None, item_actions=None) -> bool:
     """`?action=...` calls and the plugin root. Return True when handled."""
     url = argv[0] if argv else ""
     query = argv[2] if len(argv) > 2 else ""
@@ -595,6 +628,10 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _play_song(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == browse_view.FILTER_ACTION:
         _filter(query, request, ui, browse_connections, browse, browse_choices, text)
+    elif action == browse_view.PLAYLIST_ACTION:
+        _add_to_playlist(query, item_actions or _default_item_actions)
+    elif action == browse_view.DELETE_ACTION:
+        _delete(query, item_actions or _default_item_actions)
     elif action == "move":
         _move(request, ui or _default_ui(), move)
     elif action in (UNUSABLE, browse_view.NOOP_ACTION):

@@ -408,6 +408,86 @@ msgctxt "#32200"
 msgid "That did not work, please try again"
 msgstr ""
 
+msgctxt "#32203"
+msgid "Add to playlist …"
+msgstr ""
+
+msgctxt "#32204"
+msgid "Add to playlists"
+msgstr ""
+
+msgctxt "#32205"
+msgid "New playlist …"
+msgstr ""
+
+msgctxt "#32206"
+msgid "{name} (already in)"
+msgstr ""
+
+msgctxt "#32207"
+msgid "Name of the new playlist"
+msgstr ""
+
+msgctxt "#32208"
+msgid "Added to {name}"
+msgstr ""
+
+msgctxt "#32209"
+msgid "Added to {count} playlists"
+msgstr ""
+
+msgctxt "#32210"
+msgid "Already in the chosen playlists"
+msgstr ""
+
+msgctxt "#32211"
+msgid "Could not add it to: {names}"
+msgstr ""
+
+msgctxt "#32212"
+msgid "Nothing to add: the server lists no songs in it"
+msgstr ""
+
+msgctxt "#32213"
+msgid "Delete from server …"
+msgstr ""
+
+msgctxt "#32214"
+msgid "Delete from server"
+msgstr ""
+
+msgctxt "#32215"
+msgid "Delete {name} on the server? Its files are removed from the server. This cannot be undone."
+msgstr ""
+
+msgctxt "#32216"
+msgid "Delete {name} with {count} episodes on the server? Their files are removed from the server. This cannot be undone."
+msgstr ""
+
+msgctxt "#32217"
+msgid "Delete {name} with {count} songs on the server? Their files are removed from the server. This cannot be undone."
+msgstr ""
+
+msgctxt "#32218"
+msgid "{name} deleted"
+msgstr ""
+
+msgctxt "#32219"
+msgid "The server could not delete it. Often it may not remove files in that folder."
+msgstr ""
+
+msgctxt "#32220"
+msgid "Offer deleting from the server"
+msgstr ""
+
+msgctxt "#32221"
+msgid "Adds \"Delete from server …\" to the context menu of titles your Jellyfin user may delete. Deleting removes the files on the server, after a question."
+msgstr ""
+
+msgctxt "#32222"
+msgid "Context menu"
+msgstr ""
+
 msgctxt "#32201"
 msgid "jellybear.db is from a newer version. Please delete the file or update Jellybear."
 msgstr ""

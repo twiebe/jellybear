@@ -1461,3 +1461,37 @@ def test_song_rows_name_their_list_without_a_start():
     b = Browse({("c1", "children/p"): Listing("songs", (song_entry("s7", 7),))})
     browse_run(BR + "c1/p", b)
     assert "&list=children/p&title=" in shown()[0][0]
+
+
+class _Actions:
+    def __init__(self):
+        self.added = []
+        self.deleted = []
+
+    def add_to_playlist(self, ref, kind):
+        self.added.append((ref, kind))
+
+    def delete(self, ref, kind):
+        self.deleted.append((ref, kind))
+
+
+def test_the_playlist_action_hands_the_line_to_the_item_actions():
+    from jellybear.domain.model import ItemRef
+    actions = _Actions()
+    query = "?action=add_to_playlist&connection=c1&item=i9&kind=album"
+    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
+    assert actions.added == [(ItemRef("c1", "i9"), "album")]
+    assert router.handle_action([ROOT, "-1", "?action=add_to_playlist&connection=c1"], -1,
+                                item_actions=lambda: actions)
+    assert len(actions.added) == 1
+
+
+def test_the_delete_action_hands_the_line_to_the_item_actions():
+    from jellybear.domain.model import ItemRef
+    actions = _Actions()
+    query = "?action=delete&connection=c1&item=i9&kind=tvshow"
+    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
+    assert actions.deleted == [(ItemRef("c1", "i9"), "tvshow")]
+    router.handle_action([ROOT, "-1", "?action=delete&item=i9"], -1,
+                         item_actions=lambda: actions)
+    assert len(actions.deleted) == 1

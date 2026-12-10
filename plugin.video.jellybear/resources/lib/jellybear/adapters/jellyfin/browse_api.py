@@ -19,7 +19,7 @@ TIMEOUT = (5, 15)   # connect, read: inside the plugin's IPC wait, so a slow ser
 BROWSE_FIELDS = ("Overview,Genres,Studios,ProviderIds,DateCreated,PremiereDate,ProductionYear,"
                  "OfficialRating,CommunityRating,MediaStreams,MediaSources,ChildCount,"
                  "RecursiveItemCount,SeriesName,Taglines,Tags,ProductionLocations,"
-                 "OriginalTitle,RemoteTrailers")
+                 "OriginalTitle,RemoteTrailers,CanDelete")
 # Cast and crew only for a folder of one page (a season, a small collection): measured in
 # kdev, People tripled the read of a 1000-title folder with only 5 people a title, and real
 # titles carry 20 to 50 (docs/browse-filter.md).
