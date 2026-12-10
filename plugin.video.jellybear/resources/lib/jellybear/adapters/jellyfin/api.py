@@ -238,6 +238,23 @@ class JellyfinApi:
         self._client.post("/UserItems/%s/UserData" % item_id, json=body,
                           params={"userId": self._user_id})
 
+    def custom_prefs(self, prefs_id: str, client: str) -> Dict[str, Optional[str]]:
+        """CustomPrefs of the user's DisplayPreferences ``prefs_id`` for ``client``; the
+        server mixes in keys of its own (``tvhome``, ``skipBackLength`` ...)."""
+        answer = self._client.get("/DisplayPreferences/%s" % prefs_id,
+                                  {"userId": self._user_id, "client": client}) or {}
+        return dict(answer.get("CustomPrefs") or {})
+
+    def set_custom_prefs(self, prefs_id: str, client: str,
+                         prefs: Dict[str, str]) -> None:
+        """Replaces all CustomPrefs of ``prefs_id`` and ``client`` (the server deletes the
+        old set and writes this one)."""
+        self._client.post("/DisplayPreferences/%s" % prefs_id, json={
+            "Id": prefs_id, "Client": client, "CustomPrefs": prefs, "SortBy": "SortName",
+            "SortOrder": "Ascending", "RememberIndexing": False, "RememberSorting": False,
+            "ScrollDirection": "Horizontal", "ShowBackdrop": True, "ShowSidebar": False},
+            params={"userId": self._user_id, "client": client})
+
     def unmark_played(self, item_id: str) -> None:
         self._client.delete("/UserPlayedItems/%s" % item_id, {"userId": self._user_id})
 
