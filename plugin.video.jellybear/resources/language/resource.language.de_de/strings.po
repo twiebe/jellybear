@@ -711,3 +711,15 @@ msgstr "Kein Limit"
 msgctxt "#32331"
 msgid "{mode} · Browse only"
 msgstr "{mode} · nur Durchsuchen"
+
+msgctxt "#32332"
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+msgctxt "#32333"
+msgid "Back up bookmarks on the server"
+msgstr "Lesezeichen auf dem Server sichern"
+
+msgctxt "#32334"
+msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
+msgstr "Bewahrt die Lesezeichen, die du beim Schauen setzt, auch auf deinem Jellyfin-Server auf: So kommen sie nach einer neuen Kodi-Datenbank zurück und erreichen deine anderen Kodi-Geräte. Ein Lesezeichen, das du löschst, verschwindet auch dort."

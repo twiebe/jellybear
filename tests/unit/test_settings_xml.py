@@ -26,7 +26,7 @@ def test_settings_xml_has_exactly_the_v01_options():
     assert r.get("version") == "1"
     by_id = {s.get("id"): s for s in settings()}
     assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS,
-                          "playback.max_bitrate", "context.delete"}
+                          "playback.max_bitrate", "bookmarks.server", "context.delete"}
     assert [by_id[i].findtext("default") for i in SEGMENTS] == ["0", "0", "0", "2", "1"]
     for i in SEGMENTS:
         s = by_id[i]
@@ -43,10 +43,11 @@ def test_categories_in_order_with_their_settings():
     cats = list(root().iter("category"))
     assert [label(c) for c in cats] == ["Verbindung", "Wiedergabe", "Kontextmenü", "Erweitert"]
     assert [[s.get("id") for s in c.iter("setting")] for c in cats] == [
-        ["connection.setup"], SEGMENTS + ["playback.max_bitrate"], ["context.delete"],
+        ["connection.setup"], SEGMENTS + ["playback.max_bitrate", "bookmarks.server"],
+        ["context.delete"],
         ["library.rebuild"]]
     groups = [g for g in cats[1].iter("group")]
-    assert [label(g) for g in groups] == ["Überspringen", "Streaming"]
+    assert [label(g) for g in groups] == ["Überspringen", "Streaming", "Lesezeichen"]
 
 
 def test_max_bitrate_is_a_spinner_from_no_limit_up():
@@ -90,4 +91,11 @@ def test_deleting_is_offered_by_default():
     s = next(x for x in settings() if x.get("id") == "context.delete")
     assert s.get("type") == "boolean" and s.findtext("default") == "true"
     assert label(s) == "Löschen vom Server anbieten"
+    assert s.find("control").get("type") == "toggle"
+
+
+def test_bookmarks_are_backed_up_by_default():
+    s = next(x for x in settings() if x.get("id") == "bookmarks.server")
+    assert s.get("type") == "boolean" and s.findtext("default") == "true"
+    assert label(s) == "Lesezeichen auf dem Server sichern"
     assert s.find("control").get("type") == "toggle"
