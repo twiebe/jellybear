@@ -65,3 +65,23 @@ def test_replace_read_and_wipe():
     assert KB.read(conn, SERVER) == {}
     # the resume point stays
     assert conn.execute("SELECT count(*) FROM bookmark WHERE type = 1").fetchone()[0] == 1
+
+
+def test_stable_key_follows_jellyfins_user_data_keys():
+    # seen on Jellyfin 12.3: The Matrix answers UserData.Key "603", a movie without
+    # provider ids its id, a BulkShow episode "<series id>001001"
+    assert B.stable_key("movie", ITEM, {"Imdb": "tt0133093", "Tmdb": "603"}) == "movie/tmdb/603"
+    assert B.stable_key("movie", ITEM, {"Imdb": "tt0133093"}) == "movie/imdb/tt0133093"
+    assert B.stable_key("movie", ITEM.upper(), {}) == "movie/id/" + ITEM
+    assert B.stable_key("musicvideo", ITEM, {}) == "musicvideo/id/" + ITEM
+    assert B.stable_key("episode", ITEM, {}, "S" * 32, {"Tvdb": "81189", "Imdb": "tt0903747"},
+                        1, 2) == "episode/tvdb/81189/001002"
+    assert B.stable_key("episode", ITEM, {}, "ab" * 16, {}, 10, 3) == \
+        "episode/series/%s/010003" % ("ab" * 16)
+    assert B.stable_key("episode", ITEM, {}, "ab" * 16, {}, None, 3) == "episode/id/" + ITEM
+
+
+def test_from_prefs_takes_stable_keys():
+    prefs = {"movie/tmdb/603": "5", "episode/series/%s/001001" % ITEM: "7", "tvhome": "1",
+             "landing/x/y": "3"}
+    assert set(B.from_prefs(prefs)) == {"movie/tmdb/603", "episode/series/%s/001001" % ITEM}

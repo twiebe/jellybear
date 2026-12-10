@@ -22,7 +22,9 @@ changes: another server address, or a transcode instead of a direct play.
 So the feature is "bookmarks follow you across boxes and reinstalls", and its shape is:
 
 - **Store:** one DisplayPreferences document per user, id `jellybear-bookmarks`, client
-  `jellybear`, `CustomPrefs` = item id → `"106,331"` (whole seconds, ascending).
+  `jellybear`, `CustomPrefs` = stable key → `"106,331"` (whole seconds, ascending). The key
+  follows Jellyfin's own user data key, e.g. `movie/tmdb/603`, so it survives a re-created
+  item the way watched state does (see 6).
 - **Write to the server** after playback stops: read the item's local bookmarks, merge
   three-way against what was last synced (kept in `jellybear.db`), POST the full document.
 - **Write to Kodi** when an item is resolved for playback, before `setResolvedUrl`: the
@@ -62,7 +64,7 @@ without a length (model snapshot). No validation of custom keys except these, wh
 controller takes out of the set: `chromecastVersion`, `skipForwardLength`, `skipBackLength`,
 `enableNextVideoInfoOverlay`, `dashboardTheme`, `tvhome`, `homesection*`, and `landing-*`
 with a value that is no view type (lines 146-208). The GET mixes the server's own keys back
-in (lines 81-91), so a reader keeps only 32-hex keys (`domain/bookmarks.from_prefs`).
+in (lines 81-91), so a reader keeps only keys of ours (`domain/bookmarks.from_prefs`).
 
 **Who could overwrite it:**
 
@@ -219,7 +221,8 @@ When Jellybear reads:
   for a box that loses power while playing.
 
 Reconciliation, per item, with `base` = the seconds both sides held after the last sync
-(new table in `jellybear.db`, key `(connection_id, item_id)`):
+(new table in `jellybear.db`, key `(connection_id, stable key)`, with the item ids seen for
+it):
 
     merged = (base ∩ local ∩ server) ∪ (local − base) ∪ (server − base)
 
@@ -233,24 +236,104 @@ are whole: Kodi itself matches a bookmark within ±0.5 s (`AddBookMarkToFile`).
 
 On branch `research/bookmarks`:
 
-- `domain/bookmarks.py`: encode/decode, `from_prefs`, `merge`, stream key parsing, Kodi's CRC.
+- `domain/bookmarks.py`: encode/decode, `stable_key`, `from_prefs`, `merge`, stream key
+  parsing, Kodi's CRC.
 - `adapters/kodi_db/bookmarks.py`: read every user bookmark of one server by item id, replace
   the bookmarks of one stream key (makes the path/files rows like Kodi's `AddFile`), wipe.
 - `adapters/jellyfin/api.py`: `custom_prefs`, `set_custom_prefs`.
-- `tools/bookmarks_proto.py --instance W --item ID show|backup|wipe|restore [--thumbs keep|none|url:URL]`.
+- `tools/bookmarks_proto.py --instance W --item ID show|backup|wipe|restore [--thumbs keep|none|url:URL] [--kodi-item OLD_ID]`
+  (server key = `stable_key` of `--item`; `--kodi-item` reads the Kodi rows of an older id).
 - `tests/unit/test_bookmarks.py`.
 
 Run for Kdev Alpha on `bm-0` (Kodi 21): backup → server `{"334c…": "106,331"}`, wipe →
 dialog empty (`k21-1-wiped.png`), restore → both bookmarks back (`k21-2…`, `k21-3…`,
 `k21-4…`). The same on `bm22-0` (Kodi 22): `k22-1-wiped.png`, `k22-2-restored-no-thumb.png`,
 `k22-4-restored-url-thumb.png`; Kodi's own thumb is not found there by name, as expected.
+(The Kdev Alpha runs predate `stable_key` and used the item id as key.) The re-created item
+run is in 6.
+
+## 6. A key that survives a re-created item
+
+Jellyfin gives an item a new id when its path changes (file or folder moved or renamed). It
+keeps watched and resume state across that by the user data key: when an item goes, its
+`UserData` rows move to a placeholder item with a retention date
+([ItemPersistenceService](https://github.com/jellyfin/jellyfin/blob/v12.3/Jellyfin.Server.Implementations/Item/ItemPersistenceService.cs)
+lines 94-132), a new item takes back the rows of its keys (`ReattachUserDataAsync`, line 221),
+and the cleanup task drops what is left after 90 days (`CleanupUserDataTask`).
+
+**The keys** (`GetUserDataKeys`, first one wins):
+
+| Item | Key list | Source |
+|---|---|---|
+| any | item id | `BaseItem.cs` line 1766 |
+| movie, music video, video (not an extra) | Tmdb, Imdb, item id | `Video.cs` lines 293-330 |
+| series | Custom, Tvdb, Imdb, series id | `Series.cs` lines 183-202 |
+| episode with season and number | each series key but the id (or the series id alone) + `SSSEEE`, then item id | `Episode.cs` lines 162-188 |
+
+Seen in `/Items` answers on `bm-0` (`UserData.Key`): The Matrix (Tmdb 603, Imdb
+tt0133093) → `603`; Bulk 0000 without provider ids → its id with dashes
+`6fb78583-abfc-2c73-1e97-6acea9eb1c06`; BulkShow 32 S01E01, series without provider ids →
+`498e4ca7-dd7a-30ac-1fda-ccc9a9ae3562001001` (series id + `001001`). The worker has no music
+video or home video library; both are `Video` subclasses without provider ids in practice,
+so their key is the item id.
+
+**`UserData.Key` of the answer is not reliable.** `SaveUserData` writes one row per key and
+leaves the cache with the *last* key, the item id (`UserDataManager.cs` lines 50-90).
+Tested: Scratch Tmdb answered `990001` before and `47a4655e-c121-…` (its id) right after a
+`POST /UserItems/{id}/UserData`; Jellyfin's database then held rows under `990001`,
+`tt9900001` and the id. So Jellybear computes the key itself from `ProviderIds`, `SeriesId`,
+the series' `ProviderIds`, `ParentIndexNumber` and `IndexNumber`, as Jellyfin does
+(`domain/bookmarks.stable_key`), and puts the kind in front: `movie/tmdb/603`,
+`episode/tvdb/81189/001002`, `episode/series/<series id>/001001`, `movie/id/<id>`. The sync
+already reads these fields.
+
+**Re-creation test** (`bm-0`, library "Scratch Movies" under Jellyfin's config folder, two
+copies of a test file, one with an NFO giving Tmdb 990001 / Imdb tt9900001):
+
+| | before | after moving both folders into `moved/` and a scan |
+|---|---|---|
+| Scratch Tmdb id | `47a4655ec1214b175620d4c07730e26c` | `7a6a47c2ebfe28edee46fa3d0461638b` |
+| its key, resume | `990001`, 200 s | `990001`, 200 s (reattached) |
+| Scratch Plain id | `58df0ba6ef82aaa860082d2508a55c32` | `e8faa89b1ad94df8f26013d484d956de` |
+| its key, resume | its id, 200 s | the new id, 0 (lost) |
+
+Jellyfin's `UserData` afterwards: the rows of key `990001` and `tt9900001` belong to the new
+item; the rows of both old ids sit on the placeholder item with a retention date. Removing
+the library and adding it again with the same folder kept both ids (an id derives from the
+path), so only a changed path re-creates.
+
+**On the Kodi side** the old bookmarks stay where they were: files rows
+`http://jellyfin:8096/Videos/47a4655e…/stream` and `…/58df0ba6…/stream` with their bookmark
+(127 s each), not deleted, but hidden: playing the new id shows an empty dialog
+(`k21-recreated-item-no-bookmark.png`). Kodi made no row for the new id, it does so only when
+it stores something.
+
+**Design:**
+
+- The server document is keyed by `stable_key`. Jellybear keeps, per connection and key, the
+  item ids it has seen (`item_map` already has the id; the key goes next to it at sync).
+- When the sync sees an item go and an item with the same key come (or simply when it maps a
+  key to a new id), Kodi rows of the old id with bookmarks are merged into the key's set and
+  written under the new id's stream key at the next resolve; the old rows are then wiped.
+  The old row's `thumbNailImage` comes along, so Kodi's own thumb stays.
+- At first start with the feature, before anything else, every stream row with bookmarks
+  whose id is still mapped goes to the server under its key: what is backed up now survives
+  a later re-creation even without the local record.
+
+Tested by hand with the prototype: `--item 7a6a47c2… --kodi-item 47a4655e… backup` put the old
+row's 127 s under `movie/tmdb/990001`, `restore` wrote it under the new id with the old
+thumb, and the dialog shows it on the re-created item (`k21-recreated-item-migrated.png`).
 
 ## Open risks
 
 - Last writer wins on the document; the window is one GET+POST, but two boxes stopping the
   same second can lose one side's change.
-- Item ids change when Jellyfin re-creates an item (file moved, library re-added): its
-  bookmarks stay under the old id. Could be matched by provider ids, not worth it now.
+- A re-created item without provider ids (home videos, most music videos, a movie Jellyfin
+  could not identify) gets a new key; so does an episode whose series was re-created without
+  provider ids. Jellyfin loses its watched state then too (6). The migration from the old
+  Kodi rows still works while `jellybear.db` remembers the old id.
+- Bookmarks made before the feature, of an item re-created before the feature: no record
+  links the old id to the item, they stay hidden.
 - Episode bookmarks (type 2, multi-episode files) and DVD/Blu-ray `playerState` are not
   covered; Jellybear only writes `playerState = ''`.
 - Writing Kodi's `path`/`files` rows for a stream before Kodi plays it: these are Kodi's rows,
