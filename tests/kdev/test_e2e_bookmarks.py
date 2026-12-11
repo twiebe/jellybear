@@ -96,7 +96,6 @@ def movie(worker, stopped):
     _bookmarks_db(worker, "DELETE FROM base")
     _bookmarks_db(worker, "DELETE FROM item")
     _bookmarks_db(worker, "DELETE FROM thumb")
-    _bookmarks_db(worker, "DELETE FROM doc")
     yield movie
     stop(worker)
     _reset_kodi_rows(worker, item_id)
@@ -122,7 +121,8 @@ def test_bookmarks_survive_a_reset_kodi_database(worker, kdev, movie):
     (key, value), = prefs.items()
     # the document id goes through Jellyfin's DisplayPreferences unchanged
     doc_id = _server(worker).get("meta/jellybear/v1") or ""
-    assert len(doc_id) == 32 and _bookmarks_db(worker, "SELECT doc_id FROM doc") == [(doc_id,)]
+    assert len(doc_id) == 32 and _bookmarks_db(
+        worker, "SELECT doc_id FROM base WHERE key = ?", (key,)) == [(doc_id,)]
     assert value == ",".join(str(s) for s in seconds)
     assert _bookmarks_db(worker, "SELECT key FROM item WHERE item_id = ?", (item_id,)) == \
         [(key,)]

@@ -20,12 +20,14 @@ Deletions are never inferred from what is missing, only taken as seen:
   playing (``CGUIDialogVideoBookmarks::Delete`` and ``ClearBookmarks`` on
   ``CurrentFileItem().GetDynPath()``, Kodi 21 and 22; every other ``ClearBookMarksOfFile``
   takes the resume point). So a second counts as deleted here only when it was in the
-  playing file when our session started and is gone at its stop. Everything else Kodi
-  holds only adds: a reset or new database, a missed stop, rows Kodi made anew.
-- Server: a key missing from the document counts as deleted only in the document this box
-  synced with before, known by the id in ``bookmarks.MARKER``. Another id or none (a new,
-  reset or restored document, one of 0.4.1~beta3 or older) only adds, and this box then
-  takes that document's id (or gives it one).
+  playing file when our session started and is gone at its stop, from the same files row
+  (idFile). Everything else Kodi holds only adds: a reset or new database, a missed stop,
+  rows Kodi made anew. A replay that resolves before the last play's sync ran takes that
+  play's deletions along; stop syncs go ahead of later plays in the queue.
+- Server: a key missing from the document counts as deleted only when that key's base was
+  merged with this very document, known by the id in ``bookmarks.MARKER``. Another id or
+  none (a new, reset or restored document, one of 0.4.1~beta3 or older) only adds for that
+  key; its base then records the document's id (one is made for a document without).
 
 One sync of a key, for every item id of it (versions of a title, an id Jellyfin replaced):
 local = (base - deleted here) | (what Kodi holds that the base does not); server likewise;
@@ -79,6 +81,7 @@ class _Plan:
     base: FrozenSet[int] = _NONE
     local: FrozenSet[int] = _NONE
     merged: FrozenSet[int] = _NONE
+    doc_id: str = ""                          # the server document merged with
 
 
 @dataclass
@@ -87,6 +90,7 @@ class _Session:
     ref: ItemRef
     url: str
     seen: Optional[FrozenSet[int]] = None     # None: not read (no file then, or off)
+    file_id: Optional[int] = None             # Kodi's idFile of the playing file then
 
 
 class _Worker:
@@ -181,8 +185,14 @@ class BookmarkService:
             return
         deadline = self._monotonic() + wait
         wanted = {item_id.lower(): url}
+        # a replay of the item whose stop the loop has not handled yet: its deletions
+        session = self._session
+        if session is None or session.ref.connection_id != connection_id or \
+                session.ref.item_id.lower() != item_id.lower():
+            session = None
         done = self._worker.submit(PLAY, lambda: self._guarded(
-            "before play", lambda: self._sync(connection_id, wanted, deadline=deadline)))
+            "before play", lambda: self._sync(connection_id, wanted, deadline=deadline,
+                                              session=session)))
         if not done.wait(wait):
             _LOG.info("bookmarks of %s not ready before play", item_id)
 
@@ -199,12 +209,13 @@ class BookmarkService:
         pass
 
     def stopped(self) -> None:
-        """On the playback worker: queues the sync and returns at once."""
+        """On the playback worker: queues the sync and returns at once, ahead of plays
+        queued later (a replay must not write back what this play deleted)."""
         session, self._session = self._session, None
         if session is None or not self._on():
             return
         cid, wanted = session.ref.connection_id, {session.ref.item_id.lower(): session.url}
-        self._worker.submit(LATER, lambda: self._guarded(
+        self._worker.submit(PLAY, lambda: self._guarded(
             "after stop", lambda: self._sync(cid, wanted, session=session)))
 
     def catch_up_once(self, connection_id: str) -> None:
@@ -249,7 +260,8 @@ class BookmarkService:
         conn = self._connection(session.ref.connection_id)
         playing = B.kodi_file_key(session.url)
         stream = self.kodi.snapshot(conn.server_url, [session.ref.item_id]).get(playing)
-        session.seen = _seconds(stream.marks) if stream is not None else None
+        if stream is not None:
+            session.seen, session.file_id = _seconds(stream.marks), stream.file_id
 
     def _catch_up(self, cid: str) -> None:
         if self._guarded("at start", lambda: self._catch_up_run(cid)):
@@ -342,33 +354,30 @@ class BookmarkService:
         if session is not None and session.seen is not None and \
                 session.ref.item_id.lower() in plan.items:
             playing = plan.snapshot.get(B.kodi_file_key(session.url))
-            if playing is not None:
+            if playing is not None and playing.file_id == session.file_id:
                 deleted = session.seen - _seconds(playing.marks)
         plan.local = frozenset((plan.base - deleted) | (held - plan.base))
 
     def _settle(self, cid: str, plans: List[_Plan]) -> None:
         """Merge with the server and POST what changed; raises when it did not stick."""
         server = self._server_of(cid)
-        known = self._base.doc_id(cid)
+        known = {p.key: self._base.doc_of(cid, p.key) for p in plans}
 
         def merge_with(raw) -> Tuple[Dict[str, FrozenSet[int]], str]:
             doc = dict(B.from_prefs(raw))
             found = B.doc_id(raw)
-            trusted = found is not None and found == known
-            if not trusted:
-                _LOG.info("bookmarks document %s new to this box: it adds, never deletes",
-                          found or "without id")
+            doc_id = found or uuid.uuid4().hex
             for p in plans:
                 on_server = doc.get(p.key, _NONE)
-                if not trusted:
-                    on_server = on_server | p.base
+                if found is None or found != known[p.key]:
+                    on_server = on_server | p.base      # not merged with it yet: adds only
                 p.merged = B.merge(p.base, p.local, on_server)
-            return doc, found or uuid.uuid4().hex
+                p.doc_id = doc_id
+            return doc, doc_id
 
         raw = server.bookmark_prefs()
         doc, doc_id = merge_with(raw)
         if B.doc_id(raw) == doc_id and all(p.merged == doc.get(p.key, _NONE) for p in plans):
-            self._adopt(cid, doc_id, known)
             return
         for attempt in (1, 2):
             for p in plans:
@@ -381,15 +390,10 @@ class BookmarkService:
                 for p in plans:
                     _LOG.info("bookmarks of %s on the server: %s", p.key,
                               B.encode(p.merged) or "none")
-                self._adopt(cid, doc_id, known)
                 return
             if attempt == 2:
                 raise ServerMoved("bookmarks document changed during the sync")
             doc, doc_id = merge_with(raw)
-
-    def _adopt(self, cid: str, doc_id: str, known: Optional[str]) -> None:
-        if doc_id != known:
-            self._base.set_doc_id(cid, doc_id)
 
     def _write(self, cid: str, conn, plan: _Plan) -> None:
         targets: Dict[FileKey, str] = {f: s.item_id for f, s in plan.snapshot.items()
@@ -416,7 +420,7 @@ class BookmarkService:
             self.kodi.wipe(conn.server_url, plan.gone)
             _LOG.info("bookmarks of %s taken over from %s", plan.key,
                       ", ".join(sorted(plan.gone)))
-        self._base.commit(cid, plan.key, plan.merged, plan.gone, thumbs)
+        self._base.commit(cid, plan.key, plan.merged, plan.doc_id, plan.gone, thumbs)
 
     def _mark(self, conn, item: B.BookmarkItem, second: int, kodi_thumb: str) -> B.Mark:
         thumb = kodi_thumb if kodi_thumb and self._thumb_exists(kodi_thumb) else ""
