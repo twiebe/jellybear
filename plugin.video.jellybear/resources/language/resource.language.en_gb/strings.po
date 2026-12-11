@@ -711,3 +711,15 @@ msgstr ""
 msgctxt "#32331"
 msgid "{mode} · Browse only"
 msgstr ""
+
+msgctxt "#32332"
+msgid "Bookmarks"
+msgstr ""
+
+msgctxt "#32333"
+msgid "Back up bookmarks on the server"
+msgstr ""
+
+msgctxt "#32334"
+msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
+msgstr ""

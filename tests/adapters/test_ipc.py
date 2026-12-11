@@ -57,6 +57,10 @@ def test_resolve_handler():
     out = ipc.resolve_handler(Svc())({"op": "resolve", "connection_id": "c", "item_id": "i"})
     assert out["ok"] and Resolved.from_json(out["resolved"]).url == "u"
     assert ipc.resolve_handler(Svc())({"op": "zzz"})["ok"] is False
+    seen = []
+    ipc.resolve_handler(Svc(), lambda *a: seen.append(a))(
+        {"op": "resolve", "connection_id": "c", "item_id": "i"})
+    assert seen == [("c", "i", "u")]
 
 
 def _raw(server, payload, half_close=True):

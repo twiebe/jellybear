@@ -37,3 +37,12 @@ def test_max_bitrate_in_mbit_and_none_for_no_limit():
     assert s.max_bitrate() == 20_000_000
     xbmcaddon.Addon.SETTINGS["playback.max_bitrate"] = "x"
     assert s.max_bitrate() is None
+
+
+def test_bookmarks_backed_up_unless_set_off():
+    s = KodiSettings()
+    assert s.backup_bookmarks()
+    xbmcaddon.Addon.SETTINGS["bookmarks.server"] = "false"
+    assert not s.backup_bookmarks()
+    xbmcaddon.Addon.SETTINGS["bookmarks.server"] = "true"
+    assert s.backup_bookmarks()

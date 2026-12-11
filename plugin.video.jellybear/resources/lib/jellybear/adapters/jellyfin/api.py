@@ -10,9 +10,11 @@ from jellybear.adapters.jellyfin.client import PLAYBACK_TIMEOUT, JellyfinClient
 from jellybear.domain.errors import ConnectionLost
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
+from jellybear.domain import bookmarks
 from jellybear.domain.deleting import Target
 from jellybear.domain.playlists import Playlist
 
+BOOKMARK_CHUNK = 100     # ids per /Items call of bookmarks
 SYNC_FIELDS = ("Etag,Overview,Taglines,Genres,Studios,ProductionLocations,People,ProviderIds,"
                "DateCreated,PremiereDate,ProductionYear,OriginalTitle,SortName,OfficialRating,"
                "CommunityRating,RemoteTrailers,MediaStreams,MediaSources,ParentId,SeriesId,"
@@ -240,6 +242,50 @@ class JellyfinApi:
 
     def unmark_played(self, item_id: str) -> None:
         self._client.delete("/UserPlayedItems/%s" % item_id, {"userId": self._user_id})
+
+    # bookmarks (domain/bookmarks.py)
+
+    def bookmark_prefs(self) -> Dict[str, Optional[str]]:
+        """CustomPrefs of the user's DisplayPreferences ``jellybear-bookmarks`` (client
+        ``jellybear``); the server mixes in keys of its own."""
+        answer = self._client.get("/DisplayPreferences/%s" % bookmarks.PREFS_ID,
+                                  {"userId": self._user_id, "client": bookmarks.PREFS_CLIENT},
+                                  timeout=PLAYBACK_TIMEOUT) or {}
+        return dict(answer.get("CustomPrefs") or {})
+
+    def set_bookmark_prefs(self, prefs: Dict[str, str]) -> None:
+        """Replaces all CustomPrefs of the document: the server deletes the old set and
+        writes this one."""
+        pid = bookmarks.PREFS_ID
+        self._client.post("/DisplayPreferences/%s" % pid, json={
+            "Id": pid, "Client": bookmarks.PREFS_CLIENT, "CustomPrefs": prefs,
+            "SortBy": "SortName", "SortOrder": "Ascending", "RememberIndexing": False,
+            "RememberSorting": False, "ScrollDirection": "Horizontal", "ShowBackdrop": True,
+            "ShowSidebar": False},
+            params={"userId": self._user_id, "client": bookmarks.PREFS_CLIENT},
+            timeout=PLAYBACK_TIMEOUT)
+
+    def bookmark_items(self, item_ids: Sequence[str]) -> List[bookmarks.BookmarkItem]:
+        """Key and thumb sources of the items that still exist; an episode's key needs its
+        series' provider ids; one whose series the server leaves out comes without a key
+        (bookmarks.to_item)."""
+        raws = self._items_by_id(item_ids, "ProviderIds,Chapters")
+        series_ids = sorted({r["SeriesId"] for r in raws
+                             if r.get("Type") == "Episode" and r.get("SeriesId")})
+        series = {s["Id"]: s for s in self._items_by_id(series_ids, "ProviderIds")
+                  if s.get("Id")}
+        return [bookmarks.to_item(r, series.get(r.get("SeriesId") or ""))
+                for r in raws if r.get("Id")]
+
+    def _items_by_id(self, item_ids: Sequence[str], fields: str) -> List[dict]:
+        found: List[dict] = []
+        for start in range(0, len(item_ids), BOOKMARK_CHUNK):
+            chunk = item_ids[start:start + BOOKMARK_CHUNK]
+            answer = self._client.get("/Items", {"userId": self._user_id, "Ids": ",".join(chunk),
+                                                 "Fields": fields},
+                                      timeout=PLAYBACK_TIMEOUT) or {}
+            found.extend(answer.get("Items") or [])
+        return found
 
     def set_favorite(self, item_id: str, favorite: bool) -> None:
         route = "/UserFavoriteItems/%s" % item_id

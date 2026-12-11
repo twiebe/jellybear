@@ -125,3 +125,25 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - Browse: on Windows the Browse entries are missing from the add-on root. The target is
   CoreELEC.
 - Kodi 22 is written up to `MyVideos151`. A newer Kodi waits for a release.
+- Bookmarks on the server follow a title by its TMDb or IMDb id (an episode by its show's
+  ids and its season and episode number). A title without such ids is followed by its
+  Jellyfin id, so when Jellyfin re-creates it (e.g. after the file moved) its bookmarks stay
+  with the old id and do not come back.
+- Bookmarks are synced when playback stops and before a title plays; Kodi's bookmark
+  thumbnails stay on the box that made them, other boxes show the chapter image or the
+  backdrop instead. Two boxes that save within the same moment (between one box's read and
+  write of the server's bookmark list, a few milliseconds) can lose the other's change;
+  later changes are caught when Jellybear reads the list back after writing.
+- Several Jellyfin users on the same server address in one Kodi profile share Kodi's
+  bookmarks: Kodi files them under the stream address, which carries no user. Each user's
+  server list then gets the bookmarks set while any of them watched.
+- If the server's bookmark list is deleted, reset or restored from a backup, each box writes
+  its bookmarks back: a list a box has not synced with before only adds, never deletes.
+- A bookmark deleted in Kodi counts only when Jellybear saw the play: deleted while Kodi
+  played something else of ours, or in a play whose stop Jellybear missed (Kodi killed),
+  it comes back with the next sync.
+- If another add-on empties Kodi's files table during a play and Kodi re-creates the
+  playing file's row under its old id, Jellybear cannot tell, and the bookmarks the title
+  had at play start count as deleted.
+- An episode whose series the server does not return (e.g. hidden by a parental rating)
+  is left out of the bookmark sync until it does.
