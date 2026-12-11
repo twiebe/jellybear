@@ -141,5 +141,8 @@ What Jellybear does not do yet, or does differently from what you might expect.
 - A bookmark deleted in Kodi counts only when Jellybear saw the play: deleted while Kodi
   played something else of ours, or in a play whose stop Jellybear missed (Kodi killed),
   it comes back with the next sync.
+- If another add-on empties Kodi's files table during a play and Kodi re-creates the
+  playing file's row under its old id, Jellybear cannot tell, and the bookmarks the title
+  had at play start count as deleted.
 - An episode whose series the server does not return (e.g. hidden by a parental rating)
   is left out of the bookmark sync until it does.
