@@ -117,8 +117,12 @@ def reset_kodi(w):
     conn.close()
 
 
-def play_and_stop(w, item_id, name="stream"):
+def play_and_stop(w, item_id, name="stream", during=None):
+    """One play of ours; ``during`` is what the user does in Kodi's bookmark dialog."""
     w.service.started(ItemRef("c1", item_id), SimpleNamespace(url=url(item_id, name)), 600)
+    idle(w)
+    if during is not None:
+        during()
     w.service.stopped()
     idle(w)
 
@@ -164,8 +168,7 @@ def test_deleting_the_last_bookmark_in_kodi_deletes_it_on_the_server(world):
     world.server.add(NEW)
     add_in_kodi(world, NEW, 106)
     play_and_stop(world, NEW)
-    delete_in_kodi(world, NEW, 106)
-    play_and_stop(world, NEW)
+    play_and_stop(world, NEW, during=lambda: delete_in_kodi(world, NEW, 106))
     assert world.server.seconds() == frozenset()
 
 
@@ -173,10 +176,10 @@ def test_three_way_merge_with_another_box(world):
     world.server.add(NEW)
     add_in_kodi(world, NEW, 10, 20, 30)
     play_and_stop(world, NEW)
-    world.server.prefs = {KEY: "10,30,50", B.MARKER: "1"}  # the other box: -20 +50
-    delete_in_kodi(world, NEW, 30)
-    add_in_kodi(world, NEW, 40)                         # here: -30 +40
-    play_and_stop(world, NEW)
+    world.server.prefs = {KEY: "10,30,50",              # the other box: -20 +50
+                          B.MARKER: world.base.doc_id("c1")}
+    play_and_stop(world, NEW, during=lambda: (          # here: -30 +40
+        delete_in_kodi(world, NEW, 30), add_in_kodi(world, NEW, 40)))
     assert world.server.seconds() == {10, 40, 50}
     assert kodi_marks(world, NEW) == [10, 40, 50]
 
@@ -340,8 +343,7 @@ def test_6_a_delete_in_one_file_is_not_brought_back_from_another(world):
     add_in_kodi(world, OLD, 100, name="stream")
     add_in_kodi(world, OLD, 100, name="master.m3u8")
     play_and_stop(world, OLD)
-    delete_in_kodi(world, OLD, 100, name="stream")
-    play_and_stop(world, OLD)
+    play_and_stop(world, OLD, during=lambda: delete_in_kodi(world, OLD, 100, name="stream"))
     assert world.server.seconds() == frozenset()
     assert kodi_marks(world, OLD) == []
 
@@ -410,8 +412,7 @@ def test_12_an_incomplete_lookup_changes_nothing(world):
     play_and_stop(world, NEW)
     world.service._items.clear()
     world.server.add(NEW, key="")                       # its series did not come back
-    delete_in_kodi(world, NEW, 100)
-    play_and_stop(world, NEW)
+    play_and_stop(world, NEW, during=lambda: delete_in_kodi(world, NEW, 100))
     assert world.server.seconds() == {100}              # nothing synced, nothing lost
     assert world.base.base("c1", KEY) == {100}
 
@@ -456,8 +457,8 @@ def test_n1_a_new_kodi_file_after_a_reset_deletes_nothing(world):
     play_and_stop(world, OLD)
     assert world.server.seconds() == {100}
     assert kodi_marks(world, OLD) == [100]
-    delete_in_kodi(world, OLD, 100)                     # a real delete still counts
-    play_and_stop(world, OLD)
+    play_and_stop(world, OLD,                           # a real delete still counts
+                  during=lambda: delete_in_kodi(world, OLD, 100))
     assert world.server.seconds() == frozenset()
 
 
@@ -542,3 +543,63 @@ def test_n5_a_job_ending_the_worker_does_not_stop_later_jobs(world):
                                      done.set())).start()
     assert done.wait(1.5)
     assert kodi_marks(world, NEW) == [7]
+
+
+# round 3: deletions only as observed; the server document's id
+
+
+def test_r3_a_reset_with_reused_kodi_rows_deletes_nothing(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    conn = sqlite3.connect(world.kodi_path)
+    conn.execute("DELETE FROM bookmark")                # same files rows, same ids, no marks
+    conn.commit()
+    conn.close()
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == {100}
+
+
+def test_r3_a_server_reset_does_not_delete_on_the_second_box(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    other = "f" * 32                                    # box A's document after the reset
+    world.server.prefs = {"movie/tmdb/999": "5", B.MARKER: other}
+    play_and_stop(world, OLD)
+    assert kodi_marks(world, OLD) == [100]
+    assert world.server.seconds() == {100} and world.server.seconds("movie/tmdb/999") == {5}
+    assert world.server.prefs[B.MARKER] == other         # adopted, not replaced
+    world.server.prefs = {k: v for k, v in world.server.prefs.items() if k != KEY}
+    play_and_stop(world, OLD)                           # now a missing key is a delete
+    assert kodi_marks(world, OLD) == []
+
+
+def test_r3_a_delete_outside_a_session_of_ours_is_not_taken(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    delete_in_kodi(world, OLD, 100)                     # not while we watched it play
+    catch_up(world)
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == {100}
+    assert kodi_marks(world, OLD) == [100]
+
+
+def test_r3_a_job_submitted_while_the_worker_ends_still_runs(world):
+    worker = world.service._worker
+    ran = threading.Event()
+    real_get = worker._jobs.get
+
+    def get_then_submit(*a, **k):
+        item = real_get(*a, **k)
+        if item[2] is exit_job:
+            worker._jobs.get = real_get
+            worker.submit(1, ran.set)                   # lands while the thread is ending
+        return item
+
+    def exit_job():
+        raise SystemExit()
+    worker._jobs.get = get_then_submit
+    worker.submit(1, exit_job)
+    assert ran.wait(2)

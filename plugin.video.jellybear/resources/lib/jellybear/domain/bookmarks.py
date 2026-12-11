@@ -19,9 +19,11 @@ from typing import AbstractSet, Dict, FrozenSet, Iterable, Mapping, NamedTuple, 
 
 PREFS_ID = "jellybear-bookmarks"
 PREFS_CLIENT = "jellybear"
-# In every document we write: without it a document is one we never wrote (new, reset by
-# hand, written by 0.4.1~beta2 or older), and an item missing from it says nothing.
+# In every document we write, with the document's id: a box trusts a missing key as a
+# delete only in the document it synced with before (same id). A new, reset or restored
+# document (or one of 0.4.1~beta3 and older) gets or keeps an id and only adds at first.
 MARKER = "meta/jellybear/v1"
+_DOC_ID = re.compile(r"^[0-9a-f]{32}$")
 
 # A key of ours: kind/source/value[/episode], see stable_key. Values are percent-encoded
 # (no "/" left in them); the episode part is Jellyfin's SSSEEE, or S-E past 999. stable_key
@@ -29,7 +31,7 @@ MARKER = "meta/jellybear/v1"
 # a key the next sync then reads as deleted.
 _KEY = re.compile(r"^(movie|episode|musicvideo|video)/(tmdb|imdb|tvdb|custom|series|id)/"
                   r"[^/]+(/(\d{6}|\d+-\d+))?$")
-_MARKER_VALUE = "1"
+
 # the directory Kodi files a stream of ours under; the host part is checked by the caller
 _STREAM_DIR = re.compile(r"/videos/([0-9a-f]{32})/(?:\|.*)?$", re.IGNORECASE)
 _KINDS = {"Movie": "movie", "Episode": "episode", "MusicVideo": "musicvideo",
@@ -149,17 +151,18 @@ def from_prefs(custom_prefs: Mapping[str, Optional[str]]) -> Dict[str, FrozenSet
             if is_key(key) and decode(value)}
 
 
-def to_prefs(marks: Mapping[str, AbstractSet[int]]) -> Dict[str, str]:
-    """CustomPrefs for a POST, with MARKER; a key without seconds drops out (the POST
-    replaces all)."""
+def to_prefs(marks: Mapping[str, AbstractSet[int]], doc_id: str) -> Dict[str, str]:
+    """CustomPrefs for a POST, with the document's id; a key without seconds drops out
+    (the POST replaces all)."""
     prefs = {key: encode(seconds) for key, seconds in sorted(marks.items()) if seconds}
-    prefs[MARKER] = _MARKER_VALUE
+    prefs[MARKER] = doc_id
     return prefs
 
 
-def marked(custom_prefs: Mapping[str, Optional[str]]) -> bool:
-    """Whether we wrote this document: then a key missing from it was deleted."""
-    return custom_prefs.get(MARKER) == _MARKER_VALUE
+def doc_id(custom_prefs: Mapping[str, Optional[str]]) -> Optional[str]:
+    """The id of a document we wrote, None for one we did not."""
+    value = custom_prefs.get(MARKER) or ""
+    return value if _DOC_ID.match(value) else None
 
 
 def merge(base: AbstractSet[int], local: AbstractSet[int],

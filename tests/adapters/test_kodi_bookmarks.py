@@ -78,14 +78,3 @@ def test_wipe_takes_only_the_items_user_bookmarks(db):
     assert marks(kb) == [] and marks(kb, B) == [(3.0, "", "stream")]
     assert kb.wipe(SERVER, []) == 0
 
-
-def test_a_file_made_anew_has_another_identity(db):
-    clock = iter(range(100))
-    kb = KodiBookmarks(db.path, now=lambda: datetime(2026, 12, 11, 9, 30, next(clock)))
-    first = kb.apply(*FILE, [Mark(1, 0, "")], [])
-    assert kb.snapshot(SERVER)[FILE].ident == first
-    assert kb.apply(*FILE, [Mark(2, 0, "")], [1]) == first
-    db.conn.executescript("DELETE FROM bookmark; DELETE FROM files; DELETE FROM path;")
-    again = kb.apply(*FILE, [Mark(1, 0, "")], [])
-    assert again != first
-    assert kb.apply(("http://x/", "none")[0], "none", [], [1]) is None
