@@ -15,8 +15,8 @@ from browse_helpers import (browse_url, cid_of_tester, database_bytes, databases
                             wait_shown)
 from browse_helpers import kdev_mix  # noqa: F401  (session fixture)
 from music_helpers import audio_player, audio_position, our_songs
-from kdev_helpers import (OURS, close_dialogs, jellybear_db, label, log_offset, log_since,
-                          ours, play, position, read_db, restart_kodi, seek, stop,
+from kdev_helpers import (OURS, choose, close_dialogs, context_menu, jellybear_db, label,
+                          log_offset, log_since, ours, play, position, read_db, restart_kodi, seek, stop,
                           video_player, wait_for)
 
 pytestmark = pytest.mark.kdev
@@ -59,7 +59,9 @@ def _mapped(worker, item: str) -> list:
                    "SELECT kodi_type, kodi_id FROM item_map WHERE item_id=?", (item,))
 
 
-def test_root_shows_browse_libraries_and_playlists(worker):
+def test_root_shows_browse_libraries_and_playlists(worker, kdev_mix):
+    """kdev_mix: Jellyfin shows the Playlists view only once a playlist was made, and a
+    fresh worker has none."""
     cid = cid_of_tester(worker)
     root = root_entries(worker)
     names = [f["label"] for f in root]
@@ -282,10 +284,24 @@ def test_server_state_wins_over_kodis_own(worker, kdev, stopped):
         from_the_start(worker, "Kdev Show Third")
 
 
-def _play_folder(kdev, url: str) -> None:
-    """Kodi's own play of a whole folder, as a skin's play button or "Play from here" does:
-    the add-on adds no "Play all" line."""
-    kdev("builtin", "PlayMedia(%s,isdir)" % url)
+PLAY_FROM_HERE = "Play from here"     # Kodi's 13412; kdev workers run en_gb
+
+
+def _play_folder(worker, kdev, url: str) -> None:
+    """Play the folder whole the way a user does with no "Play all" line: Kodi's own "Play
+    from here" on its first entry. PlayMedia(url,isdir) cannot: Kodi plays a plugin folder
+    only as an item marked playable, and a bare path carries no such mark."""
+    if labels(worker, "Container.FolderPath")["Container.FolderPath"] != url:
+        open_folder(worker, kdev, url)
+    first = directory(worker, url)[0]["label"]
+
+    def focused():
+        if labels(worker, "ListItem.Label")["ListItem.Label"] == first:
+            return True
+        kdev("action", "down")
+        return False
+    wait_for(focused, 10, "%s focused" % first, interval=0.5)
+    choose(worker, kdev, context_menu(worker, PLAY_FROM_HERE), PLAY_FROM_HERE)
 
 
 def test_kodi_plays_a_playlist_whole(worker, kdev, kdev_mix, stopped):
@@ -293,7 +309,7 @@ def test_kodi_plays_a_playlist_whole(worker, kdev, kdev_mix, stopped):
     url = playlist_url(cid, kdev_mix)
     assert [f["label"] for f in directory(worker, url)] == ["Kdev Alpha", "Pilot"]
     gui_idle(worker)
-    _play_folder(kdev, url)
+    _play_folder(worker, kdev, url)
     try:
         wait_for(lambda: worker.rpc("Player.GetActivePlayers"), 30, "playback start")
         items = worker.rpc("Playlist.GetItems", {"playlistid": 1})["items"]
@@ -319,7 +335,7 @@ def test_a_played_playlist_shows_the_new_point_after_the_last_stop(worker, kdev,
     try:
         wait_shown(worker, "Kdev Alpha", {"PercentPlayed": "0"}, 10)
         gui_idle(worker)
-        _play_folder(kdev, url)
+        _play_folder(worker, kdev, url)
         wait_for(lambda: position(worker) > 0, 30, "Kdev Alpha playing")
         seek(worker, 120)
         time.sleep(2)       # Kodi plays on from 120 s
