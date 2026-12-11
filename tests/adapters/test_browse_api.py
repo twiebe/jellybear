@@ -50,8 +50,8 @@ def test_children_query(browse, fake):
     fake.answers["/Items"] = fixture("browse_movies.json")
     raws = browse.children("P")
     assert fake.calls == [Call("/Items", {
-        "parentId": "P", "recursive": "false", "userId": "U1",
-        "sortBy": "ParentIndexNumber,IndexNumber,SortName", "startIndex": 0, "limit": 200,
+        "parentId": "P", "recursive": "false", "excludeItemTypes": "Photo,PhotoAlbum",
+        "userId": "U1", "sortBy": "ParentIndexNumber,IndexNumber,SortName", "startIndex": 0, "limit": 200,
         "fields": BROWSE_FIELDS + ",People", "enableUserData": "true",
         "enableTotalRecordCount": "true"})]
     assert raws == fixture("browse_movies.json")["Items"]
@@ -293,3 +293,19 @@ def test_source_maps_one_title(source):
     first = api.raws[0]
     entries = src.item(first["Id"])
     assert [(e.item_id, e.title) for e in entries] == [(first["Id"], "Kdev Alpha")]
+
+
+def test_a_home_videos_folder_lists_folders_and_videos_but_no_pictures(source):
+    src, api = source
+    api.raws = [
+        {"Id": "f", "Name": "2019", "Type": "Folder", "IsFolder": True},
+        {"Id": "v", "Name": "Beach", "Type": "Video", "IsFolder": False,
+         "RunTimeTicks": 600 * 10_000_000,
+         "UserData": {"PlaybackPositionTicks": 60 * 10_000_000, "Played": False}},
+        {"Id": "p", "Name": "IMG_1", "Type": "Photo", "IsFolder": False},
+        {"Id": "a", "Name": "Album", "Type": "PhotoAlbum", "IsFolder": True},
+    ]
+    entries = src.children("P")
+    assert [(e.title, e.folder, e.media) for e in entries] == [
+        ("2019", True, ""), ("Beach", False, "video")]
+    assert entries[1].resume == (60.0, 600.0)

@@ -707,3 +707,7 @@ msgstr "{0:d} Mbit/s"
 msgctxt "#32330"
 msgid "No limit"
 msgstr "Kein Limit"
+
+msgctxt "#32331"
+msgid "{mode} · Browse only"
+msgstr "{mode} · nur Durchsuchen"

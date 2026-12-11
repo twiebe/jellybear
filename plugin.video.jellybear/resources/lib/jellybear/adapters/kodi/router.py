@@ -458,13 +458,32 @@ def _root(handle: int, request, connections, failures, browse=None, browse_choic
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=stored)
 
 
+def _owned(listing, read=None) -> frozenset:
+    """The ids of the listing's movies, episodes and music videos that have a row of ours in
+    Kodi's library; none when it cannot be read (their plain URL plays all the same)."""
+    ids = [e.item_id for e in (listing.entries if listing else ())
+           if e.media in PLAY_KINDS and not e.folder]
+    if not ids:
+        return frozenset()
+    try:
+        return (read or _default_owned)(listing.entries[0].connection_id, ids)
+    except Exception:
+        _LOG.warning("rows of the listing not read", exc_info=True)
+        return frozenset()
+
+
+def _default_owned(cid: str, ids) -> frozenset:
+    from jellybear import composition
+    return composition.read_owned(cid, ids)
+
+
 def _show(handle, listing, page_url, text, lead=None, offer=None) -> None:
     for url, label in lead or ():
         line = xbmcgui.ListItem(label=label)
         line.setProperty("IsPlayable", "false")
         xbmcplugin.addDirectoryItem(handle, url, line, isFolder=False)
     browse_view.show(handle, listing or Listing("files", ()), page_url, text, offer,
-                     offer_delete=KodiSettings().offer_delete())
+                     offer_delete=KodiSettings().offer_delete(), owned=_owned(listing))
 
 
 def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
@@ -542,7 +561,7 @@ def _play_all(query: str, request, ui, connections, browse, browse_choices, text
         return
     playable = [e for e in listing.entries if not e.folder]
     songs = bool(playable) and all(e.media == "song" for e in playable)
-    browse_view.play_all(listing, "Audio" if songs else "Video")
+    browse_view.play_all(listing, "Audio" if songs else "Video", _owned(listing))
 
 
 _LIST = re.compile(r"\A(?:children|playlist)/%s\Z" % _ID)

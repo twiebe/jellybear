@@ -1227,4 +1227,6 @@ def test_read_mapped_knows_a_synced_title_read_only(profile):
     assert composition.read_mapped(CONN.id, "m1")
     assert not composition.read_mapped(CONN.id, "b1")
     assert not composition.read_mapped("c2", "m1")
+    assert composition.read_owned(CONN.id, ["m1", "b1"]) == {"m1"}
+    assert composition.read_owned("c2", ["m1"]) == frozenset()
     assert snapshot(profile) == before
