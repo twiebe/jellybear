@@ -1,5 +1,5 @@
 """Browse mode end to end in a kodi-dev worker: libraries on Durchsuchen walked as plugin
-folders, a title played and reported from there, a playlist played whole. No DB writes.
+folders, a title played and reported from there, a playlist played whole by Kodi. No DB writes.
 
 Run on one worker at a time (``KDEV_INSTANCE``), seeded with
 ``tools/kdev_seed.py --add "tester:Movies,Shows=browse,Music=browse"``.
@@ -11,9 +11,9 @@ import pytest
 
 from browse_helpers import (browse_url, cid_of_tester, database_bytes, databases_at_rest,
                             directory, from_the_start, gui_idle, gui_items, item_id, labels,
-                            open_folder, play_all_url, playlist_url, root_entries, set_played,
+                            open_folder, playlist_url, root_entries, set_played,
                             wait_shown)
-from browse_helpers import kdev_mix, kdev_songs  # noqa: F401  (session fixtures)
+from browse_helpers import kdev_mix  # noqa: F401  (session fixture)
 from music_helpers import audio_player, audio_position, our_songs
 from kdev_helpers import (OURS, close_dialogs, jellybear_db, label, log_offset, log_since,
                           ours, play, position, read_db, restart_kodi, seek, stop,
@@ -21,7 +21,7 @@ from kdev_helpers import (OURS, close_dialogs, jellybear_db, label, log_offset, 
 
 pytestmark = pytest.mark.kdev
 
-SETUP, PLAYLISTS, PLAY_ALL = 32002, 32241, 32242
+SETUP, PLAYLISTS = 32002, 32241
 
 
 def _series(worker) -> str:
@@ -282,12 +282,18 @@ def test_server_state_wins_over_kodis_own(worker, kdev, stopped):
         from_the_start(worker, "Kdev Show Third")
 
 
-def test_play_all_from_a_playlist(worker, kdev, kdev_mix, stopped):
+def _play_folder(kdev, url: str) -> None:
+    """Kodi's own play of a whole folder, as a skin's play button or "Play from here" does:
+    the add-on adds no "Play all" line."""
+    kdev("builtin", "PlayMedia(%s,isdir)" % url)
+
+
+def test_kodi_plays_a_playlist_whole(worker, kdev, kdev_mix, stopped):
     cid = cid_of_tester(worker)
-    listing = directory(worker, playlist_url(cid, kdev_mix))
-    assert [f["label"] for f in listing] == [label(worker, PLAY_ALL), "Kdev Alpha", "Pilot"]
+    url = playlist_url(cid, kdev_mix)
+    assert [f["label"] for f in directory(worker, url)] == ["Kdev Alpha", "Pilot"]
     gui_idle(worker)
-    kdev("builtin", "RunPlugin(%s)" % play_all_url(cid, kdev_mix))
+    _play_folder(kdev, url)
     try:
         wait_for(lambda: worker.rpc("Player.GetActivePlayers"), 30, "playback start")
         items = worker.rpc("Playlist.GetItems", {"playlistid": 1})["items"]
@@ -300,8 +306,9 @@ def test_play_all_from_a_playlist(worker, kdev, kdev_mix, stopped):
         worker.rpc("Playlist.Clear", {"playlistid": 1})
 
 
-def test_play_all_shows_the_new_point_after_the_last_stop(worker, kdev, kdev_mix, stopped):
-    """The playlist folder on screen, Alle abspielen: Kdev Alpha stops at 120 s while Pilot
+def test_a_played_playlist_shows_the_new_point_after_the_last_stop(worker, kdev, kdev_mix,
+                                                                  stopped):
+    """The playlist folder on screen, played whole: Kdev Alpha stops at 120 s while Pilot
     starts, then Pilot stops. Kodi still runs (no refresh of ours meets Pilot's busy dialog),
     and within 5 s of the last stop the list shows Kdev Alpha's new resume point."""
     cid = cid_of_tester(worker)
@@ -312,7 +319,7 @@ def test_play_all_shows_the_new_point_after_the_last_stop(worker, kdev, kdev_mix
     try:
         wait_shown(worker, "Kdev Alpha", {"PercentPlayed": "0"}, 10)
         gui_idle(worker)
-        kdev("builtin", "RunPlugin(%s)" % play_all_url(cid, kdev_mix))
+        _play_folder(kdev, url)
         wait_for(lambda: position(worker) > 0, 30, "Kdev Alpha playing")
         seek(worker, 120)
         time.sleep(2)       # Kodi plays on from 120 s
@@ -349,25 +356,6 @@ def test_play_all_shows_the_new_point_after_the_last_stop(worker, kdev, kdev_mix
                               if x.get("NowPlayingItem", {}).get("Id") in (alpha,)], 20,
                  "Kdev Alpha's session ended", interval=0.5)
         from_the_start(worker, "Kdev Alpha")
-
-
-def test_play_all_of_songs_queues_the_music_playlist(worker, kdev, kdev_songs, stopped):
-    """A playlist of songs goes to Kodi's music playlist (xbmc.PLAYLIST_MUSIC). Only the
-    queue; test_song_plays_from_browse plays a song."""
-    cid = cid_of_tester(worker)
-    playlist, titles = kdev_songs
-    worker.rpc("Playlist.Clear", {"playlistid": 0})
-    gui_idle(worker)
-    kdev("builtin", "RunPlugin(%s)" % play_all_url(cid, playlist))
-    try:
-        queued = wait_for(lambda: worker.rpc("Playlist.GetItems", {"playlistid": 0}).get(
-            "items"), 30, "songs queued")
-        assert [i["label"] for i in queued] == titles
-        assert not worker.rpc("Playlist.GetItems", {"playlistid": 1}).get("items")
-    finally:
-        stop(worker)
-        close_dialogs(kdev)
-        worker.rpc("Playlist.Clear", {"playlistid": 0})
 
 
 def _first_song(worker, url, depth=0):

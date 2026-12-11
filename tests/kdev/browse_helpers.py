@@ -30,10 +30,6 @@ def playlist_url(cid: str, playlist_id: str) -> str:
     return "%splaylist/%s/%s" % (OURS, cid, playlist_id)
 
 
-def play_all_url(cid: str, playlist_id: str) -> str:
-    return "%s?action=play_all&connection=%s&playlist=%s" % (OURS, cid, playlist_id)
-
-
 def item_id(worker, name: str) -> str:
     return worker.seed["items"][name]
 
@@ -127,20 +123,6 @@ def kdev_mix(worker):
         "Name": MIX, "UserId": worker.user_id, "MediaType": "Video",
         "Ids": [item_id(worker, name) for name in MIX_TITLES]})
     yield made["Id"]
-    worker.jf("DELETE", "/Items/%s" % made["Id"])
-
-
-@pytest.fixture(scope="session")
-def kdev_songs(worker):
-    """tester's playlist "Kdev Songs" of the Music library's first two songs by name, for the
-    session: (its id, the song titles)."""
-    songs = worker.jf("GET", "/Items?ParentId=%s&Recursive=true&IncludeItemTypes=Audio"
-                      "&SortBy=SortName&Limit=2&userId=%s"
-                      % (worker.seed["libraries"]["Music"], worker.user_id))["Items"]
-    made = worker.jf("POST", "/Playlists", {
-        "Name": "Kdev Songs", "UserId": worker.user_id, "MediaType": "Audio",
-        "Ids": [s["Id"] for s in songs]})
-    yield made["Id"], [s["Name"] for s in songs]
     worker.jf("DELETE", "/Items/%s" % made["Id"])
 
 
