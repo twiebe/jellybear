@@ -64,19 +64,21 @@ class ItemActions:
 
     def _menu(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
         favorite = api.user_data(ref.item_id).favorite
-        options = [strings.get(strings.FAVORITE_REMOVE if favorite
-                               else strings.FAVORITE_ADD),
-                   strings.get(strings.REFRESH)]
-        actions: List[Callable[[], None]] = [
-            lambda: self._favorite(api, ref, not favorite), lambda: self._refresh(api, ref)]
+        options: List[str] = []
+        actions: List[Callable[[], None]] = []
         if playlists.media_of(kodi_type):
             options.append(strings.get(strings.PLAYLIST_ADD))
             actions.append(lambda: self._add_to_playlist(api, ref, kodi_type))
+        options.append(strings.get(strings.FAVORITE_REMOVE if favorite
+                                   else strings.FAVORITE_ADD))
+        actions.append(lambda: self._favorite(api, ref, not favorite))
         # only what the server lets this user delete: no entry that ends in a refusal
         if (deleting.offered(kodi_type) and self._offer_delete()
                 and api.delete_target(ref.item_id).can_delete):
             options.append(strings.get(strings.DELETE_ENTRY))
             actions.append(lambda: self._delete(api, ref, kodi_type))
+        options.append(strings.get(strings.REFRESH))
+        actions.append(lambda: self._refresh(api, ref))
         pick = self._ui.select(strings.get(strings.TITLE), options)
         if 0 <= pick < len(actions):
             actions[pick]()

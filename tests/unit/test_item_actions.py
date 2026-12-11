@@ -9,7 +9,7 @@ from jellybear.domain.errors import AuthRejected, ConnectionLost, ItemError
 from jellybear.domain.model import ItemRef
 
 REF = ItemRef("c1", "m1")
-FAVORITE, REFRESH = 0, 1
+PLAYLIST, FAVORITE, REFRESH = 0, 1, 2     # a movie: playlist, favourite, refresh
 
 
 class Rig:
@@ -59,12 +59,12 @@ def test_favorite_label_follows_the_server_state():
     rig = Rig()
     rig.menu()
     assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [
-        str(strings.FAVORITE_ADD), str(strings.REFRESH), str(strings.PLAYLIST_ADD)])
+        str(strings.PLAYLIST_ADD), str(strings.FAVORITE_ADD), str(strings.REFRESH)])
     rig = Rig()
     rig.server.user_datas["m1"] = {"IsFavorite": True}
     rig.menu()
-    assert rig.ui.of("select")[0][2] == [str(strings.FAVORITE_REMOVE), str(strings.REFRESH),
-                                         str(strings.PLAYLIST_ADD)]
+    assert rig.ui.of("select")[0][2] == [str(strings.PLAYLIST_ADD), str(strings.FAVORITE_REMOVE),
+                                         str(strings.REFRESH)]
 
 
 def test_favorite_toggles_on_the_server():
@@ -174,7 +174,6 @@ def test_a_failed_lookup_says_to_try_again():
 
 # add to playlist
 
-PLAYLIST = 2
 NEW = 0
 
 
@@ -335,7 +334,7 @@ def test_the_service_down_still_adds():
 
 # delete from the server
 
-DELETE = 3      # after favourite, refresh and playlist on a movie
+DELETE = 2      # after playlist and favourite on a movie, before refresh
 
 
 def deletable(rig, title="Kdev Alpha", count=0, item="m1"):
@@ -361,7 +360,7 @@ def test_the_delete_entry_on_every_kind_the_server_lets_go(kind):
     rig = Rig()
     deletable(rig)
     rig.menu(kind)
-    assert rig.ui.of("select")[0][2][-1] == str(strings.DELETE_ENTRY)
+    assert rig.ui.of("select")[0][2][-2:] == [str(strings.DELETE_ENTRY), str(strings.REFRESH)]
 
 
 def test_no_means_nothing_is_deleted():
