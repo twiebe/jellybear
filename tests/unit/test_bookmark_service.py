@@ -177,7 +177,7 @@ def test_three_way_merge_with_another_box(world):
     add_in_kodi(world, NEW, 10, 20, 30)
     play_and_stop(world, NEW)
     world.server.prefs = {KEY: "10,30,50",              # the other box: -20 +50
-                          B.MARKER: world.base.doc_id("c1")}
+                          B.MARKER: world.base.doc_of("c1", KEY)}
     play_and_stop(world, NEW, during=lambda: (          # here: -30 +40
         delete_in_kodi(world, NEW, 30), add_in_kodi(world, NEW, 40)))
     assert world.server.seconds() == {10, 40, 50}
@@ -603,3 +603,82 @@ def test_r3_a_job_submitted_while_the_worker_ends_still_runs(world):
     worker._jobs.get = get_then_submit
     worker.submit(1, exit_job)
     assert ran.wait(2)
+
+
+# round 4
+
+
+K2 = "movie/tmdb/2"
+
+
+def test_l1_an_adopted_document_id_protects_every_key_until_it_synced(world):
+    world.server.add(OLD)
+    world.server.add(NEW, key=K2)
+    add_in_kodi(world, OLD, 100)
+    add_in_kodi(world, NEW, 200)
+    play_and_stop(world, OLD)
+    play_and_stop(world, NEW)
+    world.server.prefs = {"movie/tmdb/999": "5", B.MARKER: "ab" * 16}   # reset, other box
+    play_and_stop(world, OLD)                           # adopts the id for KEY only
+    play_and_stop(world, NEW)                           # K2 never synced with that document
+    assert kodi_marks(world, NEW) == [200]
+    assert world.server.seconds(K2) == {200}
+    world.server.prefs = {k: v for k, v in world.server.prefs.items() if k != K2}
+    play_and_stop(world, NEW)                           # now it did: a missing key is a delete
+    assert kodi_marks(world, NEW) == []
+
+
+def _other_kodi_rows(w, count=5):
+    """A real MyVideos holds other files rows: a stream's idFile is not 1."""
+    conn = sqlite3.connect(w.kodi_path)
+    conn.executemany("INSERT INTO files(idPath, strFilename) VALUES (999, ?)",
+                     [("other%d.mkv" % n,) for n in range(count)])
+    conn.commit()
+    conn.close()
+
+
+def test_l2_kodi_rows_made_anew_during_a_play_delete_nothing(world):
+    _other_kodi_rows(world)
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+
+    def during():
+        reset_kodi(world)                               # e.g. a reset while it plays
+        add_in_kodi(world, OLD, 1)                      # Kodi's resume write at the stop
+        delete_in_kodi(world, OLD, 1)
+    play_and_stop(world, OLD, during=during)
+    assert world.server.seconds() == {100}
+
+
+def test_replay_while_the_stop_sync_waits_keeps_the_delete(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100, 200)
+    play_and_stop(world, OLD)
+    world.service.started(ItemRef("c1", OLD), SimpleNamespace(url=url(OLD)), 600)
+    idle(world)
+    delete_in_kodi(world, OLD, 100)                     # in play 1
+    gate = threading.Event()
+    world.service._worker.submit(1, lambda: gate.wait(5))   # the worker is busy
+    world.service.stopped()                             # play 1's sync waits in the queue
+    replay = threading.Thread(target=world.service.before_play, args=("c1", OLD, url(OLD)))
+    replay.start()                                      # repeat-one: play 2 resolves
+    gate.set()
+    replay.join()
+    idle(world)
+    assert kodi_marks(world, OLD) == [200]
+    assert world.server.seconds() == {200}
+
+
+def test_replay_resolving_before_play_1_reported_its_stop_keeps_the_delete(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100, 200)
+    play_and_stop(world, OLD)
+    world.service.started(ItemRef("c1", OLD), SimpleNamespace(url=url(OLD)), 600)
+    idle(world)
+    delete_in_kodi(world, OLD, 100)
+    world.service.before_play("c1", OLD, url(OLD))     # play 2 resolves first
+    world.service.stopped()                             # then the loop handles play 1's end
+    idle(world)
+    assert kodi_marks(world, OLD) == [200]
+    assert world.server.seconds() == {200}

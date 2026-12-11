@@ -28,6 +28,7 @@ FileKey = Tuple[str, str]       # Kodi's path and file name of a stream
 class StreamFile(NamedTuple):
     item_id: str
     marks: List[Mark]       # its user bookmarks, oldest position first; may be none
+    file_id: int            # Kodi's idFile: another one, the row was made anew
 
 
 class KodiBookmarks:
@@ -50,19 +51,19 @@ class KodiBookmarks:
         conn = self._open()
         try:
             rows = conn.execute(
-                "SELECT p.strPath, f.strFilename, b.timeInSeconds, b.totalTimeInSeconds, "
-                "b.thumbNailImage FROM files f JOIN path p ON p.idPath = f.idPath "
+                "SELECT p.strPath, f.strFilename, f.idFile, b.timeInSeconds, "
+                "b.totalTimeInSeconds, b.thumbNailImage FROM files f JOIN path p ON p.idPath = f.idPath "
                 "LEFT JOIN bookmark b ON b.idFile = f.idFile AND b.type = ? "
                 "WHERE p.strPath LIKE ? ORDER BY b.timeInSeconds",
                 (USER, _like(server_url))).fetchall()
         finally:
             conn.close()
         found: Dict[FileKey, StreamFile] = {}
-        for path, name, seconds, total, thumb in rows:
+        for path, name, file_id, seconds, total, thumb in rows:
             item = B.item_of_stream_dir(server_url, path)
             if not item or (wanted is not None and item not in wanted):
                 continue
-            stream = found.setdefault((path, name), StreamFile(item, []))
+            stream = found.setdefault((path, name), StreamFile(item, [], file_id))
             if seconds is not None:
                 stream.marks.append(Mark(seconds, total or 0.0, thumb or "", path, name))
         return found

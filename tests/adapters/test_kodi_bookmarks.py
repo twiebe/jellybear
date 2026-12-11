@@ -78,3 +78,10 @@ def test_wipe_takes_only_the_items_user_bookmarks(db):
     assert marks(kb) == [] and marks(kb, B) == [(3.0, "", "stream")]
     assert kb.wipe(SERVER, []) == 0
 
+
+
+def test_snapshot_tells_kodis_files_row(db):
+    kb = KodiBookmarks(db.path)
+    kb.apply(*FILE, [Mark(1, 0, "")], [])
+    file_id = db.conn.execute("SELECT idFile FROM files WHERE strFilename = 'stream'").fetchone()[0]
+    assert kb.snapshot(SERVER)[FILE].file_id == file_id
