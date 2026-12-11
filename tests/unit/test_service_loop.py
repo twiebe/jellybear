@@ -1149,6 +1149,21 @@ def test_stop_stops_sockets_and_ipc_and_closes_the_databases(rig):
     assert rig.ipc.stopped and rig.closed == ["db"]
 
 
+def test_stop_gives_the_workers_the_stop_budget_alongside_the_sockets(tmp_path):
+    from jellybear.app.service_loop import STOP_SECONDS
+    asked = []
+
+    class StopperRig(Rig):
+        def service_kw(self):
+            return {"stoppers": [asked.append]}
+    rig = StopperRig(tmp_path)
+    rig.service.start()
+    rig.service.stop()
+    assert asked == [STOP_SECONDS]
+    assert all(s.stopped for s in rig.sockets) and rig.closed == ["db"]
+    rig.mapping.close()
+
+
 def test_run_stops_when_kodi_aborts(rig):
     rig.clock.abort = True
     rig.service.run()
