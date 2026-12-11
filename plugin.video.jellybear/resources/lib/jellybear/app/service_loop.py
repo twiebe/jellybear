@@ -26,6 +26,7 @@ import threading
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime
+from functools import partial
 from typing import (Callable, Collection, Dict, Iterable, List, Optional, Sequence, Set, Tuple,
                     TypeVar)
 
@@ -66,7 +67,7 @@ KEPT_RETRY = 2 * 60.0           # without sync there is no reconnect to send kep
 # connections whose rebuild from the settings is not done yet: a rebuild stopped between
 # chunks (Kodi quit) goes on at the next start
 REBUILD_KEY = "rebuild.due"
-STOP_SECONDS = 1.2              # the sockets together; the IPC server takes about 0.5 s
+STOP_SECONDS = 1.2              # sockets and workers together; the IPC server takes about 0.5 s
 _MAX_DRAIN = 1000
 # inside a first sync or catch-up these only set flags or requests: they run at once (a
 # reconnect's server calls wait for the loop, see _socket_state)
@@ -272,7 +273,8 @@ class Service:
                  music_off_notice: bool = False, move=None,
                  ok: Callable[[str, str], None] = lambda heading, text: None,
                  move_enabled: Callable[[], bool] = lambda: False, opener=None,
-                 off_text: int = strings.KODI_UNKNOWN) -> None:
+                 off_text: int = strings.KODI_UNKNOWN,
+                 stoppers: Sequence[Callable[[float], None]] = ()) -> None:
         """``synced_types``: the library types the sync writes (music only with a music
         DB); ``music_off_notice``: tell the user once that music is off. ``move``: the
         MoveService of jellyfin-kodi's rows (None while sync is off); ``ok`` shows its
@@ -296,6 +298,7 @@ class Service:
         self._ipc = ipc
         self._resolve = resolve
         self._closers = list(closers)
+        self._stoppers = list(stoppers)     # worker threads: stop(seconds) ends them in time
         self._sync_off_notice = sync_off_notice
         self._synced_types = frozenset(synced_types)
         self._music_off_notice = music_off_notice
@@ -472,6 +475,8 @@ class Service:
         sockets = [rt.parts.socket for rt in self._rts.values() if rt.parts.socket is not None]
         threads = [threading.Thread(target=_quietly, args=(s.stop,), daemon=True)
                    for s in sockets]
+        threads += [threading.Thread(target=_quietly, args=(partial(stop, STOP_SECONDS),),
+                                     daemon=True) for stop in self._stoppers]
         for t in threads:
             t.start()
         if self._ipc is not None:

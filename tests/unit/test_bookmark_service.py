@@ -1,5 +1,6 @@
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -682,3 +683,82 @@ def test_replay_resolving_before_play_1_reported_its_stop_keeps_the_delete(world
     idle(world)
     assert kodi_marks(world, OLD) == [200]
     assert world.server.seconds() == {200}
+
+
+# service stop: Kodi waits for every thread of ours before it quits
+
+
+def _worker_thread(w):
+    return w.service._worker._thread
+
+
+def test_stop_ends_the_idle_worker_and_takes_no_new_job(world):
+    catch_up(world)
+    thread = _worker_thread(world)
+    assert thread is not None and thread.is_alive()     # waiting for jobs
+    world.service.stop(1.0)
+    thread.join(1.0)
+    assert not thread.is_alive()
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    catch_up(world)
+    world.service.before_play("c1", NEW, url(NEW), wait=0.5)
+    assert _worker_thread(world) is None
+    assert world.server.posts == 0
+
+
+def test_stop_lets_a_queued_stop_sync_finish(world):
+    world.server.add(NEW)
+    add_in_kodi(world, NEW, 100)
+    gate = threading.Event()
+    real = world.server.bookmark_prefs
+
+    def slow():
+        gate.wait(5)
+        return real()
+    world.server.bookmark_prefs = slow
+    world.service.catch_up_once("c1")           # busy with the server
+    world.service.started(ItemRef("c1", NEW), SimpleNamespace(url=url(NEW)), 600)
+    world.service.stopped()                     # queued behind it
+    threading.Timer(0.2, gate.set).start()
+    world.service.stop(3.0)
+    assert _worker_thread(world) is None
+    assert world.server.seconds() == {100}
+    assert world.base.base("c1", KEY) == {100}
+
+
+def test_stop_gives_up_in_time_and_leaves_the_base_of_a_job_not_run(world):
+    world.server.add(NEW)
+    world.server.add(OLD, key="movie/tmdb/604")
+    add_in_kodi(world, NEW, 100)
+    add_in_kodi(world, OLD, 200)
+    gate = threading.Event()
+    real = world.server.bookmark_prefs
+
+    def slow():
+        gate.wait(5)
+        return real()
+    world.server.bookmark_prefs = slow
+    world.service.started(ItemRef("c1", NEW), SimpleNamespace(url=url(NEW)), 600)
+    world.service.stopped()                     # hangs on the server
+    world.service.started(ItemRef("c1", OLD), SimpleNamespace(url=url(OLD)), 600)
+    world.service.stopped()                     # queued behind it
+    thread = _worker_thread(world)
+    began = time.monotonic()
+    world.service.stop(0.3)
+    assert time.monotonic() - began < 1.0
+    gate.set()
+    thread.join(2.0)
+    assert not thread.is_alive()
+    assert world.base.base("c1", "movie/tmdb/604") == frozenset()   # not run, nothing kept
+    assert B.decode(world.server.prefs.get("movie/tmdb/604")) == frozenset()
+
+
+def test_stop_ends_a_catch_up_waiting_for_its_connection(world):
+    world.service._connection_of = lambda cid: None
+    world.service.catch_up_once("c1")
+    helper = next(t for t in threading.enumerate() if t.name == "jellybear-bookmarks-ready")
+    world.service.stop(1.0)
+    helper.join(1.0)
+    assert not helper.is_alive()
+    assert _worker_thread(world) is None

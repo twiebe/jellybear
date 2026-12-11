@@ -45,7 +45,6 @@ from __future__ import annotations
 import itertools
 import queue
 import threading
-import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
@@ -94,7 +93,10 @@ class _Session:
 
 
 class _Worker:
-    """One daemon thread running jobs by priority, then in order."""
+    """One daemon thread running jobs by priority, then in order, until ``stop``.
+
+    Kodi waits for every thread of the service before it quits, and a thread blocked in
+    ``get()`` never sees the SystemExit Kodi sends: the service stops it (``stop``)."""
 
     def __init__(self) -> None:
         self._jobs: "queue.PriorityQueue" = queue.PriorityQueue()
@@ -103,10 +105,15 @@ class _Worker:
         self._idle = threading.Condition(self._lock)
         self._pending = 0
         self._thread: Optional[threading.Thread] = None
+        self._closed = False        # no new jobs: the service stops
+        self._dropping = False      # the stop's time is up: jobs not begun are left
 
     def submit(self, priority: int, job: Callable[[], None]) -> threading.Event:
         done = threading.Event()
         with self._lock:
+            if self._closed:
+                done.set()
+                return done
             self._pending += 1
             if self._thread is None:
                 self._start()
@@ -117,6 +124,21 @@ class _Worker:
         with self._lock:
             return self._idle.wait_for(lambda: self._pending == 0, timeout)
 
+    def stop(self, timeout: float) -> bool:
+        """Takes no new job and ends the thread once the queued play jobs (a stop's sync)
+        ran, within ``timeout``; after it, jobs not begun are left (their bases stay as
+        they were, the next start sees them again) and a running one ends on its own.
+        Whether the thread ended in time."""
+        with self._lock:
+            self._closed = True
+            thread = self._thread
+        if thread is None:
+            return True
+        self._jobs.put((LATER, -1, None, None))     # after every play job, before the rest
+        thread.join(timeout)
+        self._dropping = True
+        return not thread.is_alive()
+
     def _start(self) -> None:
         """Under the lock."""
         self._thread = threading.Thread(target=self._run, name="jellybear-bookmarks",
@@ -124,14 +146,17 @@ class _Worker:
         self._thread.start()
 
     def _run(self) -> None:
-        """Until a job raises SystemExit or KeyboardInterrupt (Kodi ends the interpreter).
-        A thread that ends with jobs still due hands them to a new one: a submit that came
+        """Until ``stop``, or a job raises SystemExit or KeyboardInterrupt. A thread that
+        ends with jobs still due hands them to a new one unless stopped: a submit that came
         while it was ending saw a thread and started none."""
         try:
             while True:
                 _, _, job, done = self._jobs.get()
+                if job is None:
+                    break
                 try:
-                    job()
+                    if not self._dropping:
+                        job()
                 except (SystemExit, KeyboardInterrupt):
                     raise
                 except BaseException:
@@ -143,13 +168,29 @@ class _Worker:
                         if not self._pending:
                             self._idle.notify_all()
         except (SystemExit, KeyboardInterrupt):
-            _LOG.info("bookmark worker ends")
+            pass
         finally:
+            _LOG.info("bookmark worker ends")
             with self._lock:
                 if self._thread is threading.current_thread():
                     self._thread = None
-                    if self._pending:
+                    if self._closed:
+                        self._drop_left()
+                    elif self._pending:
                         self._start()
+
+    def _drop_left(self) -> None:
+        """Under the lock, once stopped: the jobs no thread will run are done."""
+        while True:
+            try:
+                _, _, job, done = self._jobs.get_nowait()
+            except queue.Empty:
+                break
+            if job is not None:
+                done.set()
+                self._pending -= 1
+        if not self._pending:
+            self._idle.notify_all()
 
 
 class BookmarkService:
@@ -171,6 +212,7 @@ class BookmarkService:
         self._items: Dict[Tuple[str, str], Tuple[B.BookmarkItem, float]] = {}
         self._session: Optional[_Session] = None
         self._caught_up: Set[str] = set()
+        self._stopping = threading.Event()
 
     def bind(self, server_of: Callable[[str], object],
              connection_of: Callable[[str], object]) -> None:
@@ -232,14 +274,22 @@ class BookmarkService:
             for _ in range(int(READY_WAIT / 0.1)):
                 if self._connection_of(connection_id) is not None:
                     break
-                time.sleep(0.1)
+                if self._stopping.wait(0.1):
+                    return
             self._worker.submit(LATER, lambda: self._catch_up(connection_id))
         threading.Thread(target=when_ready, name="jellybear-bookmarks-ready",
                          daemon=True).start()
 
     def wait_idle(self, timeout: float = 10.0) -> bool:
-        """Whether every queued job finished within ``timeout`` (tests, shutdown)."""
+        """Whether every queued job finished within ``timeout`` (tests)."""
         return self._worker.wait_idle(timeout)
+
+    def stop(self, timeout: float) -> None:
+        """At the service's stop: a stop's sync still queued gets up to ``timeout``, then
+        the worker thread ends, so Kodi can quit (it waits for every thread of ours)."""
+        self._stopping.set()
+        if not self._worker.stop(timeout):
+            _LOG.info("bookmark worker still busy at the stop: queued jobs left")
 
     # on the worker
 

@@ -718,7 +718,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         music_off_notice=first.music_off_notice, off_text=first.notice,
         move=jellyfin_kodi_move.MoveService(store, jfk, mapping, signal, go_on=removal_goes_on)
         if sync_enabled and jellyfin_kodi_move.MOVE_ENABLED else None,
-        ok=ui.ok, move_enabled=jfk.enabled)
+        ok=ui.ok, move_enabled=jfk.enabled, stoppers=[bookmarks.stop])
     return service
 
 
