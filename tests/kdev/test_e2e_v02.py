@@ -328,10 +328,13 @@ def test_context_menu_entry_on_each_type(worker, kdev, two_connections, seasons_
     try:
         focus_in_videos(worker, kdev, path, dbid)
         choose(worker, kdev, context_menu(worker, wanted), wanted)
-        # the list: the favourite entry, then the refresh
-        key = "Container(3).ListItem(1).Label"
-        wait_for(lambda: worker.rpc("XBMC.GetInfoLabels", {"labels": [key]})[key]
-                 == label(worker, REFRESH), 10, "the entry's list")
+        # the list ends with the refresh, whatever the title offers before it
+        def last():
+            count = worker.rpc("XBMC.GetInfoLabels", {"labels": ["Container(3).NumItems"]})[
+                "Container(3).NumItems"]
+            key = "Container(3).ListItemAbsolute(%d).Label" % (int(count or 0) - 1)
+            return worker.rpc("XBMC.GetInfoLabels", {"labels": [key]})[key]
+        wait_for(lambda: last() == label(worker, REFRESH), 10, "the entry's list")
     finally:
         close_dialogs(kdev, worker)
 
