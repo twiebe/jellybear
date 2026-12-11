@@ -23,10 +23,7 @@
     <summary lang="de_DE">Jellyfin-Bibliotheken in Kodis Bibliothek und als Ordner</summary>
     <description lang="en_GB">Syncs the movies, shows, music videos and music of one or more Jellyfin servers and users into the Kodi library, with watched state and playback progress kept in step. Libraries set to Browse and the server's playlists open as folders, without writing to the Kodi library.</description>
     <description lang="de_DE">Synchronisiert die Filme, Serien, Musikvideos und Musik von einem oder mehreren Jellyfin-Servern und Benutzern in die Kodi-Bibliothek, mit abgeglichenem Gesehen-Status und Wiedergabefortschritt. Bibliotheken auf Durchsuchen und die Playlists des Servers öffnen sich als Ordner, ohne in die Kodi-Bibliothek zu schreiben.</description>
-    <news>0.4.1 - Bookmarks: Your bookmarks are kept on your Jellyfin server. Kodi stores the bookmarks you set during playback only in its own database, so a library reset or a rebuild used to wipe them. Jellybear now backs them up per title on the server and brings them back after a rebuild, even when a title got a new Jellyfin id because its files moved. You can turn this off in the add-on settings.
-Browse: Home video libraries. Jellyfin libraries of the type Home videos and photos can now be set to Browse, handy for trailers, test clips or your own videos. Photos stay out. Kodi&apos;s library has no place for these titles, so the library settings mark them as Browse only.
-Browse: Clips in mixed libraries open again. If your select action is Show information, titles of a Mixed library that are not in your Kodi library did not open at all. Now they do.
-Context menu: The entries come in a new order: Add to playlist, favourites, delete, refresh.</news>
+    <news>0.4.2 - Browse: No more extra lines. Folders and playlists now show only your titles: the &quot;Play all&quot; line at the top and the &quot;Nothing here&quot; line in empty folders are gone. To play a whole playlist, use Kodi&apos;s own &quot;Play from here&quot; on its first title. An empty folder, or a filter that matches nothing, now simply shows as empty, and your skin decides how that looks. Press Back to leave a filter that matches nothing.</news>
     <platform>all</platform>
     <license>GPL-3.0-or-later</license>
     <assets>
