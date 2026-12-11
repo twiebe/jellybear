@@ -7,7 +7,7 @@ ADDON = Path(__file__).resolve().parents[2] / "plugin.video.jellybear"
 def test_addon_id_version_and_imports():
     root = ET.parse(ADDON / "addon.xml").getroot()
     assert root.get("id") == "plugin.video.jellybear"
-    assert root.get("version") == "0.4.0"
+    assert root.get("version") == "0.4.1"
     from jellybear import __version__
     assert __version__ == root.get("version")
     imports = {i.get("addon") for i in root.iter("import")}
@@ -64,7 +64,7 @@ def test_addon_xml_has_the_context_item():
 def test_news_names_the_release():
     root = ET.parse(ADDON / "addon.xml").getroot()
     news = root.find(".//extension[@point='xbmc.addon.metadata']/news")
-    assert news is not None and news.text.startswith("0.4.0 - ")
+    assert news is not None and news.text.startswith("0.4.1 - ")
     assert len(news.text) <= 1500     # Kodi's limit for the news element
 
 
