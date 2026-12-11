@@ -2,9 +2,10 @@
 
 - ``base``: per connection and key the seconds both sides held after the last sync, the
   base of the three-way merge with the server;
-- ``file``: per Kodi stream file the seconds it held after the last sync, so a bookmark
-  deleted in one file of an item (direct play, transcode, ``|`` options) counts as deleted
-  and is not brought back from another file;
+- ``file``: per Kodi stream file the seconds it held after the last sync and which row it
+  was (Kodi's idFile and dateAdded), so a bookmark deleted in one file of an item (direct
+  play, transcode, ``|`` options) counts as deleted and is not brought back from another
+  file, while a row Kodi made anew (a reset database) only adds;
 - ``item``: the key of each item id seen, so the Kodi rows of an id Jellyfin replaced
   (re-created item) and of other versions of the same title are found under the key;
 - ``thumb``: the thumb Kodi made for a bookmark, so it comes back with a restore.
@@ -16,18 +17,24 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-from typing import Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Mapping, NamedTuple, Optional, Set, Tuple
 
 from jellybear.domain import bookmarks as B
 
 FileKey = Tuple[str, str]
 
+
+class SyncedFile(NamedTuple):
+    key: str
+    seconds: FrozenSet[int]
+    ident: Optional[Tuple[int, str]]
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS base (connection_id TEXT NOT NULL, key TEXT NOT NULL,
     seconds TEXT NOT NULL, PRIMARY KEY (connection_id, key));
 CREATE TABLE IF NOT EXISTS file (connection_id TEXT NOT NULL, path TEXT NOT NULL,
-    name TEXT NOT NULL, key TEXT NOT NULL, seconds TEXT NOT NULL,
-    PRIMARY KEY (connection_id, path, name));
+    name TEXT NOT NULL, key TEXT NOT NULL, seconds TEXT NOT NULL, file_id INTEGER,
+    added TEXT, PRIMARY KEY (connection_id, path, name));
 CREATE INDEX IF NOT EXISTS file_key ON file (connection_id, key);
 CREATE TABLE IF NOT EXISTS item (connection_id TEXT NOT NULL, item_id TEXT NOT NULL,
     key TEXT NOT NULL, PRIMARY KEY (connection_id, item_id));
@@ -45,6 +52,10 @@ class BookmarkBase:
             conn = self._open()
             try:
                 conn.executescript(_SCHEMA)
+                columns = {r[1] for r in conn.execute("PRAGMA table_info(file)")}
+                for column, kind in (("file_id", "INTEGER"), ("added", "TEXT")):
+                    if column not in columns:       # 0.4.1~beta2 kept no identity
+                        conn.execute("ALTER TABLE file ADD COLUMN %s %s" % (column, kind))
             finally:
                 conn.close()
 
@@ -74,18 +85,12 @@ class BookmarkBase:
                           (cid, key))
         return B.decode(rows[0][0]) if rows else frozenset()
 
-    def has_bases(self, cid: str) -> bool:
-        """Whether a sync of this connection ever held bookmarks."""
-        return bool(self._read("SELECT 1 FROM base WHERE connection_id = ? AND seconds != '' "
-                               "LIMIT 1", (cid,)))
-
-    def files(self, cid: str, key: Optional[str] = None) -> Dict[FileKey, Tuple[str, FrozenSet[int]]]:
-        """The files synced (of ``key``): their key and seconds."""
-        sql = "SELECT path, name, key, seconds FROM file WHERE connection_id = ?"
-        args: tuple = (cid,)
-        if key is not None:
-            sql, args = sql + " AND key = ?", (cid, key)
-        return {(p, n): (k, B.decode(s)) for p, n, k, s in self._read(sql, args)}
+    def files(self, cid: str) -> Dict[FileKey, "SyncedFile"]:
+        """The files synced: their key, seconds and identity (None if not known)."""
+        return {(p, n): SyncedFile(k, B.decode(s), (i, a or "") if i is not None else None)
+                for p, n, k, s, i, a in self._read(
+                    "SELECT path, name, key, seconds, file_id, added FROM file "
+                    "WHERE connection_id = ?", (cid,))}
 
     def key_of(self, cid: str, item_id: str) -> Optional[str]:
         rows = self._read("SELECT key FROM item WHERE connection_id = ? AND item_id = ?",
@@ -105,7 +110,8 @@ class BookmarkBase:
             "SELECT second, thumb FROM thumb WHERE connection_id = ? AND key = ?", (cid, key))}
 
     def commit(self, cid: str, key: str, seconds: Iterable[int],
-               files: Iterable[FileKey], dropped_files: Iterable[FileKey],
+               files: Mapping[FileKey, Optional[Tuple[int, str]]],
+               dropped_files: Iterable[FileKey],
                gone_ids: Iterable[str], thumbs: Mapping[int, str]) -> None:
         """One sync of ``key`` done, in one transaction: its base and the files written
         become ``seconds``; files Kodi no longer has and ids the server no longer has are
@@ -115,9 +121,10 @@ class BookmarkBase:
         statements: List[tuple] = [
             ("INSERT OR REPLACE INTO base(connection_id, key, seconds) VALUES (?, ?, ?)",
              (cid, key, value))]
-        statements += [("INSERT OR REPLACE INTO file(connection_id, path, name, key, seconds) "
-                        "VALUES (?, ?, ?, ?, ?)", (cid, path, name, key, value))
-                       for path, name in files]
+        statements += [("INSERT OR REPLACE INTO file(connection_id, path, name, key, seconds, "
+                        "file_id, added) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (cid, path, name, key, value, *(ident or (None, None))))
+                       for (path, name), ident in files.items()]
         statements += [("DELETE FROM file WHERE connection_id = ? AND path = ? AND name = ?",
                         (cid, path, name)) for path, name in dropped_files]
         statements += [("DELETE FROM item WHERE connection_id = ? AND item_id = ?",

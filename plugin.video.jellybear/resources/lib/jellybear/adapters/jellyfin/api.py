@@ -267,15 +267,13 @@ class JellyfinApi:
 
     def bookmark_items(self, item_ids: Sequence[str]) -> List[bookmarks.BookmarkItem]:
         """Key and thumb sources of the items that still exist; an episode's key needs its
-        series' provider ids (bookmarks.Incomplete when the server leaves the series out)."""
+        series' provider ids; one whose series the server leaves out comes without a key
+        (bookmarks.to_item)."""
         raws = self._items_by_id(item_ids, "ProviderIds,Chapters")
         series_ids = sorted({r["SeriesId"] for r in raws
                              if r.get("Type") == "Episode" and r.get("SeriesId")})
         series = {s["Id"]: s for s in self._items_by_id(series_ids, "ProviderIds")
                   if s.get("Id")}
-        missing = [s for s in series_ids if s not in series]
-        if missing:
-            raise bookmarks.Incomplete("series %s not in the answer" % ", ".join(missing))
         return [bookmarks.to_item(r, series.get(r.get("SeriesId") or ""))
                 for r in raws if r.get("Id")]
 

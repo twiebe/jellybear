@@ -45,7 +45,7 @@ def test_from_prefs_keeps_only_our_keys():
     assert B.from_prefs(prefs) == {"movie/tmdb/603": {106, 331},
                                    "episode/series/%s/001001" % ITEM: {7}}
     assert B.to_prefs({"movie/tmdb/603": {331, 106}, "movie/id/x": set()}) == \
-        {"movie/tmdb/603": "106,331"}
+        {"movie/tmdb/603": "106,331", B.MARKER: "1"}
 
 
 def test_merge_keeps_adds_of_both_sides_and_drops_removals_of_either():
@@ -108,3 +108,17 @@ def test_large_episode_numbers_do_not_collide():
     assert key(1001, 1) != key(100, 1001)
     assert key(1, 2) == "episode/tvdb/9/001002"          # Jellyfin's own form stays
     assert key(-1, 2) == "episode/id/" + ITEM
+
+
+def test_the_marker_goes_out_with_every_document_and_is_no_item_key():
+    prefs = B.to_prefs({})
+    assert B.marked(prefs) and not B.marked({"movie/tmdb/603": "1"})
+    assert B.from_prefs(prefs) == {}
+    assert not B.is_key(B.MARKER)
+
+
+def test_an_episode_without_its_series_gets_no_key():
+    raw = {"Id": ITEM, "Type": "Episode", "SeriesId": "S1", "ParentIndexNumber": 1,
+           "IndexNumber": 2}
+    assert B.to_item(raw).key == ""
+    assert B.to_item(raw, {"ProviderIds": {}}).key == "episode/series/s1/001002"

@@ -1,5 +1,6 @@
 import sqlite3
 import threading
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -80,7 +81,8 @@ def world(tmp_path):
     conn.close()
     server = FakeServer()
     base = BookmarkBase(str(tmp_path / "bookmarks.db"))
-    kodi = KodiBookmarks(kodi_path)
+    tick = iter(range(10 ** 6))     # Kodi's dateAdded: a second further at each new row
+    kodi = KodiBookmarks(kodi_path, now=lambda: datetime(2026, 12, 11) + timedelta(seconds=next(tick)))
     exists = set()
     on = [True]
     clock = Clock()
@@ -171,7 +173,7 @@ def test_three_way_merge_with_another_box(world):
     world.server.add(NEW)
     add_in_kodi(world, NEW, 10, 20, 30)
     play_and_stop(world, NEW)
-    world.server.prefs = {KEY: "10,30,50"}             # the other box: -20 +50
+    world.server.prefs = {KEY: "10,30,50", B.MARKER: "1"}  # the other box: -20 +50
     delete_in_kodi(world, NEW, 30)
     add_in_kodi(world, NEW, 40)                         # here: -30 +40
     play_and_stop(world, NEW)
@@ -407,7 +409,7 @@ def test_12_an_incomplete_lookup_changes_nothing(world):
     add_in_kodi(world, NEW, 100)
     play_and_stop(world, NEW)
     world.service._items.clear()
-    world.server.bookmark_items = lambda ids: (_ for _ in ()).throw(B.Incomplete("series"))
+    world.server.add(NEW, key="")                       # its series did not come back
     delete_in_kodi(world, NEW, 100)
     play_and_stop(world, NEW)
     assert world.server.seconds() == {100}              # nothing synced, nothing lost
@@ -426,3 +428,117 @@ def test_catch_up_once_per_connection_until_it_worked(world):
     posts = world.server.posts
     catch_up(world)
     assert world.server.posts == posts
+
+
+# re-review
+
+
+def _late_before_play(w, item_id):
+    real = w.server.bookmark_prefs
+
+    def slow():
+        w.clock.now += 5                                # the play went on meanwhile
+        return real()
+    w.server.bookmark_prefs = slow
+    w.service.before_play("c1", item_id, url(item_id))
+    idle(w)
+    w.server.bookmark_prefs = real
+
+
+def test_n1_a_new_kodi_file_after_a_reset_deletes_nothing(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    reset_kodi(world)
+    _late_before_play(world, OLD)
+    add_in_kodi(world, OLD, 1)                          # Kodi files its resume point:
+    delete_in_kodi(world, OLD, 1)                       # a new files row, no bookmarks
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == {100}
+    assert kodi_marks(world, OLD) == [100]
+    delete_in_kodi(world, OLD, 100)                     # a real delete still counts
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == frozenset()
+
+
+def test_n1_kodis_database_opening_late_after_a_reset(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    reset_kodi(world)
+    kodi, world.service.kodi = world.service.kodi, None
+    world.service.before_play("c1", OLD, url(OLD))     # nothing yet
+    world.service.kodi = kodi
+    add_in_kodi(world, OLD, 1)
+    delete_in_kodi(world, OLD, 1)
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == {100}
+
+
+def test_n2_the_last_bookmark_deleted_on_another_box_stays_deleted(world):
+    world.server.add(OLD)
+    add_in_kodi(world, OLD, 100)
+    play_and_stop(world, OLD)
+    world.server.prefs = {k: v for k, v in world.server.prefs.items() if k != KEY}
+    play_and_stop(world, OLD)
+    assert world.server.seconds() == frozenset()
+    assert kodi_marks(world, OLD) == []
+
+
+def test_n3_a_document_without_the_marker_never_deletes(world):
+    world.server.add(OLD)
+    world.server.add(NEW, key="movie/tmdb/2")
+    add_in_kodi(world, OLD, 100)
+    add_in_kodi(world, NEW, 200)
+    catch_up(world)
+    world.server.prefs = {"movie/tmdb/2": "200,300"}   # reset, then an older box wrote
+    play_and_stop(world, OLD)
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {100}
+    assert world.server.seconds("movie/tmdb/2") == {200, 300}
+    assert kodi_marks(world, NEW) == [200, 300]
+    assert B.MARKER in world.server.prefs
+
+
+def test_n4_an_incomplete_item_is_left_out_and_the_rest_syncs(world):
+    world.server.add(OLD, key="")                       # its series never comes back
+    world.server.add(NEW)
+    add_in_kodi(world, OLD, 1)
+    add_in_kodi(world, NEW, 2)
+    catch_up(world)
+    assert world.server.seconds() == {2}
+    assert kodi_marks(world, OLD) == [1]
+    assert "c1" in world.service._caught_up
+
+
+def test_n4_an_incomplete_other_version_is_neither_gone_nor_merged(world):
+    world.server.add(OLD)
+    world.server.add(NEW)
+    add_in_kodi(world, OLD, 1)
+    play_and_stop(world, OLD)
+    play_and_stop(world, NEW)                           # both ids known under the key
+    world.server.add(OLD, key="")
+    add_in_kodi(world, NEW, 2)
+    play_and_stop(world, NEW)
+    assert world.server.seconds() == {1, 2}
+    assert kodi_marks(world, OLD) == [1]                # not written, not wiped
+    assert OLD in world.base.ids_of("c1", KEY)
+
+
+def test_n5_a_job_ending_the_worker_does_not_stop_later_jobs(world):
+    class Odd(BaseException):
+        pass
+
+    def odd():
+        raise Odd()
+    world.service._worker.submit(1, odd)
+    idle(world)
+    world.service._worker.submit(1, lambda: (_ for _ in ()).throw(SystemExit()))
+    idle(world)
+    world.server.add(NEW)
+    world.server.prefs = {KEY: "7", B.MARKER: "1"}
+    done = threading.Event()
+    threading.Thread(target=lambda: (world.service.before_play("c1", NEW, url(NEW)),
+                                     done.set())).start()
+    assert done.wait(1.5)
+    assert kodi_marks(world, NEW) == [7]
