@@ -7,7 +7,7 @@ ADDON = Path(__file__).resolve().parents[2] / "plugin.video.jellybear"
 def test_addon_id_version_and_imports():
     root = ET.parse(ADDON / "addon.xml").getroot()
     assert root.get("id") == "plugin.video.jellybear"
-    assert root.get("version") == "0.4.1"
+    assert root.get("version") == "0.4.2~beta1"
     from jellybear import __version__
     assert __version__ == root.get("version")
     imports = {i.get("addon") for i in root.iter("import")}
