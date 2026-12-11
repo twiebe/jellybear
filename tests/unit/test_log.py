@@ -17,7 +17,7 @@ def test_log_goes_to_kodi_with_prefix():
 
 
 def test_version():
-    assert jellybear.__version__ == "0.4.1~beta2"
+    assert jellybear.__version__ == "0.4.1~beta3"
 
 
 def test_window_properties_and_profile(kodi_profile):
