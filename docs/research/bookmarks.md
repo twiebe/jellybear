@@ -232,6 +232,13 @@ sync GETs A's state and ends with A's delete and both additions. Writes to Kodi 
 resolve time for the item being played, and also bring in deletes from other boxes. Seconds
 are whole: Kodi itself matches a bookmark within ±0.5 s (`AddBookMarkToFile`).
 
+As built, `local` and `server` take deletions only as seen (app/bookmark_service.py): in
+Kodi a second deleted in the file of a play of ours, between its start and its stop (Kodi
+deletes user bookmarks only in the bookmark dialog, for the playing file); on the server a
+key missing from the document this box synced with before (same id under
+`meta/jellybear/v1`). Anything else only adds: a reset Kodi database, a reset server
+document. Earlier betas inferred deletions from missing rows and lost bookmarks that way.
+
 ## 5. Prototype
 
 On branch `research/bookmarks`:

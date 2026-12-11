@@ -44,8 +44,8 @@ def test_from_prefs_keeps_only_our_keys():
              "tvhome": "", "skipBackLength": "10000", ITEM: "5", "movie/id/x": ""}
     assert B.from_prefs(prefs) == {"movie/tmdb/603": {106, 331},
                                    "episode/series/%s/001001" % ITEM: {7}}
-    assert B.to_prefs({"movie/tmdb/603": {331, 106}, "movie/id/x": set()}) == \
-        {"movie/tmdb/603": "106,331", B.MARKER: "1"}
+    assert B.to_prefs({"movie/tmdb/603": {331, 106}, "movie/id/x": set()}, "a" * 32) == \
+        {"movie/tmdb/603": "106,331", B.MARKER: "a" * 32}
 
 
 def test_merge_keeps_adds_of_both_sides_and_drops_removals_of_either():
@@ -99,7 +99,7 @@ def test_every_stable_key_survives_the_server_round_trip():
              for s, e in [(1, 1001), (1000, 1), (0, 0), (100, 1001), (1001, 1)]]
     marks = {k: {7} for k in keys}
     assert len(set(keys)) == len(keys)
-    assert B.from_prefs(B.to_prefs(marks)) == marks
+    assert B.from_prefs(B.to_prefs(marks, "a" * 32)) == marks
     assert all(B.is_key(k) for k in keys)
 
 
@@ -110,9 +110,11 @@ def test_large_episode_numbers_do_not_collide():
     assert key(-1, 2) == "episode/id/" + ITEM
 
 
-def test_the_marker_goes_out_with_every_document_and_is_no_item_key():
-    prefs = B.to_prefs({})
-    assert B.marked(prefs) and not B.marked({"movie/tmdb/603": "1"})
+def test_the_document_id_goes_out_with_every_document_and_is_no_item_key():
+    prefs = B.to_prefs({}, "0123456789abcdef" * 2)
+    assert B.doc_id(prefs) == "0123456789abcdef" * 2
+    assert B.doc_id({"movie/tmdb/603": "1"}) is None
+    assert B.doc_id({B.MARKER: "1"}) is None             # 0.4.1~beta3's marker: no id
     assert B.from_prefs(prefs) == {}
     assert not B.is_key(B.MARKER)
 
