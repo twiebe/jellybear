@@ -81,7 +81,8 @@ was no way up at all.
   with `Container.Update(...)`.
 - A folder filtered to nothing is an empty list: no line of ours, the skin shows its empty
   state (`Container.NumItems` is 0, the `filter.*` properties stay set). Back leaves the
-  filter.
+  filter. With no line there is no context menu either, so *Filter …* is out of reach until
+  Back; a skin that wants more can offer it from its own empty state.
 
 ## Cast and crew
 
