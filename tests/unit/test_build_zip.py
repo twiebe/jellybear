@@ -23,7 +23,7 @@ def test_zip_holds_the_addon_folder_without_caches(tmp_path):
         path = _tool().build(str(tmp_path))
     finally:
         os.unlink(stray)
-    assert os.path.basename(path) == "plugin.video.jellybear-0.4.1~beta4.zip"
+    assert os.path.basename(path) == "plugin.video.jellybear-0.4.1~beta5.zip"
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
     assert "plugin.video.jellybear/addon.xml" in names
