@@ -144,8 +144,6 @@ MAPPING_DAMAGED = 32202
 LIB_BROWSE = 32240
 LIB_BROWSE_ONLY = 32331         # {mode}; a library type that never syncs
 BROWSE_PLAYLISTS = 32241
-BROWSE_PLAY_ALL = 32242
-BROWSE_EMPTY = 32243
 BROWSE_UNREACHABLE = 32244      # {name}
 BROWSE_WITH_CONNECTION = 32245  # {name} {connection}
 # the browse filter (docs/browse-filter.md)
@@ -202,8 +200,7 @@ MYSQL_MUSIC = 32325             # music off
 # SyncService(text=...) keys
 _SYNC_KEYS = {"sync_progress": SYNC_PROGRESS}
 # browse_view.TEXT keys
-_BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "play_all": BROWSE_PLAY_ALL,
-                "empty": BROWSE_EMPTY, "unreachable": BROWSE_UNREACHABLE,
+_BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "unreachable": BROWSE_UNREACHABLE,
                 "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY,
                 "add_to_playlist": PLAYLIST_ADD, "delete": DELETE_ENTRY}
 

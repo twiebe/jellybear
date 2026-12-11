@@ -75,12 +75,13 @@ was no way up at all.
   (`domain/browse_filter.py`). A new filter costs no server call.
 - `filter.genre` and `filter.studio` come from the whole folder, so the choice stays the same
   however the folder is filtered.
-- *Filter …* in the context menu of every line of a filterable folder (the empty line of a
-  folder filtered to nothing too) opens a list of the groups, watched first, with a line on
+- *Filter …* in the context menu of every line of a filterable folder opens a list of the groups, watched first, with a line on
   top that shows how many titles the filter leaves. A group opens a multiselect of its
   values. *Clear filter* is the last line while a filter is set. The folder then follows
   with `Container.Update(...)`.
-- OK on the empty line ("Nothing here") goes back as Back does.
+- A folder filtered to nothing is an empty list: no line of ours, the skin shows its empty
+  state (`Container.NumItems` is 0, the `filter.*` properties stay set). Back leaves the
+  filter.
 
 ## Cast and crew
 

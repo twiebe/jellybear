@@ -294,7 +294,7 @@ def _fetch(cid: str, path: str, request, browse, browse_choices) -> Tuple[Option
     """One browse listing and, when there is none, why: ``unreachable`` or ``""``."""
     try:
         known = cid in browse_choices()
-    except Exception:       # a busy jellybear.db shows the empty line
+    except Exception:       # a busy jellybear.db shows an empty folder
         _LOG.warning("browse choices not read", exc_info=True)
         return None, ""
     if not known:
@@ -360,7 +360,7 @@ def _notify_unreachable(ui, name: str, text) -> None:
 
 def _listing(cid, path, request, browse, browse_choices, ui=None, connections=None,
              text=strings.browse_text) -> Optional[Listing]:
-    """The listing, or None (shown as the ``empty`` line); an unreachable server is notified."""
+    """The listing, or None (shown as an empty folder); an unreachable server is notified."""
     listing, why = _fetch(cid, path, request, browse, browse_choices)
     if why == "unreachable":
         name = _name_of(cid, connections) if connections else cid
@@ -477,11 +477,7 @@ def _default_owned(cid: str, ids) -> frozenset:
     return composition.read_owned(cid, ids)
 
 
-def _show(handle, listing, page_url, text, lead=None, offer=None) -> None:
-    for url, label in lead or ():
-        line = xbmcgui.ListItem(label=label)
-        line.setProperty("IsPlayable", "false")
-        xbmcplugin.addDirectoryItem(handle, url, line, isFolder=False)
+def _show(handle, listing, page_url, text, offer=None) -> None:
     browse_view.show(handle, listing or Listing("files", ()), page_url, text, offer,
                      offer_delete=KodiSettings().offer_delete(), owned=_owned(listing))
 
@@ -495,7 +491,6 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
     choices = browse_choices or _default_browse_choices
     ui = ui or _default_ui()
     connections = connections or _default_browse_connections
-    lead = ()
     chosen: browse_filter.Filter = {}
     if m := _BROWSE.match(url):      # a ?start= of a 0.3.2 "More" page opens the whole folder
         cid, path = m.group(1), "children/" + m.group(2)
@@ -504,21 +499,17 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
         cid, path = m.group(1), "playlists"
     elif (m := _PLAYLIST.match(url)) and not query.strip("?"):
         cid, path = m.group(1), "playlist/" + m.group(2)
-        lead = [("%s?action=play_all&connection=%s&playlist=%s" % (ROOT, cid, m.group(2)),
-                 text("play_all", {}))]
     else:
         _LOG.warning("bad browse url")
         xbmcplugin.endOfDirectory(handle, False)
         return True
     listing = _listing(cid, path, request, browse, choices, ui, connections, text)
-    if lead and not (listing and any(not e.folder for e in listing.entries)):
-        lead = ()           # nothing to play: only the empty line
     offer = None
     if listing is not None and _BROWSE.match(url):
         offer = browse_filter.offer(listing, url, chosen)
         if offer is not None:
             listing = browse_filter.apply(listing, offer.chosen)
-    _show(handle, listing, url, text, lead, offer)
+    _show(handle, listing, url, text, offer)
     return True
 
 
@@ -546,22 +537,6 @@ def _filter(query: str, request, ui, connections, browse, browse_choices, text,
         # no replace: Kodi would rebuild the history from the URL's path, whose parents are
         # no folders of ours, and Back would leave the add-on (docs/browse-filter.md)
         xbmc.executebuiltin("Container.Update(%s)" % browse_filter.url(base, chosen))
-
-
-def _play_all(query: str, request, ui, connections, browse, browse_choices, text) -> None:
-    values = parse_qs(query.lstrip("?"))
-    cid, playlist = values.get("connection", [""])[0], values.get("playlist", [""])[0]
-    if not (re.fullmatch(_ID, cid) and re.fullmatch(_ID, playlist)):
-        _LOG.warning("play_all with bad ids")
-        return
-    listing = _listing(cid, "playlist/" + playlist, request, browse,
-                       browse_choices or _default_browse_choices, ui or _default_ui(),
-                       connections or _default_browse_connections, text)
-    if listing is None:
-        return
-    playable = [e for e in listing.entries if not e.folder]
-    songs = bool(playable) and all(e.media == "song" for e in playable)
-    browse_view.play_all(listing, "Audio" if songs else "Video", _owned(listing))
 
 
 _LIST = re.compile(r"\A(?:children|playlist)/%s\Z" % _ID)
@@ -643,8 +618,6 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _retry(request, ui or _default_ui(), failures)
     elif action == STRANGERS:
         _remove_strangers(request, ui or _default_ui())
-    elif action == "play_all":
-        _play_all(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == browse_view.PLAY_SONG_ACTION:
         _play_song(query, request, ui, browse_connections, browse, browse_choices, text)
     elif action == browse_view.FILTER_ACTION:
@@ -657,10 +630,6 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _move(request, ui or _default_ui(), move)
     elif action == UNUSABLE:
         pass                    # the line only tells; the user acts on the file
-    elif action == browse_view.NOOP_ACTION:
-        # OK on an empty folder's line goes back as Back does: with the parent folder item
-        # hidden (a Kodi setting) the line is all the folder shows
-        xbmc.executebuiltin("Action(Back)")
     elif not action and url == ROOT and "action=" not in query:
         _root(handle, request, connections, failures, browse, browse_choices, ui, text,
               lambda: _move_pending(request, ui or _default_ui(), move))

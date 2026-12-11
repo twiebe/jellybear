@@ -97,8 +97,6 @@ def test_lookup_goes_through_kodi(monkeypatch):
 BROWSE_TEXTS = [
     ("LIB_BROWSE", 32240, "Browse", "Durchsuchen"),
     ("BROWSE_PLAYLISTS", 32241, "Playlists", "Playlists"),
-    ("BROWSE_PLAY_ALL", 32242, "Play all", "Alle abspielen"),
-    ("BROWSE_EMPTY", 32243, "Nothing here", "Hier ist nichts"),
     ("BROWSE_UNREACHABLE", 32244, "{name}: server not reachable",
      "{name}: Server nicht erreichbar"),
     ("BROWSE_WITH_CONNECTION", 32245, "{name} ({connection})", "{name} ({connection})"),
@@ -118,8 +116,7 @@ def test_browse_text_covers_every_browse_key(monkeypatch):
                         lambda self, sid: po.lookup("de_de")(sid))
     values = {"name": "Filme", "connection": "Wohnzimmer"}
     german = {key: strings.browse_text(key, values) for key in strings._BROWSE_KEYS}
-    assert german == {"playlists": "Playlists", "play_all": "Alle abspielen",
-                      "empty": "Hier ist nichts", "unreachable": "Filme: Server nicht erreichbar",
+    assert german == {"playlists": "Playlists", "unreachable": "Filme: Server nicht erreichbar",
                       "with_connection": "Filme (Wohnzimmer)", "filter": "Filtern …",
                       "add_to_playlist": "Zu Playlist hinzufügen …",
                       "delete": "Vom Server löschen …"}
@@ -129,17 +126,19 @@ def test_the_plugin_labels_browse_in_the_users_language(monkeypatch):
     """default.py hands the router the strings.po texts, not browse_view's English."""
     import sys
     import xbmcaddon
-    import xbmcplugin
     from jellybear import composition
+    from jellybear.adapters.kodi import router
     monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
                         lambda self, sid: po.lookup("de_de")(sid))
     monkeypatch.setattr(composition, "install_log_mask", lambda: None)
-    monkeypatch.setattr(composition, "read_browse_choices", lambda: {})     # unknown: empty
+    given = []
+    monkeypatch.setattr(router, "run", lambda argv, handle, text=None, **kw: given.append(text))
     monkeypatch.setattr(sys, "argv", ["plugin://plugin.video.jellybear/browse/c1/v1", "3", ""])
     entry = ADDON / "default.py"         # runpy would put the file path into sys.argv[0]
     exec(compile(entry.read_text(encoding="utf-8"), str(entry), "exec"),
          {"__name__": "__main__", "__file__": str(entry)})
-    assert [li.label for _, _, li, _ in xbmcplugin.ITEMS] == ["Hier ist nichts"]
+    (text,) = given
+    assert text("filter", {}) == "Filtern …"
 
 
 def test_the_move_strings_are_in_their_range():

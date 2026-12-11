@@ -504,14 +504,6 @@ msgctxt "#32241"
 msgid "Playlists"
 msgstr ""
 
-msgctxt "#32242"
-msgid "Play all"
-msgstr ""
-
-msgctxt "#32243"
-msgid "Nothing here"
-msgstr ""
-
 msgctxt "#32244"
 msgid "{name}: server not reachable"
 msgstr ""

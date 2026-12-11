@@ -557,7 +557,7 @@ Größe: grob 3 000–4 000 Zeilen plus Tests.
 ### Schritt 3 – Durchsuchen und Playlists
 
 - Modus Durchsuchen: Bibliotheken als Ordnerbaum, Titel starten. Listen mit Bibliotheks-Properties wie im JellyCon-Fork (`53425ef`).
-- Jellyfin-Playlists (Video, Musik) durchsuchen und abspielen, mit „Alle abspielen“.
+- Jellyfin-Playlists (Video, Musik) durchsuchen und abspielen. Alles abspielen übernimmt Kodis Kontextmenü („Ab hier abspielen“).
 - Browse-Cache im Service-Speicher, per Websocket invalidiert.
 - Höchste Bitrate; Kapitel im Skin-Vertrag.
 

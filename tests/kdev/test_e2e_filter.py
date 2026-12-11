@@ -53,8 +53,8 @@ def test_watched_and_stream_groups_by_url(worker, beta_watched):
     # 640x360 SDR, one AAC mono track
     assert _names(worker, movies + "?res=480&hdr=sdr&audio=aac") == all_three
     assert _names(worker, movies + "?res=480&res=2160&bogus=1&watched=nope") == all_three
-    assert len(_names(worker, movies + "?res=2160")) == 1      # the empty line only
-    assert len(_names(worker, movies + "?channels=6")) == 1
+    assert _names(worker, movies + "?res=2160") == []          # no line of ours
+    assert _names(worker, movies + "?channels=6") == []
 
 
 def test_genre_and_studio_on_a_big_folder(worker):

@@ -181,14 +181,13 @@ def test_a_filterable_folder_has_properties_and_a_filter_entry_on_every_line():
                     "%%26genre%%3DSci-Fi)" % BASE)
 
 
-def test_an_empty_filtered_folder_keeps_the_filter_entry():
-    """Nothing matches: the empty line is the only way back to the filter."""
+def test_an_empty_filtered_folder_is_empty_and_keeps_its_filter_properties():
+    """Nothing matches: no line; the skin reads filter.active, Back leaves the filter."""
     from jellybear.domain.browse_filter import Offer
     offer = Offer(OURS, ("watched",), (), (), {"watched": ("inprogress",)})
     browse_view.show(7, Listing("episodes", ()), OURS, offer=offer)
-    (_, _, line, _), = xbmcplugin.ITEMS
-    assert line.label == "No items" or line.label
-    assert [label for label, _ in line.context_menu] == ["Filter …"]
+    assert xbmcplugin.ITEMS == [] and xbmcplugin.ENDED == [(7, True)]
+    assert xbmcplugin.PROPERTIES["filter.active"] == "watched=inprogress"
 
 
 def test_video_tag_carries_ids_people_and_more():
@@ -235,25 +234,22 @@ def test_one_bad_entry_is_skipped_and_logged(monkeypatch):
         "[jellybear] jellybear.browse_view: skipped browse entry b: TypeError"]
 
 
-def test_a_folder_of_only_bad_entries_shows_the_empty_line(monkeypatch):
+def test_a_folder_of_only_bad_entries_is_empty(monkeypatch):
     _broken(monkeypatch, "a")
     browse_view.show(7, Listing("movies", (entry("a"),)))
-    assert [i.label for _, _, i, _ in xbmcplugin.ITEMS] == ["Nothing here"]
+    assert xbmcplugin.ITEMS == [] and xbmcplugin.ENDED == [(7, True)]
 
 
-def test_play_all_skips_a_bad_entry(monkeypatch):
+def test_play_queue_skips_a_bad_entry(monkeypatch):
     _broken(monkeypatch, "m1")
-    assert browse_view.play_all(Listing("movies", playables(3)), "Video") == 2
+    assert browse_view.play_queue(Listing("movies", playables(3)), "Video") == 2
     assert [u for u, _ in xbmc.PLAYED[0][0].entries] == [BASE + "play/c1/m0", BASE + "play/c1/m2"]
 
 
-def test_empty_listing_shows_one_line():
+def test_an_empty_listing_is_an_empty_folder():
+    """No synthetic line: the directory ends with no items and the skin shows its empty state."""
     browse_view.show(7, Listing("videos", ()))
-    assert len(xbmcplugin.ITEMS) == 1
-    _, _, item, folder = xbmcplugin.ITEMS[0]
-    assert item.label == "Nothing here"
-    assert folder is False and item.getProperty("IsPlayable") != "true"
-    assert xbmcplugin.ITEMS[0][1] == BASE + "?action=noop"
+    assert xbmcplugin.ITEMS == [] and xbmcplugin.ENDED == [(7, True)]
 
 
 def test_a_big_folder_is_one_list_without_a_more_row():
@@ -266,35 +262,38 @@ def test_a_big_folder_is_one_list_without_a_more_row():
 
 
 def test_text_hook_is_used():
-    browse_view.show(7, Listing("videos", ()), text=lambda key, values: "T:" + key)
-    assert xbmcplugin.ITEMS[0][2].label == "T:empty"
+    from jellybear.domain.browse_filter import Offer
+    offer = Offer(OURS, ("watched",), (), (), {})
+    browse_view.show(7, Listing("movies", (entry("m1"),)), OURS, offer=offer,
+                     text=lambda key, values: "T:" + key)
+    assert xbmcplugin.ITEMS[0][2].context_menu[0][0] == "T:filter"
 
 
 def playables(n):
     return tuple(entry("m%d" % i) for i in range(n))
 
 
-def test_play_all_fills_the_video_playlist_in_order():
+def test_play_queue_fills_the_video_playlist_in_order():
     mixed = (entry("m1"), entry("f", "Folder", True, ""), entry("m2"))
-    assert browse_view.play_all(Listing("movies", mixed), "Video") == 2
+    assert browse_view.play_queue(Listing("movies", mixed), "Video") == 2
     (playlist, _), = xbmc.PLAYED
     assert playlist.type == xbmc.PLAYLIST_VIDEO
     assert [u for u, _ in playlist.entries] == [BASE + "play/c1/m1", BASE + "play/c1/m2"]
 
 
-def test_play_all_uses_the_music_playlist_for_audio():
-    assert browse_view.play_all(Listing("songs", (entry("a1", "Audio", False, "song"),)),
+def test_play_queue_uses_the_music_playlist_for_audio():
+    assert browse_view.play_queue(Listing("songs", (entry("a1", "Audio", False, "song"),)),
                                 "Audio") == 1
     assert xbmc.PLAYED[0][0].type == xbmc.PLAYLIST_MUSIC
 
 
-def test_play_all_queues_every_item_of_a_long_playlist():
-    assert browse_view.play_all(Listing("movies", playables(250)), "Video") == 250
+def test_play_queue_queues_every_item_of_a_long_playlist():
+    assert browse_view.play_queue(Listing("movies", playables(250)), "Video") == 250
     assert xbmc.PLAYED[0][0].size() == 250
 
 
-def test_play_all_of_nothing_starts_nothing():
-    assert browse_view.play_all(Listing("movies", ()), "Video") == 0
+def test_play_queue_of_nothing_starts_nothing():
+    assert browse_view.play_queue(Listing("movies", ()), "Video") == 0
     assert xbmc.PLAYED == []
 
 
@@ -357,8 +356,8 @@ def test_a_song_of_a_page_without_a_list_plays_alone():
     assert xbmcplugin.ITEMS[0][1] == BASE + "?action=play_song&connection=c1&item=s1&title=Ts1"
 
 
-def test_play_all_keeps_the_play_urls_of_songs():
-    browse_view.play_all(Listing("songs", (song("s1"),)), "Audio")
+def test_play_queue_keeps_the_play_urls_of_songs():
+    browse_view.play_queue(Listing("songs", (song("s1"),)), "Audio")
     assert xbmc.PLAYED[0][0].entries[0][0] == BASE + "play/c1/s1"
 
 
