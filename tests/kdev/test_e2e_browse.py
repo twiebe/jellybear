@@ -72,6 +72,44 @@ def test_root_shows_browse_libraries_and_playlists(worker, kdev_mix):
     assert [f["filetype"] for f in root] == ["directory"] * 3 + ["file"]
 
 
+def _choose_modes(worker, modes: dict) -> None:
+    """Libraries (by name) on browse or off; the plugin reads the choice on every listing."""
+    for name, mode in modes.items():
+        jellybear_db(worker, "UPDATE library_choice SET mode=? WHERE library_id=?",
+                     (mode, worker.seed["libraries"][name]))
+
+
+def test_playlists_fit_the_chosen_libraries(worker, kdev_mix):
+    """An audio playlist needs a chosen music library, a video playlist a chosen video one;
+    the root's Playlists entry hides when none fits."""
+    cid = cid_of_tester(worker)
+    songs = worker.jf("POST", "/Playlists", {"Name": "Kdev Songs", "MediaType": "Audio",
+                                             "UserId": worker.user_id})["Id"]
+    url = "%splaylists/%s" % (OURS, cid)
+    saved = jellybear_db(worker, "SELECT library_id, mode FROM library_choice")
+
+    def listed():
+        return {f["label"] for f in directory(worker, url)} & {"Kdev Mix", "Kdev Songs"}
+
+    def root_has_playlists():
+        return label(worker, PLAYLISTS) in [f["label"] for f in root_entries(worker)]
+    try:
+        # the service caches its answers for a moment: wait until both playlists are in
+        wait_for(lambda: listed() == {"Kdev Mix", "Kdev Songs"}, 30, "both playlists", interval=1)
+        _choose_modes(worker, {"Music": "off"})
+        assert listed() == {"Kdev Mix"} and root_has_playlists()
+        _choose_modes(worker, {"Music": "browse", "Movies": "off", "Shows": "off"})
+        assert listed() == {"Kdev Songs"} and root_has_playlists()
+        _choose_modes(worker, {"Music": "off"})
+        assert not directory(worker, url) and not root_has_playlists()
+    finally:
+        for library_id, mode in saved:
+            jellybear_db(worker, "UPDATE library_choice SET mode=? WHERE library_id=?",
+                         (mode, library_id))
+        worker.jf("DELETE", "/Items/%s" % songs)
+    assert "Kdev Mix" in listed()
+
+
 def test_root_lists_in_process_without_the_service(worker, kdev):
     """No service port: the root's threads (one per connection) list in the plugin process,
     with Kodi's getters called from those threads."""

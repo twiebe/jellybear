@@ -7,9 +7,11 @@ built the history from the URL's path (browse/<cid>/, browse/), no folders of ou
 a filtered folder left the window, with no way up. An empty folder is an empty list (no line of
 ours), and Back leaves it as any other.
 
-Seeded with ``tools/kdev_seed.py --add "tester:Movies=browse" --add nopass``: two accounts, so
+Seeded with ``tools/kdev_seed.py --add "tester:Movies=browse,Music=browse" --add
+"nopass:Shows=browse"``: two accounts, so
 the root has a Playlists folder per account, as on a box with two users. Each account has the
-playlists the module makes: Weekend has titles, Songs is an empty audio playlist.
+playlists the module makes: Weekend has titles, Songs is empty (audio for tester, whose music
+library is chosen; an audio playlist is listed only then, so a video one for nopass).
 """
 import pytest
 
@@ -34,7 +36,8 @@ def playlists(worker):
     made = [worker.jf("POST", "/Playlists", {"Name": name, "UserId": users[user],
                                              "MediaType": kind, "Ids": ids})["Id"]
             for user in ("tester", "nopass")
-            for name, kind, ids in (("Weekend", "Video", films), ("Songs", "Audio", []))]
+            for name, kind, ids in (("Weekend", "Video", films),
+                                    ("Songs", "Audio" if user == "tester" else "Video", []))]
     yield
     for playlist in made:
         worker.jf("DELETE", "/Items/%s" % playlist)
