@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Tuple
 from jellybear.adapters.jellyfin import dto
 from jellybear.adapters.jellyfin.artwork import ArtUrls
 from jellybear.domain import dates
-from jellybear.domain.browse import BrowseEntry
+from jellybear.domain.browse import MEDIA_TYPE, BrowseEntry
 from jellybear.domain.errors import ItemError
 from jellybear.domain.model import Stream
 
@@ -141,6 +141,13 @@ def _info(raw: dict, kind: Optional[str], runtime: int) -> Dict[str, object]:
     return info
 
 
+def _properties(raw: dict, kind: str) -> Dict[str, str]:
+    props = _counts(raw)
+    if kind == "Playlist":      # which libraries a playlist fits (the router filters by it)
+        props[MEDIA_TYPE] = str(raw.get("MediaType") or "")
+    return props
+
+
 def to_entry(raw: dict, connection_id: str, art: ArtUrls) -> BrowseEntry:
     item_id = raw.get("Id")
     if not item_id:
@@ -160,5 +167,5 @@ def to_entry(raw: dict, connection_id: str, art: ArtUrls) -> BrowseEntry:
         resume=(dto._seconds(user.get("PlaybackPositionTicks")), total),
         art=art.for_item(raw),
         streams=_streams(raw, int(total)),
-        properties=_counts(raw),
+        properties=_properties(raw, kind),
     )

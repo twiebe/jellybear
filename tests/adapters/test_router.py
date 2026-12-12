@@ -506,7 +506,7 @@ class Browse:
 
 
 def browse_run(url, browse, choices=None, conns=None, query="", ui=None, handle=3, failures=None,
-               move=None):
+               move=None, used=None):
     from fakes import FakeUi
     ui = ui or FakeUi()
     conns = conns or Conns([conn("c1", "Home")])
@@ -517,7 +517,9 @@ def browse_run(url, browse, choices=None, conns=None, query="", ui=None, handle=
                connections=(lambda: conns) if url == ROOT else no_service, ui=ui,
                failures=failures or (lambda: []), browse=lambda: browse,
                browse_choices=lambda: {"c1": {"v1"}} if choices is None else choices,
-               browse_connections=conns.connections, move=moves(move or Move()))
+               browse_connections=conns.connections, move=moves(move or Move()),
+               used_libraries=lambda: ({"c1": {"v1"}} if choices is None else choices)
+               if used is None else used)
     return ui
 
 
@@ -1582,3 +1584,62 @@ def test_the_listing_lists_a_title_of_the_library_by_its_row(monkeypatch):
     b = Browse({("c1", "children/f"): Listing("movies", (entry("c1", "m1"), entry("c1", "m2")))})
     browse_run(BR + "c1/f", b)
     assert [u for u, _, _ in shown()] == [ROOT + "play/c1/m1", ROOT + "play/c1/movie/m2"]
+
+
+def _typed_views(cid, kinds, counts):
+    out = [view_entry(Library(i, i, t), cid) for i, t in kinds.items()]
+    out.append(playlists_entry(cid, sum(counts.values()), counts))
+    return Listing("files", tuple(out))
+
+
+def _pl(iid, media_type):
+    from dataclasses import replace
+    return replace(entry("c1", iid, True, kind="Playlist"), properties={"jb_media_type": media_type})
+
+
+def test_root_counts_only_playlists_that_fit_the_chosen_libraries():
+    b = Browse({("c1", "views"): _typed_views("c1", {"v": "movies", "m": "music"},
+                                              {"audio": 2, "video": 3})})
+    browse_run(ROOT, b, choices={"c1": {"v"}})
+    assert [(l, f) for _, l, f in shown()][:2] == [("v", True), ("Playlists", True)]
+    assert xbmcplugin.ITEMS[1][2].getProperty("count") == "3"
+
+
+def test_root_hides_playlists_when_none_fit():
+    b = Browse({("c1", "views"): _typed_views("c1", {"v": "movies", "m": "music"}, {"audio": 2})})
+    browse_run(ROOT, b, choices={"c1": {"v"}})
+    assert [l for _, l, _ in shown()] == ["v", "32002"]
+
+
+def test_playlists_folder_lists_only_the_fitting_ones():
+    b = Browse({("c1", "views"): _typed_views("c1", {"v": "movies", "m": "music"}, {"audio": 1, "video": 1}),
+                ("c1", "playlists"): Listing("files", (_pl("a", "Audio"), _pl("v", "Video"),
+                                                      _pl("o", "Unknown")))})
+    browse_run(ROOT + "playlists/c1", b, choices={"c1": {"m"}})
+    assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/a", ROOT + "playlist/c1/o"]
+    xbmcplugin.ITEMS.clear()
+    browse_run(ROOT + "playlists/c1", b, choices={"c1": {"v"}})
+    assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/v", ROOT + "playlist/c1/o"]
+
+
+def test_playlists_folder_is_whole_without_type_information():
+    b = Browse({("c1", "views"): views_of("c1", "v1", playlists=1),
+                ("c1", "playlists"): Listing("files", (_pl("a", "Audio"),))})
+    from dataclasses import replace
+    old = Listing("files", tuple(replace(e, properties={}) for e in b.listings[("c1", "views")].entries))
+    b.listings[("c1", "views")] = old
+    browse_run(ROOT + "playlists/c1", b, choices={"c1": {"v1"}})
+    assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/a"]
+
+
+def test_synced_libraries_count_for_playlists():
+    """A music library on sync is in use: its playlists show, though it is not on browse."""
+    b = Browse({("c1", "views"): _typed_views("c1", {"v": "movies", "m": "music"},
+                                              {"audio": 1, "video": 1}),
+                ("c1", "playlists"): Listing("files", (_pl("a", "Audio"), _pl("v", "Video")))})
+    browse_run(ROOT + "playlists/c1", b, choices={"c1": {"v"}}, used={"c1": {"v", "m"}})
+    assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/a", ROOT + "playlist/c1/v"]
+    xbmcplugin.ITEMS.clear()
+    browse_run(ROOT, b, choices={"c1": {"v"}}, used={"c1": {"v", "m"}})
+    assert [l for _, l, _ in shown()][:2] == ["v", "Playlists"]
+    assert xbmcplugin.ITEMS[1][2].getProperty("count") == "2"

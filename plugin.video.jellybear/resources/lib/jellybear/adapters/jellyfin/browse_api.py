@@ -93,6 +93,13 @@ class JellyfinBrowse:
             "enableUserData": "true",
         })
 
+    def first_media_type(self, playlist_id: str) -> str:
+        answer = self._client.get("/Playlists/%s/Items" % playlist_id, {
+            "userId": self._user_id, "startIndex": 0, "limit": 1, "enableUserData": "false",
+            "enableImages": "false"}, timeout=TIMEOUT)
+        page = _items(answer)
+        return str(page[0].get("MediaType") or "") if page and isinstance(page[0], dict) else ""
+
     def _all(self, path: str, params: dict, people_once: bool = False) -> List[dict]:
         """Every item of a listing, read in pages of PAGE_SIZE, in server order. With
         people_once, People is asked for on the first page only, and kept only when that page
@@ -154,3 +161,6 @@ class JellyfinBrowseSource:
 
     def item(self, item_id: str) -> List[BrowseEntry]:
         return self._entries(self._api.item(item_id))
+
+    def first_media_type(self, playlist_id: str) -> str:
+        return self._api.first_media_type(playlist_id)

@@ -58,3 +58,21 @@ def test_listing_round_trips_through_json():
     assert listing_from_json(listing_to_json(titled)) == titled
     # an answer of an older service has no title
     assert listing_from_json('{"content": "movies", "entries": []}') == Listing("movies", ())
+
+
+def test_playlists_entry_counts_and_filter_helpers():
+    from jellybear.domain.browse import chosen_kinds, fitting_items, fitting_playlists
+    views = [view_entry(Library("m", "M", "movies"), "c1"), view_entry(Library("s", "S", "music"), "c1")]
+    root = playlists_entry("c1", 3, {"audio": 1, "video": 2})
+    assert fitting_playlists(root, chosen_kinds(views, {"m"})).properties["count"] == "2"
+    assert fitting_playlists(root, chosen_kinds(views, {"s"})).properties["count"] == "1"
+    assert fitting_playlists(root, chosen_kinds(views, set())) is None
+    assert fitting_playlists(playlists_entry("c1", 3), chosen_kinds(views, {"m"})).properties == {"count": "3"}
+    old = [replace_props(views[0], {})]
+    assert chosen_kinds(old, {"m"}) is None
+    assert fitting_items([entry()], chosen_kinds(views, set())) != []   # no media type: kept
+
+
+def replace_props(e, props):
+    from dataclasses import replace
+    return replace(e, properties=props)

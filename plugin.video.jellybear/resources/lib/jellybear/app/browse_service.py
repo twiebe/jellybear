@@ -4,16 +4,19 @@ from __future__ import annotations
 import re
 import threading
 from collections import OrderedDict
-from typing import Callable, Dict, Tuple
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from typing import Callable, Dict, List, Optional, Tuple
 
 from .. import log
 from ..domain.browse import (
-    BROWSE_TYPES, Listing, content_of, listing_to_json,
+    BROWSE_TYPES, MEDIA_TYPE, Listing, content_of, listing_to_json, media_class,
     playlists_entry, view_entry,
 )
 from ..domain.errors import AuthRejected, ConnectionLost, ServerRefused
 from ..ports.browse_source import BrowseSource
 from ..ports.clock import Clock
+from ..ports.playlist_types import PlaylistTypes
 
 _LOG = log.get("app.browse")
 _ID = r"[A-Za-z0-9_-]+"
@@ -26,6 +29,8 @@ _PLAYLISTS = "playlists"
 MAX_ENTRIES = 10000     # cache bound: entries over all listings, not listings (a folder is whole)
 MAX_NAMES = 5000        # folder names remembered for the heading of their own listing
 DOWN_SECONDS = 30.0     # a server that just failed answers "unreachable" at once this long
+_UNTYPED = ("", "Unknown")  # playlists from before Jellyfin 10.8 (m3u) or made without a type
+TYPE_READERS = 4        # first items of untyped playlists asked at the same time
 
 
 class UnknownConnection(KeyError):
@@ -41,8 +46,10 @@ _Key = Tuple[str, str]
 
 class BrowseService:
     def __init__(self, sources: Callable[[str], BrowseSource], clock: Clock, *,
-                 ttl: float = 600.0, size: int = MAX_ENTRIES) -> None:
+                 ttl: float = 600.0, size: int = MAX_ENTRIES,
+                 playlist_types: Optional[PlaylistTypes] = None) -> None:
         self._sources = sources
+        self._types = playlist_types
         self._clock = clock
         self._ttl = ttl
         self._size = size                   # entries over all cached listings
@@ -167,8 +174,7 @@ class BrowseService:
         """Remove one listing and its entries from the count. The caller holds the lock."""
         self._entries -= _cost(self._cache.pop(key)[1])
 
-    @staticmethod
-    def _fetch(source: BrowseSource, cid: str, path: str, children, playlist) -> Listing:
+    def _fetch(self, source: BrowseSource, cid: str, path: str, children, playlist) -> Listing:
         if children:
             entries = source.children(children.group(1))
             return Listing(content_of(entries), tuple(entries))
@@ -176,15 +182,58 @@ class BrowseService:
             entries = source.playlist_items(playlist.group(1))
             return Listing(content_of(entries), tuple(entries))
         views = source.views()
+        lists = self._typed(source, cid, _playlists(source, views))
         if path == "playlists":
-            lists = _playlists(source, views)
             return Listing(content_of(lists), tuple(lists))
         entries = [view_entry(v, cid) for v in views
                    if v.collection_type in BROWSE_TYPES]
-        lists = _playlists(source, views)
         if lists:
-            entries.append(playlists_entry(cid, len(lists)))
+            counts: Dict[str, int] = {}
+            for item in lists:
+                kind = media_class(item.properties.get(MEDIA_TYPE, ""))
+                counts[kind] = counts.get(kind, 0) + 1
+            entries.append(playlists_entry(cid, len(lists), counts))
         return Listing(content_of(entries), tuple(entries))
+
+
+    def _typed(self, source: BrowseSource, cid: str, lists: List) -> List:
+        """The playlists, those the server sends without a media type typed by their first
+        item. The server cannot be told the type afterwards, so it is kept in the profile."""
+        if self._types is None:
+            return lists
+        types = self._types
+        known: Dict[str, str] = {}
+        ask: List[str] = []
+        for entry in lists:
+            if entry.properties.get(MEDIA_TYPE, "") in _UNTYPED:
+                stored = types.get("%s/%s" % (cid, entry.item_id))
+                if stored:
+                    known[entry.item_id] = stored
+                elif entry.item_id not in ask:
+                    ask.append(entry.item_id)
+        if ask:
+            found = _first_types(source, ask)
+            types.put({"%s/%s" % (cid, pid): kind for pid, kind in found.items()})
+            known.update(found)
+        if not known:
+            return lists
+        return [replace(e, properties=dict(e.properties, **{MEDIA_TYPE: known[e.item_id]}))
+                if e.item_id in known and e.properties.get(MEDIA_TYPE, "") in _UNTYPED else e
+                for e in lists]
+
+
+def _first_types(source: BrowseSource, ids: List[str]) -> Dict[str, str]:
+    """Playlist id: media type of its first item; an empty playlist or a failed read is
+    left out (asked again with the next listing)."""
+    def read(pid: str) -> Tuple[str, str]:
+        try:
+            return pid, source.first_media_type(pid)
+        except Exception as error:      # the playlist stays untyped and is shown
+            _LOG.info("type of playlist %s not read: %s", pid, type(error).__name__)
+            return pid, ""
+    with ThreadPoolExecutor(max_workers=min(TYPE_READERS, len(ids))) as pool:
+        pairs = list(pool.map(read, ids))
+    return {pid: kind for pid, kind in pairs if kind not in _UNTYPED}
 
 
 def _cost(listing: Listing) -> int:

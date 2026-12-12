@@ -32,6 +32,7 @@ JFK_DATA = "special://profile/addon_data/plugin.video.jellyfin/"
 DB_NAME = "jellybear.db"
 BOOKMARKS_DB_NAME = "bookmarks.db"
 SECRETS_NAME = "secrets.json"
+PLAYLIST_TYPES_NAME = "playlist_types.json"
 
 
 @dataclass(frozen=True)
@@ -266,6 +267,23 @@ def read_browse_choices() -> Dict[str, Set[str]]:
     """Each connection not leaving and its libraries on browse (plugin process, read only).
     A missing or busy jellybear.db raises; the router then leaves browse out."""
     return _read_connections(paths())[2]
+
+
+def read_used_libraries() -> Dict[str, Set[str]]:
+    """Each connection's libraries on browse or sync (plugin process, read only): the ones
+    a playlist may fit. A missing or busy jellybear.db raises."""
+    where = paths()
+    conns = _read_connections(where)[0]
+    used: Dict[str, Set[str]] = {c.id: set() for c in conns}
+    db = _read_only(where)
+    try:
+        for cid, library_id in db.execute(
+                "SELECT connection_id, library_id FROM library_choice WHERE mode != 'off'"):
+            if cid in used:
+                used[cid].add(library_id)
+    finally:
+        db.close()
+    return used
 
 
 def read_strangers() -> Dict[str, int]:
@@ -545,6 +563,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi_db.routed_store import RoutedLibraryStore
     from .adapters.mapping.store import SqliteMappingStore
     from .app.artwork_service import ArtworkService
+    from .adapters.playlist_types import FilePlaylistTypes
     from .app.browse_service import BrowseService, ipc_handler
     from .app.connection_service import ConnectionService
     from .app.db_opener import KodiDbOpener
@@ -641,7 +660,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         if servers.connection(cid) is None:     # removed
             raise KeyError(cid)
         return browse_sources[cid]
-    browse = BrowseService(sources, clock)
+    browse = BrowseService(sources, clock, playlist_types=FilePlaylistTypes(
+        os.path.join(where.addon_data, PLAYLIST_TYPES_NAME)))
 
     def forget_source(cid: str) -> None:
         """A removed connection keeps no browse client."""

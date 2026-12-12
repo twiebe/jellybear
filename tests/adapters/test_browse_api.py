@@ -309,3 +309,16 @@ def test_a_home_videos_folder_lists_folders_and_videos_but_no_pictures(source):
     assert [(e.title, e.folder, e.media) for e in entries] == [
         ("2019", True, ""), ("Beach", False, "video")]
     assert entries[1].resume == (60.0, 600.0)
+
+
+def test_first_media_type_reads_one_item(browse, fake):
+    fake.answers["/Playlists/PL/Items"] = {"Items": [{"Id": "x", "MediaType": "Video"}]}
+    assert browse.first_media_type("PL") == "Video"
+    assert fake.calls == [Call("/Playlists/PL/Items", {
+        "userId": "U1", "startIndex": 0, "limit": 1, "enableUserData": "false",
+        "enableImages": "false"})]
+
+
+def test_first_media_type_of_an_empty_playlist(browse, fake):
+    fake.answers["/Playlists/PL/Items"] = {"Items": []}
+    assert browse.first_media_type("PL") == ""

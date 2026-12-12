@@ -27,6 +27,9 @@ class FakeBrowseSource:
         self.gate: Optional[threading.Event] = None      # a call waits for it
         self.names: Dict[str, str] = {}                  # name() answers
         self.named: List[str] = []                       # name() calls, apart from calls
+        self.first_types: Dict[str, str] = {}            # first_media_type() answers
+        self.typed: List[str] = []                       # first_media_type() calls
+        self.type_error: Optional[Exception] = None
 
     def _enter(self, *call) -> None:
         self.calls.append(call)
@@ -56,6 +59,12 @@ class FakeBrowseSource:
     def item(self, item_id: str) -> List[BrowseEntry]:
         self._enter("item", item_id)
         return [make_entry(item_id)]
+
+    def first_media_type(self, playlist_id: str) -> str:
+        self.typed.append(playlist_id)
+        if self.type_error:
+            raise self.type_error
+        return self.first_types.get(playlist_id, "")
 
     def name(self, item_id: str) -> str:
         self.named.append(item_id)
