@@ -287,6 +287,11 @@ def _default_browse_choices():
     return composition.read_browse_choices()
 
 
+def _default_used_libraries():
+    from jellybear import composition
+    return composition.read_used_libraries()
+
+
 def _default_browse_connections():
     from jellybear import composition
     return composition.read_connections()
@@ -370,13 +375,15 @@ def _listing(cid, path, request, browse, browse_choices, ui=None, connections=No
     return listing
 
 
-def _browse_entries(handle, service, request, browse, browse_choices, ui, text) -> None:
+def _browse_entries(handle, service, request, browse, browse_choices, ui, text,
+                    used_libraries=None) -> None:
     """B4 items 2 and 3: every connection's browse libraries, then its playlists folders."""
     try:
         choices = browse_choices()
     except Exception:       # only the browse entries go
         _LOG.warning("browse choices not read", exc_info=True)
         return
+    used = _used(used_libraries, choices)
     conns = service.connections()
     many = len(conns) > 1
     libraries: List[tuple] = []
@@ -392,7 +399,7 @@ def _browse_entries(handle, service, request, browse, browse_choices, ui, text) 
         for entry in listing.entries if listing else ():
             if entry.kind == "Playlists":
                 kept = fitting_playlists(
-                    entry, chosen_kinds(listing.entries, choices.get(conn.id, set())))
+                    entry, chosen_kinds(listing.entries, used.get(conn.id, set())))
                 if kept is not None:
                     playlists.append((kept, _with(text("playlists", {}), name, many, text)))
             elif entry.item_id in choices.get(conn.id, set()):
@@ -429,7 +436,7 @@ def _with(label: str, connection: str, many: bool, text) -> str:
 
 def _root(handle: int, request, connections, failures, browse=None, browse_choices=None, ui=None,
           text=strings.browse_text,
-          move_pending: Callable[[], bool] = lambda: False) -> None:
+          move_pending: Callable[[], bool] = lambda: False, used_libraries=None) -> None:
     """The error line, the move from Jellyfin for Kodi while it is due, each connection's
     browse libraries and playlists, then the setup entry (the setup starts by itself when
     there is no connection)."""
@@ -454,7 +461,7 @@ def _root(handle: int, request, connections, failures, browse=None, browse_choic
         line = xbmcgui.ListItem(label=strings.get(strings.MOVE_ENTRY))
         xbmcplugin.addDirectoryItem(handle, ROOT + "?action=move", line, isFolder=False)
     _browse_entries(handle, service, request, browse, browse_choices or _default_browse_choices,
-                    ui or _default_ui(), text)
+                    ui or _default_ui(), text, used_libraries)
     _strangers_entry(handle)
     item = xbmcgui.ListItem(label=strings.get(strings.SETUP))
     xbmcplugin.addDirectoryItem(handle, ROOT + "?action=setup", item, isFolder=False)
@@ -486,10 +493,22 @@ def _show(handle, listing, page_url, text, offer=None) -> None:
                      offer_delete=KodiSettings().offer_delete(), owned=_owned(listing))
 
 
-def _fitting(listing: Listing, cid: str, request, browse, browse_choices) -> Listing:
-    """The playlists that fit the chosen libraries; all when that cannot be told."""
+def _used(used_libraries, choices: dict) -> dict:
+    """The libraries playlists fit: every one in use, synced ones too; those on browse when
+    that cannot be read."""
     try:
-        chosen = browse_choices().get(cid, set())
+        return (used_libraries or _default_used_libraries)()
+    except Exception:
+        _LOG.warning("libraries in use not read", exc_info=True)
+        return choices
+
+
+def _fitting(listing: Listing, cid: str, request, browse, browse_choices,
+             used_libraries) -> Listing:
+    """The playlists that fit the libraries in use (browse or sync); all when that cannot
+    be told."""
+    try:
+        chosen = _used(used_libraries, browse_choices()).get(cid, set())
         views, _ = _fetch(cid, "views", request, browse, browse_choices)
         kinds = chosen_kinds(views.entries, chosen) if views else None
     except Exception:
@@ -498,7 +517,8 @@ def _fitting(listing: Listing, cid: str, request, browse, browse_choices) -> Lis
     return replace(listing, entries=tuple(fitting_items(listing.entries, kinds)))
 
 
-def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
+def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text,
+                  used_libraries=None) -> bool:
     """Browse, playlists and playlist URLs; False when the URL is none of them."""
     url, _, inline = (argv[0] if argv else "").partition("?")
     if not url.startswith(browse_view.FOLDER_URLS):
@@ -521,7 +541,7 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
         return True
     listing = _listing(cid, path, request, browse, choices, ui, connections, text)
     if listing is not None and path == "playlists":
-        listing = _fitting(listing, cid, request, browse, choices)
+        listing = _fitting(listing, cid, request, browse, choices, used_libraries)
     offer = None
     if listing is not None and _BROWSE.match(url):
         offer = browse_filter.offer(listing, url, chosen)
@@ -618,7 +638,8 @@ def _delete(query: str, item_actions) -> None:
 
 def handle_action(argv: List[str], handle: int, request=ipc.request, connections=None,
                   ui=None, failures=None, browse=None, browse_choices=None, text=None,
-                  browse_connections=None, move=None, item_actions=None) -> bool:
+                  browse_connections=None, move=None, item_actions=None,
+                  used_libraries=None) -> bool:
     """`?action=...` calls and the plugin root. Return True when handled."""
     url = argv[0] if argv else ""
     query = argv[2] if len(argv) > 2 else ""
@@ -650,7 +671,7 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         pass                    # the line only tells; the user acts on the file
     elif not action and url == ROOT and "action=" not in query:
         _root(handle, request, connections, failures, browse, browse_choices, ui, text,
-              lambda: _move_pending(request, ui or _default_ui(), move))
+              lambda: _move_pending(request, ui or _default_ui(), move), used_libraries)
     else:
         return False
     return True
@@ -720,7 +741,7 @@ def _default_mapped(cid: str, item_id: str) -> bool:
 
 def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connections=None,
         ui=None, failures=None, browse=None, browse_choices=None, text=None,
-        browse_connections=None, move=None) -> None:
+        browse_connections=None, move=None, used_libraries=None) -> None:
     browse = _once(browse or _default_browse)
     text = text or strings.browse_text
     if argv and argv[0].startswith(SHOW_URL):
@@ -735,7 +756,7 @@ def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connec
         if "action=" not in query:
             try:
                 if _browse_route(argv, handle, request, ui, browse_connections, browse,
-                                 browse_choices, text):
+                                 browse_choices, text, used_libraries):
                     return
             except Exception:  # never an exception to Kodi
                 _LOG.error("browse failed", exc_info=True)
@@ -756,7 +777,7 @@ def run(argv: List[str], handle: int, request=ipc.request, fallback=None, connec
             try:
                 handled = handle_action(argv, handle, request, connections, ui, failures,
                                         browse, browse_choices, text, browse_connections,
-                                        move)
+                                        move, used_libraries=used_libraries)
             except Exception:  # never an exception to Kodi
                 _LOG.error("action failed", exc_info=True)
                 if "action=" not in query:

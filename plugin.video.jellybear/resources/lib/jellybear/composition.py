@@ -269,6 +269,23 @@ def read_browse_choices() -> Dict[str, Set[str]]:
     return _read_connections(paths())[2]
 
 
+def read_used_libraries() -> Dict[str, Set[str]]:
+    """Each connection's libraries on browse or sync (plugin process, read only): the ones
+    a playlist may fit. A missing or busy jellybear.db raises."""
+    where = paths()
+    conns = _read_connections(where)[0]
+    used: Dict[str, Set[str]] = {c.id: set() for c in conns}
+    db = _read_only(where)
+    try:
+        for cid, library_id in db.execute(
+                "SELECT connection_id, library_id FROM library_choice WHERE mode != 'off'"):
+            if cid in used:
+                used[cid].add(library_id)
+    finally:
+        db.close()
+    return used
+
+
 def read_strangers() -> Dict[str, int]:
     """Rows per connection id this profile never knew, as the service last counted them
     (plugin process, read only, 2 s on a busy file): the meta key alone, no Kodi DB."""

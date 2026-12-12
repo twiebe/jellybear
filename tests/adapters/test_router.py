@@ -506,7 +506,7 @@ class Browse:
 
 
 def browse_run(url, browse, choices=None, conns=None, query="", ui=None, handle=3, failures=None,
-               move=None):
+               move=None, used=None):
     from fakes import FakeUi
     ui = ui or FakeUi()
     conns = conns or Conns([conn("c1", "Home")])
@@ -517,7 +517,9 @@ def browse_run(url, browse, choices=None, conns=None, query="", ui=None, handle=
                connections=(lambda: conns) if url == ROOT else no_service, ui=ui,
                failures=failures or (lambda: []), browse=lambda: browse,
                browse_choices=lambda: {"c1": {"v1"}} if choices is None else choices,
-               browse_connections=conns.connections, move=moves(move or Move()))
+               browse_connections=conns.connections, move=moves(move or Move()),
+               used_libraries=lambda: ({"c1": {"v1"}} if choices is None else choices)
+               if used is None else used)
     return ui
 
 
@@ -1628,3 +1630,16 @@ def test_playlists_folder_is_whole_without_type_information():
     b.listings[("c1", "views")] = old
     browse_run(ROOT + "playlists/c1", b, choices={"c1": {"v1"}})
     assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/a"]
+
+
+def test_synced_libraries_count_for_playlists():
+    """A music library on sync is in use: its playlists show, though it is not on browse."""
+    b = Browse({("c1", "views"): _typed_views("c1", {"v": "movies", "m": "music"},
+                                              {"audio": 1, "video": 1}),
+                ("c1", "playlists"): Listing("files", (_pl("a", "Audio"), _pl("v", "Video")))})
+    browse_run(ROOT + "playlists/c1", b, choices={"c1": {"v"}}, used={"c1": {"v", "m"}})
+    assert [u for u, _, _ in shown()] == [ROOT + "playlist/c1/a", ROOT + "playlist/c1/v"]
+    xbmcplugin.ITEMS.clear()
+    browse_run(ROOT, b, choices={"c1": {"v"}}, used={"c1": {"v", "m"}})
+    assert [l for _, l, _ in shown()][:2] == ["v", "Playlists"]
+    assert xbmcplugin.ITEMS[1][2].getProperty("count") == "2"

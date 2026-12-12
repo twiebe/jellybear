@@ -862,6 +862,18 @@ def test_read_browse_choices_is_read_only(profile):
     assert snapshot(profile) == before
 
 
+def test_read_used_libraries_holds_synced_ones_too(profile):
+    _browse_rows(profile, leaving=True)
+    mapping = SqliteMappingStore(str(profile.data / "jellybear.db"))
+    mapping.set_choice(LibraryChoice("srv", "lib-s", CONN.id, Mode.SYNC))
+    mapping.close()
+    before = snapshot(profile)
+    used = composition.read_used_libraries()
+    assert set(used) == {CONN.id}       # c2 is leaving
+    assert {"lib-b", "lib-s"} <= used[CONN.id] and "lib-o" not in used[CONN.id]
+    assert snapshot(profile) == before
+
+
 def test_read_connections_is_read_only(profile):
     _browse_rows(profile, leaving=True)
     before = snapshot(profile)
