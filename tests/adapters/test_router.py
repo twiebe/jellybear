@@ -678,15 +678,6 @@ def test_root_keeps_the_unusable_line_alone():
     assert b.sent == []
 
 
-def test_the_empty_line_goes_back():
-    """OK on "Nothing here" does what Back does: one step back, also with the parent folder
-    item hidden."""
-    b = Browse()
-    browse_run(ROOT, b, query="?action=noop", handle=-1)
-    assert xbmcplugin.ITEMS == [] and xbmcplugin.RESOLVED == [] and xbmcplugin.ENDED == []
-    assert xbmc.BUILTINS == ["Action(Back)"]
-
-
 def test_the_unusable_line_does_nothing():
     b = Browse()
     browse_run(ROOT, b, query="?action=unusable", handle=-1)
@@ -840,7 +831,7 @@ def test_a_slow_service_is_unreachable_without_a_second_fetch():
     ui = browse_run(BR + "c1/p", b)
     assert b.fallback_calls == []
     assert ui.of("notify") == [("notify", "Home: server not reachable")]
-    assert [l for _, l, _ in shown()] == ["Nothing here"]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
 
 
 def test_a_broken_answer_shows_empty_without_a_second_fetch():
@@ -848,7 +839,7 @@ def test_a_broken_answer_shows_empty_without_a_second_fetch():
                answer=ipc.IpcError("bad answer"))
     ui = browse_run(BR + "c1/p", b)
     assert b.fallback_calls == [] and ui.of("notify") == []
-    assert [l for _, l, _ in shown()] == ["Nothing here"]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
 
 
 def test_a_slow_service_in_the_root_is_one_notice():
@@ -883,62 +874,28 @@ def test_unknown_connection_shows_empty_list():
     b = Browse()
     browse_run(BR + "gone/p", b)                    # leaving: not in browse_choices
     assert b.sent == [] and b.fallback_calls == []
-    assert [(u, l) for u, l, _ in shown()] == [(ROOT + "?action=noop", "Nothing here")]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
     xbmcplugin.reset()
     b = Browse(answer={"ok": False, "error": "unknown connection"})     # nor in process
     ui = browse_run(BR + "c1/p", b)
-    assert [l for _, l, _ in shown()] == ["Nothing here"] and ui.of("notify") == []
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)] and ui.of("notify") == []
     xbmcplugin.reset()
     b = Browse(answer={"ok": False, "error": "refused"})
     ui = browse_run(BR + "c1/p", b)
-    assert [l for _, l, _ in shown()] == ["Nothing here"] and ui.of("notify") == []
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)] and ui.of("notify") == []
 
 
 def test_unreachable_subfolder_notifies_and_shows_empty():
     b = Browse(answer={"ok": False, "error": "unreachable"})
     ui = browse_run(BR + "c1/p", b)
     assert ui.of("notify") == [("notify", "Home: server not reachable")]
-    assert [l for _, l, _ in shown()] == ["Nothing here"]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
 
 
 def test_playlists_route():
     b = Browse({("c1", "playlists"): Listing("files", (entry("c1", "pl", True, kind="Playlist"),))})
     browse_run(ROOT + "playlists/c1", b)
     assert shown() == [(ROOT + "playlist/c1/pl", "pl", True)]
-
-
-def test_playlist_route_starts_with_play_all():
-    b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"),))})
-    browse_run(ROOT + "playlist/c1/pl", b)
-    assert shown() == [(ROOT + "?action=play_all&connection=c1&playlist=pl", "Play all", False),
-                       (ROOT + "play/c1/m1", "m1", False)]
-    assert xbmcplugin.ITEMS[0][2].getProperty("IsPlayable") == "false"
-
-
-def test_play_all_action_plays_the_playlist():
-    b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"), entry("c1", "m2")))})
-    browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
-    (playlist, _), = xbmc.PLAYED
-    assert playlist.type == xbmc.PLAYLIST_VIDEO
-    assert [u for u, _ in playlist.entries] == [ROOT + "play/c1/m1", ROOT + "play/c1/m2"]
-    assert xbmcplugin.ITEMS == []
-
-
-def test_play_all_of_songs_uses_the_music_playlist():
-    songs = Listing("songs", (entry("c1", "s1", media="song"), entry("c1", "s2", media="song")))
-    b = Browse({("c1", "playlist/pl"): songs})
-    browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
-    assert xbmc.PLAYED[0][0].type == xbmc.PLAYLIST_MUSIC
-    mixed = Listing("videos", (entry("c1", "s1", media="song"), entry("c1", "m1")))
-    b = Browse({("c1", "playlist/pl"): mixed})
-    browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=pl", handle=-1)
-    assert xbmc.PLAYED[1][0].type == xbmc.PLAYLIST_VIDEO
-
-
-def test_play_all_with_bad_ids_does_nothing():
-    b = Browse()
-    browse_run(ROOT, b, query="?action=play_all&connection=c1&playlist=../x", handle=-1)
-    assert b.sent == [] and xbmc.PLAYED == []
 
 
 @pytest.mark.parametrize("url, query", [
@@ -959,15 +916,25 @@ def test_play_route_unchanged():
 
 
 @pytest.mark.parametrize("listing, urls", [
-    (Listing("files", ()), [ROOT + "?action=noop"]),
+    (Listing("movies", (entry("c1", "m1"),)), [ROOT + "play/c1/m1"]),
+    (Listing("files", ()), []),
     (Listing("files", (entry("c1", "f", True),)), [BR + "c1/f"]),
-    (None, [ROOT + "?action=noop"])])
-def test_playlist_without_playables_has_no_play_all(listing, urls):
+    (None, [])])
+def test_a_playlist_lists_only_its_titles(listing, urls):
+    """No synthetic line: an empty playlist is an empty folder, the skin shows its empty state."""
     b = Browse(answer={"ok": False, "error": "refused"}) if listing is None \
         else Browse({("c1", "playlist/pl"): listing})
     browse_run(ROOT + "playlist/c1/pl", b)
     assert [u for u, _, _ in shown()] == urls
-    assert not any("action=play_all" in u for u, _, _ in shown())
+    assert xbmcplugin.ENDED == [(3, True)]
+
+
+def test_old_play_all_and_noop_calls_do_nothing():
+    """0.4.1 lines a user may have kept as a favourite: unknown actions now, no playback."""
+    for query in ("?action=play_all&connection=c1&playlist=pl", "?action=noop"):
+        b = Browse({("c1", "playlist/pl"): Listing("movies", (entry("c1", "m1"),))})
+        browse_run(ROOT, b, query=query, handle=-1)
+        assert b.sent == [] and xbmc.PLAYED == [] and xbmc.BUILTINS == []
 
 
 def test_subfolder_survives_unreadable_browse_choices():
@@ -978,7 +945,7 @@ def test_subfolder_survives_unreadable_browse_choices():
         raise RuntimeError("db busy")
     router.run([BR + "c1/p", "3", ""], 3, request=b.request, connections=lambda: Conns([]),
                ui=FakeUi(), browse=lambda: b, browse_choices=boom)
-    assert [l for _, l, _ in shown()] == ["Nothing here"]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
     assert xbmcplugin.ENDED == [(3, True)] and b.sent == []
 
 
@@ -992,7 +959,7 @@ def test_unreachable_notice_survives_an_unreadable_connection_list():
     router.run([BR + "c1/p", "3", ""], 3, request=b.request, connections=busy, ui=ui,
                browse=lambda: b, browse_choices=lambda: {"c1": set()}, browse_connections=busy)
     assert ui.of("notify") == [("notify", "c1: server not reachable")]
-    assert [l for _, l, _ in shown()] == ["Nothing here"]
+    assert shown() == [] and xbmcplugin.ENDED == [(3, True)]
 
 
 def test_the_fallback_is_built_once_per_run():
@@ -1028,10 +995,10 @@ def test_the_injected_text_labels_everything():
     assert "<playlists>" in [l for _, l, _ in shown()]
     xbmcplugin.reset()
     router.run([ROOT + "playlist/c1/pl", "3", ""], 3, **kw)
-    assert shown()[0][1] == "<play_all>"
+    assert [l for _, l, _ in shown()] == ["m1"]
     xbmcplugin.reset()
     router.run([BR + "c1/e", "3", ""], 3, **kw)
-    assert [l for _, l, _ in shown()] == ["<empty>"]
+    assert shown() == [] and "empty" not in seen and "play_all" not in seen
 
 
 # jellyfin-kodi's rows (R-M7)

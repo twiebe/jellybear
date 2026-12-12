@@ -2,14 +2,22 @@
 
 What only a real box and a real server can show, per version. Newest first.
 
+## v0.4.2
+
+Empty folder: open an empty playlist, and a Browse folder filtered to nothing. The list is
+empty, with no "Hier ist nichts" ("Nothing here") line and no error; Nightcity shows its empty
+state. Back goes one step back (the filter first, then the folder).
+
+Playlist: a playlist lists only its titles, with no "Alle abspielen" ("Play all") line. Kodi's
+context menu on the first title, "Ab hier abspielen" ("Play from here"), plays the playlist in
+order.
+
 ## v0.4.0
 
 Filter: in a Browse movie folder, context menu, "Filtern …" ("Filter …"). Pick a genre and a
 resolution, then "Ergebnisse zeigen" ("Show results"): the list shrinks to matching titles. In
 Nightcity the filter pill above the list does the same. Back undoes the filter, Back again goes
 one folder up, also with Kodi's ".." entries hidden.
-
-Empty folder: open an empty playlist, OK on "Nothing here": one folder up.
 
 Add to playlist: open the context menu of a synced movie, "Jellybear …", "Zu Playlist
 hinzufügen …" ("Add to playlist …"). Only your video playlists are listed, under "Neue
@@ -164,8 +172,8 @@ library that 0.2.1 stored as Off stays Off until you switch it on in the library
     at 0:00.
 22. Open a library with more than 200 titles set to Browse. Every title is in the one list, with no
     "Mehr …" ("More …") line; the skin's jump and a sort by name, descending, cover all of them.
-23. Open Playlists, a playlist, then "Alle abspielen" ("Play all"). The playlist plays in order, and Kodi's
-    playlist shows every title. On a playlist with only songs, the music playlist is used.
+23. Open Playlists, a playlist, and on its first title Kodi's context menu "Ab hier abspielen"
+    ("Play from here"). The playlist plays in order, and Kodi's playlist shows every title.
 24. Open Add-ons, Music add-ons (or Video add-ons), Jellybear, your music library set to
     "Durchsuchen", an album, and play a song. It plays as music, Jellyfin's dashboard
     shows it, and after the stop the list shows the new state.

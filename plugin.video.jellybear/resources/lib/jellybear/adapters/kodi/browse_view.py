@@ -1,4 +1,4 @@
-"""Browse listings as Kodi list items, play all, and the drop after a stop. No DB writes."""
+"""Browse listings as Kodi list items, the song queue, and the drop after a stop. No DB writes."""
 from __future__ import annotations
 
 from typing import Callable, Container, Iterable, List, Optional, Tuple
@@ -23,7 +23,6 @@ from jellybear.ports.player import PlaybackListener
 
 _LOG = log.get("browse_view")
 BASE = PLUGIN_URL
-NOOP_ACTION = "noop"      # the empty line points here; OK on it goes back (router)
 PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
 PLAYLIST_ACTION = "add_to_playlist"
@@ -213,10 +212,6 @@ def show(handle: int, listing: Listing, page_url: str = "",
         xbmcplugin.addSortMethod(handle, getattr(xbmcplugin, name))
     rows = _rows(listing.entries, list_path_of(page_url), owned)
     items = [row for _, row in rows]
-    if not items:
-        line = xbmcgui.ListItem(text("empty", {}), offscreen=True)
-        line.setProperty("IsPlayable", "false")
-        items.append((BASE + "?action=" + NOOP_ACTION, line, False))
     menu = []
     if offer is not None:
         for key, value in offer.properties().items():
@@ -230,13 +225,11 @@ def show(handle: int, listing: Listing, page_url: str = "",
             lines.append((text("delete", {}), "RunPlugin(%s)" % gone))
         if lines:
             item.addContextMenuItems(lines)
-    if not rows and menu:       # a filter that left nothing: the way back is on this line
-        items[0][1].addContextMenuItems(menu)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 
 
-def play_all(listing: Listing, media_type: str, owned: Container[str] = ()) -> int:
+def play_queue(listing: Listing, media_type: str, owned: Container[str] = ()) -> int:
     """Queue every playable entry in server order and start the first; returns the count."""
     music = media_type.lower() in ("audio", "music")
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC if music else xbmc.PLAYLIST_VIDEO)
@@ -253,13 +246,13 @@ def play_all(listing: Listing, media_type: str, owned: Container[str] = ()) -> i
 def play_song(listing: Optional[Listing], connection_id: str, item_id: str,
               title: str = "") -> int:
     """Play a song and the songs after it in its listing, in the server's order (alone when
-    the listing is gone or lacks it); the music playlist, like play all. Kodi keeps no resume
+    the listing is gone or lacks it); the music playlist. Kodi keeps no resume
     point for a Browse song and Jellybear sets none."""
     if listing is not None:
         rows = [e for e in listing.entries if not e.folder and e.media == "song"]
         for i, e in enumerate(rows):
             if e.item_id == item_id:
-                return play_all(Listing(listing.content, tuple(rows[i:])), "Audio")
+                return play_queue(Listing(listing.content, tuple(rows[i:])), "Audio")
     playlist = xbmc.PlayList(xbmc.PLAYLIST_MUSIC)
     playlist.clear()
     url = "%splay/%s/%s" % (BASE, connection_id, item_id)
