@@ -21,7 +21,9 @@ from jellybear.app.connection_service import connection_label
 from jellybear.app.playback_service import ID_PATTERN, Resolved
 from jellybear.domain.addon import PLAY_URL, PLUGIN_URL, SHOW_URL
 from jellybear.domain import browse_filter
-from jellybear.domain.browse import Listing, listing_from_json
+from jellybear.domain.browse import (
+    Listing, chosen_kinds, fitting_items, fitting_playlists, listing_from_json,
+)
 from jellybear.domain.errors import AuthRejected, ConnectionLost, ServerRefused
 from jellybear.domain.model import ItemRef
 from jellybear.ports.mapping_store import MappingUnusable
@@ -389,8 +391,10 @@ def _browse_entries(handle, service, request, browse, browse_choices, ui, text) 
             unreachable = name
         for entry in listing.entries if listing else ():
             if entry.kind == "Playlists":
-                label = text("playlists", {})
-                playlists.append((entry, _with(label, name, many, text)))
+                kept = fitting_playlists(
+                    entry, chosen_kinds(listing.entries, choices.get(conn.id, set())))
+                if kept is not None:
+                    playlists.append((kept, _with(text("playlists", {}), name, many, text)))
             elif entry.item_id in choices.get(conn.id, set()):
                 libraries.append((entry, _with(entry.title, name, many, text)))
     items = browse_view.items_of(replace(e, title=label) for e, label in libraries + playlists)
@@ -482,6 +486,18 @@ def _show(handle, listing, page_url, text, offer=None) -> None:
                      offer_delete=KodiSettings().offer_delete(), owned=_owned(listing))
 
 
+def _fitting(listing: Listing, cid: str, request, browse, browse_choices) -> Listing:
+    """The playlists that fit the chosen libraries; all when that cannot be told."""
+    try:
+        chosen = browse_choices().get(cid, set())
+        views, _ = _fetch(cid, "views", request, browse, browse_choices)
+        kinds = chosen_kinds(views.entries, chosen) if views else None
+    except Exception:
+        _LOG.warning("playlists not filtered", exc_info=True)
+        return listing
+    return replace(listing, entries=tuple(fitting_items(listing.entries, kinds)))
+
+
 def _browse_route(argv, handle, request, ui, connections, browse, browse_choices, text) -> bool:
     """Browse, playlists and playlist URLs; False when the URL is none of them."""
     url, _, inline = (argv[0] if argv else "").partition("?")
@@ -504,6 +520,8 @@ def _browse_route(argv, handle, request, ui, connections, browse, browse_choices
         xbmcplugin.endOfDirectory(handle, False)
         return True
     listing = _listing(cid, path, request, browse, choices, ui, connections, text)
+    if listing is not None and path == "playlists":
+        listing = _fitting(listing, cid, request, browse, choices)
     offer = None
     if listing is not None and _BROWSE.match(url):
         offer = browse_filter.offer(listing, url, chosen)

@@ -188,7 +188,7 @@ def test_views_hide_unsupported_types_and_add_playlists():
     assert titles == ["Movies", "Home", "Shows", "Mixed", "Playlists"]
     assert ("playlists", "p") in src.calls
     last = svc.listing("c1", "views").entries[-1]
-    assert last.kind == "Playlists" and last.properties == {"count": "1"}
+    assert last.kind == "Playlists" and last.properties["count"] == "1"
 
 
 def test_views_without_playlists_have_no_playlists_entry():
@@ -525,3 +525,20 @@ def test_one_title_answers_over_ipc():
     answer = ipc_handler(svc)({"connection_id": "c1", "path": "item/E1"})
     assert answer["ok"]
     assert [e.item_id for e in listing_from_json(answer["listing"]).entries] == ["E1"]
+
+
+def _typed(iid, media_type):
+    from dataclasses import replace
+    e = make_entry(iid, True)
+    return replace(e, kind="Playlist", properties={"jb_media_type": media_type})
+
+
+def test_views_carry_collection_types_and_playlist_counts_by_media():
+    src = FakeBrowseSource(libraries=_libs(), playlists=[
+        _typed("a", "Audio"), _typed("v", "Video"), _typed("w", "Video"), _typed("u", "")])
+    svc, _ = service(src)
+    entries = svc.listing("c1", "views").entries
+    assert [e.properties["jb_collection_type"] for e in entries[:-1]] == [
+        "movies", "homevideos", "tvshows", ""]
+    assert entries[-1].properties == {"count": "4", "jb_count_audio": "1",
+                                      "jb_count_video": "2", "jb_count_other": "1"}

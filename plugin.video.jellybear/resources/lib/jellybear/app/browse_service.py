@@ -8,7 +8,7 @@ from typing import Callable, Dict, Tuple
 
 from .. import log
 from ..domain.browse import (
-    BROWSE_TYPES, Listing, content_of, listing_to_json,
+    BROWSE_TYPES, MEDIA_TYPE, Listing, content_of, listing_to_json, media_class,
     playlists_entry, view_entry,
 )
 from ..domain.errors import AuthRejected, ConnectionLost, ServerRefused
@@ -183,7 +183,11 @@ class BrowseService:
                    if v.collection_type in BROWSE_TYPES]
         lists = _playlists(source, views)
         if lists:
-            entries.append(playlists_entry(cid, len(lists)))
+            counts: Dict[str, int] = {}
+            for item in lists:
+                kind = media_class(item.properties.get(MEDIA_TYPE, ""))
+                counts[kind] = counts.get(kind, 0) + 1
+            entries.append(playlists_entry(cid, len(lists), counts))
         return Listing(content_of(entries), tuple(entries))
 
 
