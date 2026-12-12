@@ -454,7 +454,10 @@ RESTORED = "path rows of ours restored"
 
 @pytest.mark.parametrize("params", [
     {"showdialogs": False},                      # Clean library, silent
-    {"directory": "/home/kodi/.kodi/media/"},    # a partial clean, as cleanonupdate runs it
+    # a partial clean, as cleanonupdate runs it after a scan of our source: in the background
+    # (with dialogs Kodi cleans on its GUI thread and the RPC call waits for it). Kodi logs its
+    # end only when the folder holds files in its database
+    {"directory": OURS, "showdialogs": False},
 ], ids=["full", "partial"])
 def test_kodis_clean_keeps_our_shows(worker, kdev, synced, params):
     """Kodi's clean asks us whether our series rows and library tops exist (check_exists,
