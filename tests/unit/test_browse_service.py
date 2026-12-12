@@ -542,3 +542,60 @@ def test_views_carry_collection_types_and_playlist_counts_by_media():
         "movies", "homevideos", "tvshows", ""]
     assert entries[-1].properties == {"count": "4", "jb_count_audio": "1",
                                       "jb_count_video": "2", "jb_count_other": "1"}
+
+
+class _MemTypes:
+    def __init__(self, known=None):
+        self.known = dict(known or {})
+        self.puts = []
+
+    def get(self, key):
+        return self.known.get(key)
+
+    def put(self, found):
+        self.puts.append(dict(found))
+        self.known.update(found)
+
+
+def _typed_service(src, types):
+    return BrowseService(sources_of({"c1": src}), FakeClock(), playlist_types=types)
+
+
+def _media(listing):
+    return {e.item_id: e.properties.get("jb_media_type") for e in listing.entries}
+
+
+def test_untyped_playlists_take_the_type_of_their_first_item_and_keep_it():
+    src = FakeBrowseSource(libraries=_libs(), playlists=[
+        _typed("a", "Audio"), _typed("u", "Unknown"), _typed("v", ""), _typed("e", "Unknown")])
+    src.first_types = {"u": "Audio", "v": "Video"}      # e is empty
+    types = _MemTypes()
+    svc = _typed_service(src, types)
+    assert _media(svc.listing("c1", "playlists")) == {
+        "a": "Audio", "u": "Audio", "v": "Video", "e": "Unknown"}
+    assert sorted(src.typed) == ["e", "u", "v"]
+    assert types.known == {"c1/u": "Audio", "c1/v": "Video"}
+
+
+def test_a_kept_type_is_not_asked_again():
+    src = FakeBrowseSource(libraries=_libs(), playlists=[_typed("u", "Unknown")])
+    svc = _typed_service(src, _MemTypes({"c1/u": "Video"}))
+    entries = svc.listing("c1", "views").entries
+    assert src.typed == []
+    assert entries[-1].properties["jb_count_video"] == "1"
+
+
+def test_a_failed_read_leaves_the_playlist_untyped_and_shown():
+    src = FakeBrowseSource(libraries=_libs(), playlists=[_typed("u", "Unknown")])
+    src.type_error = ConnectionLost("gone")
+    types = _MemTypes()
+    svc = _typed_service(src, types)
+    assert _media(svc.listing("c1", "playlists")) == {"u": "Unknown"}
+    assert types.known == {}
+
+
+def test_without_a_store_untyped_playlists_are_not_asked():
+    src = FakeBrowseSource(libraries=_libs(), playlists=[_typed("u", "Unknown")])
+    svc, _ = service(src)
+    svc.listing("c1", "playlists")
+    assert src.typed == []

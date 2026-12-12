@@ -23,6 +23,9 @@ class BrowseSource(Protocol):
     def playlist_items(self, playlist_id: str) -> List[BrowseEntry]:
         """All of one playlist, in server order."""
 
+    def first_media_type(self, playlist_id: str) -> str:
+        """The MediaType of a playlist's first item, "" for an empty playlist."""
+
     def item(self, item_id: str) -> List[BrowseEntry]:
         """One title as its line in a folder shows it, cast included; [] when the server has
         none of that id for the user."""

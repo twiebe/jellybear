@@ -32,6 +32,7 @@ JFK_DATA = "special://profile/addon_data/plugin.video.jellyfin/"
 DB_NAME = "jellybear.db"
 BOOKMARKS_DB_NAME = "bookmarks.db"
 SECRETS_NAME = "secrets.json"
+PLAYLIST_TYPES_NAME = "playlist_types.json"
 
 
 @dataclass(frozen=True)
@@ -545,6 +546,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi_db.routed_store import RoutedLibraryStore
     from .adapters.mapping.store import SqliteMappingStore
     from .app.artwork_service import ArtworkService
+    from .adapters.playlist_types import FilePlaylistTypes
     from .app.browse_service import BrowseService, ipc_handler
     from .app.connection_service import ConnectionService
     from .app.db_opener import KodiDbOpener
@@ -641,7 +643,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         if servers.connection(cid) is None:     # removed
             raise KeyError(cid)
         return browse_sources[cid]
-    browse = BrowseService(sources, clock)
+    browse = BrowseService(sources, clock, playlist_types=FilePlaylistTypes(
+        os.path.join(where.addon_data, PLAYLIST_TYPES_NAME)))
 
     def forget_source(cid: str) -> None:
         """A removed connection keeps no browse client."""
