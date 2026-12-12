@@ -599,3 +599,21 @@ def test_without_a_store_untyped_playlists_are_not_asked():
     svc, _ = service(src)
     svc.listing("c1", "playlists")
     assert src.typed == []
+
+
+def test_types_not_read_in_time_are_left_for_the_next_listing():
+    from jellybear.app.browse_service import _first_types
+    src = FakeBrowseSource()
+    src.first_types = {"fast": "Audio", "slow": "Video"}
+    gate = threading.Event()
+    real = src.first_media_type
+
+    def slow_one(pid):
+        if pid == "slow":
+            gate.wait(5)
+        return real(pid)
+    src.first_media_type = slow_one
+    try:
+        assert _first_types(src, ["fast", "slow"], seconds=0.2) == {"fast": "Audio"}
+    finally:
+        gate.set()

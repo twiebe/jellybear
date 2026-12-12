@@ -43,6 +43,7 @@ class FilePlaylistTypes:
             known = self._load()
             known.update(found)
             folder = os.path.dirname(self._path) or "."
+            tmp = ""
             try:
                 os.makedirs(folder, exist_ok=True)
                 fd, tmp = tempfile.mkstemp(dir=folder, prefix=".playlist-types-", suffix=".tmp")
@@ -51,3 +52,8 @@ class FilePlaylistTypes:
                 os.replace(tmp, self._path)
             except OSError as error:        # kept in memory, asked again after a restart
                 _LOG.warning("playlist types not written: %s", type(error).__name__)
+                if tmp:
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass

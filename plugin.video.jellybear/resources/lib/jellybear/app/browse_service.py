@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import threading
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import replace
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -31,6 +31,7 @@ MAX_NAMES = 5000        # folder names remembered for the heading of their own l
 DOWN_SECONDS = 30.0     # a server that just failed answers "unreachable" at once this long
 _UNTYPED = ("", "Unknown")  # playlists from before Jellyfin 10.8 (m3u) or made without a type
 TYPE_READERS = 4        # first items of untyped playlists asked at the same time
+TYPE_SECONDS = 10.0     # all of them, well inside the plugin's wait for a listing
 
 
 class UnknownConnection(KeyError):
@@ -222,17 +223,25 @@ class BrowseService:
                 for e in lists]
 
 
-def _first_types(source: BrowseSource, ids: List[str]) -> Dict[str, str]:
-    """Playlist id: media type of its first item; an empty playlist or a failed read is
-    left out (asked again with the next listing)."""
+def _first_types(source: BrowseSource, ids: List[str],
+                 seconds: float = TYPE_SECONDS) -> Dict[str, str]:
+    """Playlist id: media type of its first item; an empty playlist, a failed read and one
+    not read within ``seconds`` are left out (asked again with the next listing)."""
     def read(pid: str) -> Tuple[str, str]:
         try:
             return pid, source.first_media_type(pid)
         except Exception as error:      # the playlist stays untyped and is shown
             _LOG.info("type of playlist %s not read: %s", pid, type(error).__name__)
             return pid, ""
-    with ThreadPoolExecutor(max_workers=min(TYPE_READERS, len(ids))) as pool:
-        pairs = list(pool.map(read, ids))
+    pool = ThreadPoolExecutor(max_workers=min(TYPE_READERS, len(ids)))
+    try:
+        futures = [pool.submit(read, pid) for pid in ids]
+        done, late = wait(futures, timeout=seconds)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)     # a read under way runs out alone
+    if late:
+        _LOG.info("%d playlist types left for the next listing", len(late))
+    pairs = [f.result() for f in done]
     return {pid: kind for pid, kind in pairs if kind not in _UNTYPED}
 
 
