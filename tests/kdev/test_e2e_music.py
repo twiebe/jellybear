@@ -465,9 +465,12 @@ def test_every_album_opens_while_its_songs_are_slow(worker, kdev, synced, via_fa
                  interval=0.5)
         assert not our_songs(worker)
         assert not mapped(worker, "album")      # no album before its songs
+        # the albums there now: the delayed song page may end while they are opened, and ours
+        # then come in
+        there = _album_ids(worker)
         opened = _open_every_album(worker, kdev)
         assert opened and all(opened.values()), opened
-        assert set(opened) == _album_ids(worker)
+        assert set(opened) == there
     finally:
         kdev("fault", "clear")
     wait_for(lambda: all_synced(worker), 180, "music synced", interval=1)

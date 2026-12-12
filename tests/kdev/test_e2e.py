@@ -67,7 +67,8 @@ def test_foreign_rows_of_other_addons_intact(worker):
         assert not mine & {r[0] for r in before}, kodi_type
     paths = "SELECT idPath, strPath FROM path WHERE strPath LIKE 'plugin://plugin.video.jelly%'"
     foreign_paths = {r for r in read_db(worker.template_db, paths)}
-    assert any("plugin.video.jellycon" in p for _, p in foreign_paths)
+    # another Jelly add-on's paths (Jellyfin for Kodi, JellyCon), whichever the template has
+    assert foreign_paths and not any(OURS in p for _, p in foreign_paths)
     assert foreign_paths <= set(read_db(worker.video_db, paths))
 
 

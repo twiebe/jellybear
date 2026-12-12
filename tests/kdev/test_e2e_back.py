@@ -8,9 +8,8 @@ a filtered folder left the window, with no way up. An empty folder is an empty l
 ours), and Back leaves it as any other.
 
 Seeded with ``tools/kdev_seed.py --add "tester:Movies=browse" --add nopass``: two accounts, so
-the root has a Playlists folder per account, as on a box with two users. Both see the kdev
-seed's playlists (Weekend has titles, Songs is an audio playlist: in the Videos window it lists
-nothing).
+the root has a Playlists folder per account, as on a box with two users. Each account has the
+playlists the module makes: Weekend has titles, Songs is an empty audio playlist.
 """
 import pytest
 
@@ -26,9 +25,28 @@ PARENT_ITEMS = "filelists.showparentdiritems"
 FILTER_ENTRY, FILTER_SHOW, FILTER_RES = 32246, 32248, 32253
 
 
+@pytest.fixture(scope="module", autouse=True)
+def playlists(worker):
+    """Weekend (two films) and Songs (empty) for each account, for this module: a fresh worker
+    has none, and Jellyfin shows the Playlists folder only once one exists."""
+    users = {u["Name"]: u["Id"] for u in worker.jf("GET", "/Users")}
+    films = [worker.seed["items"][name] for name in ("Kdev Alpha", "Kdev Beta")]
+    made = [worker.jf("POST", "/Playlists", {"Name": name, "UserId": users[user],
+                                             "MediaType": kind, "Ids": ids})["Id"]
+            for user in ("tester", "nopass")
+            for name, kind, ids in (("Weekend", "Video", films), ("Songs", "Audio", []))]
+    yield
+    for playlist in made:
+        worker.jf("DELETE", "/Items/%s" % playlist)
+
+
 @pytest.fixture
 def favourite(worker, kdev):
     """No parent folder item, Jellybear opened as its favourite does it."""
+    # a skin's startup window (Nightcity's Startup.xml) hands over to Home on its own: a window
+    # opened before that has it as its previous one, and Back then lands there, not on Home
+    home = "Window.IsActive(home)"
+    wait_for(lambda: _booleans(worker, home)[home], 30, "Home after the skin's start", interval=0.5)
     was = worker.rpc("Settings.GetSettingValue", {"setting": PARENT_ITEMS})["value"]
     worker.rpc("Settings.SetSettingValue", {"setting": PARENT_ITEMS, "value": False})
     # the Videos window keeps a folder below the one asked for (",return"): start at the root

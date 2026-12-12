@@ -463,6 +463,7 @@ def test_a_song_plays_on_click_for_every_select_action(worker, kdev, stopped, ke
         kdev("action", "down")
         return False
     wait_for(focused, 20, "track 2 focused", interval=0.7)
+    gui_idle(worker)        # a select during Kodi's own re-listing after the last stop is lost
     worker.rpc("Input.Select")
     try:
         wait_for(lambda: audio_player(worker) is not None and audio_position(worker) > 0,
