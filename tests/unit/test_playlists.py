@@ -4,9 +4,10 @@ from jellybear.domain.playlists import Playlist
 
 def test_titles_and_albums_go_in_shows_and_seasons_do_not():
     assert {k: playlists.media_of(k) for k in (
-        "movie", "episode", "musicvideo", "song", "album", "tvshow", "season", "artist",
-        "set", "")} == {
-        "movie": "Video", "episode": "Video", "musicvideo": "Video", "song": "Audio",
+        "movie", "episode", "musicvideo", "video", "song", "album", "tvshow", "season",
+        "artist", "set", "")} == {
+        "movie": "Video", "episode": "Video", "musicvideo": "Video", "video": "Video",
+        "song": "Audio",
         "album": "Audio", "tvshow": None, "season": None, "artist": None, "set": None,
         "": None}
 

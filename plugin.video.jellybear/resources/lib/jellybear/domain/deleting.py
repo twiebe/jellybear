@@ -9,7 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # Kodi media types that can be offered; an artist or a set is left out
-KINDS = frozenset(("movie", "episode", "season", "tvshow", "musicvideo", "song", "album"))
+KINDS = frozenset(("movie", "episode", "season", "tvshow", "musicvideo", "video", "song",
+                   "album"))
 FOLDERS = frozenset(("season", "tvshow", "album"))
 SONG_FOLDERS = frozenset(("album",))
 
