@@ -274,13 +274,15 @@ class Service:
                  ok: Callable[[str, str], None] = lambda heading, text: None,
                  move_enabled: Callable[[], bool] = lambda: False, opener=None,
                  off_text: int = strings.KODI_UNKNOWN,
-                 stoppers: Sequence[Callable[[float], None]] = ()) -> None:
+                 stoppers: Sequence[Callable[[float], None]] = (),
+                 precacher=None) -> None:
         """``synced_types``: the library types the sync writes (music only with a music
         DB); ``music_off_notice``: tell the user once that music is off. ``move``: the
         MoveService of jellyfin-kodi's rows (None while sync is off); ``ok`` shows its
         advice while ``move_enabled`` (the add-on is still enabled). ``opener``: Kodi's DBs
         were locked at build time; the loop asks its ``due()`` and ``try_open()`` (a KodiDbs
-        or None) until they open, sync off meanwhile."""
+        or None) until they open, sync off meanwhile. ``precacher``: the ArtPrecacher the
+        loop gives the art URLs of a library sweep whenever its ``sweep_due``."""
         self._commands = commands
         self._clock = clock
         self._mapping = mapping
@@ -309,6 +311,7 @@ class Service:
         self._drop_leftovers = drop_leftovers   # secrets copies of removed connections
         self._artwork = artwork
         self._move = move
+        self._precacher = precacher
         self._ok = ok
         self._move_enabled = move_enabled
         self._opener = opener
@@ -1357,6 +1360,7 @@ class Service:
         if not self._sync_enabled:
             return
         self._run_due()
+        self._sweep_art()
         idle = None
         for rt in self._active():
             if rt.parts.sync is None or rt.auth_failed:
@@ -1378,6 +1382,27 @@ class Service:
                     idle = gate.is_idle(self._state())
                 if idle:
                     self._request(cid, "idle")
+
+    def _sweep_art(self) -> None:
+        """Our library's art for the precacher: what Kodi's cache lacks is loaded, so a
+        restart, a run ended by a dead server or art from before the feature are not lost."""
+        now = self._clock.monotonic()
+        if self._precacher is None or self._store_busy() or not self._precacher.sweep_due(now):
+            return
+        urls: List[str] = []
+        try:
+            for rt in self._active():
+                if rt.parts.sync is not None:
+                    urls += rt.parts.sync.art_urls()
+        except StoreBusy as exc:
+            self._busy("art sweep", exc)    # due again after the busy pause
+            return
+        except Exception as exc:            # due again after a run the server stopped
+            _LOG.warning("art sweep failed: %s", exc)
+            urls = []
+        self._precacher.swept(now)
+        if urls:
+            self._precacher.add(urls)
 
     # failures
 

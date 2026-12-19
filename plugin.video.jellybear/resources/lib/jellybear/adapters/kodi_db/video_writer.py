@@ -224,6 +224,10 @@ class _Reader:
     def paths_due(self, connection_id: str) -> bool:
         return self._txn.paths_due(connection_id)
 
+    def art_urls(self, prefix: str) -> List[str]:
+        rows = self._txn._cur.execute(Q.get_precached_art, (_like_prefix(prefix),))
+        return list(dict.fromkeys(row[0] for row in rows))     # each once, newest first
+
 
 class _Txn(SavepointTxn):
 

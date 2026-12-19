@@ -26,7 +26,7 @@ def st(**kw):
 
 
 class Rig:
-    def __init__(self, state=None, broken=(), text=None, title=None, images=None, preload=None):
+    def __init__(self, state=None, broken=(), text=None, title=None, art=None):
         self.server = FakeMediaServer()
         self.store = FakeLibraryStore(broken)
         self.mapping = GuardedMapping(self.store)
@@ -37,10 +37,8 @@ class Rig:
         kw = {} if text is None else {"text": text}
         if title is not None:
             kw["title"] = title
-        if images is not None:
-            kw["images"] = images
-        if preload is not None:
-            kw["preload"] = preload
+        if art is not None:
+            kw["art"] = art
         self.sync = SyncService(CONN, self.server, self.store, self.mapping, self.signal,
                                 self.ui, lambda: self.state(), self.clock, **kw)
 
@@ -896,106 +894,59 @@ def test_a_shut_progress_gate_reads_the_kodi_state_once_a_second(monkeypatch):
     assert _dones(rig) == []
 
 
-# art precache (docs/superpowers/specs/2026-12-19-art-precache-design.md)
+# art precache (docs/superpowers/specs/2026-12-19-art-precache-workers-design.md)
 
 def poster_of(item_id, tag="p1"):
     return "http://jf:8096/Items/%s/Images/Primary/0?tag=%s&maxWidth=400" % (item_id, tag)
 
 
-class RecordingCache:
-    def __init__(self, rig=None, broken=False, on_call=None):
-        self.rig, self.broken, self.on_call = rig, broken, on_call
-        self.calls, self.mapped_at_call = [], []
-
-    def cache(self, url):
-        self.calls.append(url)
-        if self.rig is not None:
-            self.mapped_at_call.append(set(self.rig.mapped()))
-        if self.on_call is not None:
-            self.on_call()
-        if self.broken:
-            raise OSError("404")
-        return True
-
-
 def art_rig(n=2, **kw):
-    cache = RecordingCache(broken=kw.pop("broken", False))
-    rig = Rig(images=cache, **kw)
-    cache.rig = rig
+    handed = []
+    rig = Rig(art=lambda urls: handed.append((list(urls), set(rig.mapped()))), **kw)
     rig.server.raws.setdefault(MOVIES.id, []).extend(
         raw_item("m%d" % i, created="2026-01-%02dT00:00:00Z" % i, ImageTags={"Primary": "p1"})
         for i in range(1, n + 1))
-    return rig, cache
+    return rig, handed
 
 
-def test_written_items_get_their_art_cached_after_the_commit():
-    rig, cache = art_rig()
+def test_written_items_hand_their_art_over_after_the_commit():
+    rig, handed = art_rig()
     rig.sync.first_sync(MOVIES)
-    assert sorted(cache.calls) == [poster_of("m1"), poster_of("m2")]
-    for url, mapped in zip(cache.calls, cache.mapped_at_call):
-        assert url.split("/Items/")[1].split("/")[0] in mapped
+    assert [sorted(urls) for urls, _ in handed] == [[poster_of("m1"), poster_of("m2")]]
+    assert handed[0][1] == {"m1", "m2"}
 
 
-def test_unchanged_items_are_not_cached_again():
-    rig, cache = art_rig()
-    rig.sync.first_sync(MOVIES)
-    before = len(cache.calls)
+def test_art_is_handed_over_while_a_video_plays():
+    rig, handed = art_rig(state=lambda: st(video_playing=True))
     write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
                 MOVIES.id)
-    rig.sync._flush_signal()
-    assert len(cache.calls) == before
+    assert sorted(handed[0][0]) == [poster_of("m1"), poster_of("m2")]
 
 
-def test_no_caching_while_a_video_plays():
-    playing = {"on": False}
-    rig, cache = art_rig(state=lambda: st(video_playing=playing["on"]))
-    cache.on_call = lambda: playing.update(on=True)
-    items = server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id)
-    write_items(rig.sync, items, MOVIES.id)
-    rig.sync._flush_signal()            # where the callers of a write cache its art
-    assert len(cache.calls) == 1
-    assert rig.mapped() == {"m1", "m2"}
-
-
-def test_preload_off_caches_nothing():
-    rig, cache = art_rig(preload=lambda: False)
+def test_unchanged_items_hand_nothing_over():
+    rig, handed = art_rig()
     rig.sync.first_sync(MOVIES)
-    assert cache.calls == []
-
-
-def test_a_failing_image_leaves_the_sync_report_alone():
-    rig, cache = art_rig(broken=True)
-    report = rig.sync.first_sync(MOVIES)
-    assert report == SyncReport(written=2, failed=0, removed=0)
-    assert cache.calls and not list(rig.mapping.failures(CONN.id))
-
-
-def test_logs_one_line_per_page(caplog):
-    rig, cache = art_rig(n=4)
-    logger = sync_service.LOG          # it does not propagate (jellybear.log)
-    logger.addHandler(caplog.handler)
-    try:
-        rig.sync.first_sync(MOVIES)
-    finally:
-        logger.removeHandler(caplog.handler)
-    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("art precache:")]
-    assert lines == ["art precache: 2 images, 2 new, 0 failed in 0.0 s"] * 2
-
-
-def test_kodi_hears_of_the_page_before_its_images():
-    rig, cache = art_rig()
-    seen = []
-    cache.on_call = lambda: seen.append(rig.signal.batches)
-    rig.sync.first_sync(MOVIES)
-    assert seen and seen[0] >= 1
-    assert rig.signal.batches == 1
-
-
-def test_waiting_ipc_work_stops_the_images():
-    rig, cache = art_rig()
-    cache.on_call = lambda: setattr(rig.clock, "interrupt", True)
     write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
                 MOVIES.id)
-    rig.sync._flush_signal()
-    assert len(cache.calls) == 1
-    assert rig.mapped() == {"m1", "m2"}
+    assert len(handed) == 1
+
+
+def test_without_an_art_callback_the_sync_writes_as_before():
+    rig = Rig()
+    rig.movies(2)
+    assert rig.sync.first_sync(MOVIES) == SyncReport(written=2, failed=0, removed=0)
+
+
+def test_a_failing_art_callback_leaves_the_sync_alone():
+    def broken(urls):
+        raise RuntimeError("queue")
+    rig = Rig(art=broken)
+    rig.movies(2)
+    assert rig.sync.first_sync(MOVIES) == SyncReport(written=2, failed=0, removed=0)
+
+
+def test_art_urls_reads_this_servers_art_from_the_store():
+    rig = Rig()
+    rig.store.art = ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
+    assert rig.sync.art_urls() == ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
+    assert rig.store.art_prefixes == [CONN.server_url.rstrip("/") + "/"]

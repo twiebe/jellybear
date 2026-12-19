@@ -358,6 +358,8 @@ class FakeLibraryStore:
         # order
         self.due_paths: Set[str] = set()
         self.steps: List[str] = []
+        self.art: List[str] = []                # what art_urls lists, any prefix
+        self.art_prefixes: List[str] = []       # prefix per art_urls call
         self._ids = 0
 
     @contextmanager
@@ -504,6 +506,10 @@ class _FakeTxn:
         and item id."""
         return any(self.rows.get(key, {}).get("kref") == kref
                    for key in (of.item_id, of.connection_id + of.item_id))
+
+    def art_urls(self, prefix: str) -> List[str]:
+        self._store.art_prefixes.append(prefix)
+        return list(self._store.art)
 
     def paths_due(self, connection_id: str) -> bool:
         self._store.steps.append("paths_due")

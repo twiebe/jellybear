@@ -1247,3 +1247,13 @@ def test_read_mapped_knows_a_synced_title_read_only(profile):
     assert composition.read_owned(CONN.id, ["m1", "b1"]) == {"m1"}
     assert composition.read_owned("c2", ["m1"]) == frozenset()
     assert snapshot(profile) == before
+
+
+def test_build_service_preloads_art_in_workers_it_stops(profile):
+    import xbmcaddon
+    from jellybear.app.art_precache import ArtPrecacher
+    xbmcaddon.Addon.SETTINGS["library.preload_workers"] = "2"
+    service = build()
+    precacher = service._precacher
+    assert isinstance(precacher, ArtPrecacher) and precacher._workers == 2
+    assert precacher.stop in service._stoppers

@@ -555,6 +555,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi.monitor import KodiMonitor
     from .adapters.kodi.player import KodiPlayer
     from .adapters.kodi.image_cache import KodiImageCache
+    from .app.art_precache import ArtPrecacher
     from .adapters.kodi.settings import KodiSettings
     from .adapters.kodi.signal import KodiJsonRpcSignal
     from .adapters.kodi.skin_contract import SkinContract
@@ -594,6 +595,12 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
 
     def state() -> KodiState:
         return kodi_state(pstate, player)
+
+    def may_precache() -> bool:
+        """The art precacher's workers ask before each image (any thread)."""
+        return KodiSettings().preload_images() and gate.may_write_metadata(state())
+
+    precacher = ArtPrecacher(KodiImageCache(), may_precache, KodiSettings().preload_workers())
 
     def removal_goes_on() -> bool:
         """Between two chunks of a removal: not when Kodi quits or playback started."""
@@ -703,8 +710,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
             return Parts(server)
         sync = SyncService(conn, server, store, mapping, signal, ui, state,
                            callbacks.sync_clock, text=strings.sync_text,
-                           title=strings.get(strings.TITLE), types=types,
-                           images=KodiImageCache(), preload=KodiSettings().preload_images)
+                           title=strings.get(strings.TITLE), types=types, art=precacher.add)
         return Parts(server, sync, make_socket(own, token or "", callbacks, clock))
 
     browse_answer = ipc_handler(browse)
@@ -740,7 +746,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         music_off_notice=first.music_off_notice, off_text=first.notice,
         move=jellyfin_kodi_move.MoveService(store, jfk, mapping, signal, go_on=removal_goes_on)
         if sync_enabled and jellyfin_kodi_move.MOVE_ENABLED else None,
-        ok=ui.ok, move_enabled=jfk.enabled, stoppers=[bookmarks.stop])
+        ok=ui.ok, move_enabled=jfk.enabled, stoppers=[bookmarks.stop, precacher.stop],
+        precacher=precacher)
     return service
 
 

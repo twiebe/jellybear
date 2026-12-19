@@ -112,6 +112,11 @@ class _RoutedReader:
         with self._stores["video"].reading() as reader:
             return reader.paths_due(connection_id)
 
+    def art_urls(self, prefix: str) -> List[str]:
+        """The precached art is the video DB's."""
+        with self._stores["video"].reading() as reader:
+            return reader.art_urls(prefix)
+
 
 class _Item:
     def __init__(self, name: str) -> None:

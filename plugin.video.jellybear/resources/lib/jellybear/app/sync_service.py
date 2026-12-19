@@ -8,7 +8,7 @@ from typing import (Callable, Collection, Dict, FrozenSet, Iterable, List, Named
                     Optional, Sequence, Set, Tuple)
 
 from .. import log
-from .art_precache import precache
+from .art_precache import art_urls
 from ..domain import dates, gate, sync_plan
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError, ServerRefused
 from ..domain.events import Change, ChangeKind
@@ -18,7 +18,6 @@ from ..domain.model import (Connection, FailedItem, ItemKind, ItemRef, KodiRef, 
 from ..domain.music import kodi_db_of
 from ..domain.sync_plan import BURST, PAGE_SIZE, PLAY_STATE_EVERY, PLAY_STATE_PAGE, batches
 from ..ports.clock import Clock
-from ..ports.image_cache import ImageCache
 from ..ports.kodi_signal import KodiSignal
 from ..ports.library_store import LibraryStore, LibraryTxn, StoreBusy
 from ..ports.mapping_store import MappingStore
@@ -150,15 +149,12 @@ class SyncService:
                  state: Callable[[], KodiState], clock: Clock,
                  text: Callable[[str, dict], str] = _english, title: str = TITLE,
                  types: Optional[Collection[str]] = None,
-                 images: Optional[ImageCache] = None,
-                 preload: Callable[[], bool] = lambda: True) -> None:
+                 art: Optional[Callable[[List[str]], None]] = None) -> None:
         """``types``: the library types this instance syncs (default SYNCED_TYPES); the
-        others are left alone (music without a music DB). ``images``: Kodi's texture cache,
-        filled with the art of each written page while ``preload`` says so."""
+        others are left alone (music without a music DB). ``art``: takes the art URLs of
+        each written page (ArtPrecacher.add), also while a video plays."""
         self._conn = conn
-        self._images = images
-        self._art_pending: List[MediaItem] = []     # written, art not cached yet
-        self._preload = preload
+        self._art = art
         self._types: FrozenSet[str] = frozenset(SYNCED_TYPES if types is None else types)
         self._server = server
         self._store = store
@@ -391,8 +387,6 @@ class SyncService:
         if self._unsignalled and gate.may_signal(self._state()):
             self._signal.batch_written()
             self._unsignalled = False
-        # Kodi shows the page first: its images can take a while
-        self._precache()
 
     def _show(self, library: Library, done: int, total: int, *, force: bool = False) -> None:
         """Show the count; at most once a second unless ``force`` (phase start and end).
@@ -1345,25 +1339,24 @@ class SyncService:
                                    at=self._clock.now())
             if then is not None:
                 then()
-        if written and self._images is not None:
-            self._art_pending.extend(item for item, _ in written)
+        if written and self._art is not None:
+            self._hand_art([item for item, _ in written])
         return SyncReport(len(written), failed, 0)
 
-    def _precache(self) -> None:
-        """The art of what was written since the last signal into Kodi's cache, after Kodi
-        heard of it; stops for an abort, IPC work or a video (spec 2026-12-19-art-precache)."""
-        items, self._art_pending = self._art_pending, []
-        if not items or self._images is None or not self._preload():
+    def _hand_art(self, items: List[MediaItem]) -> None:
+        urls = art_urls(items)
+        if not urls:
             return
-        report = precache(items, self._images, self._precache_stops, self._clock.monotonic)
-        if report.images:
-            LOG.info("%s", report.line())
+        try:
+            self._art(urls)     # type: ignore[misc]
+        except Exception as exc:    # the sweep finds them later
+            LOG.warning("art of a page not queued: %s", exc)
 
-    def _precache_stops(self) -> bool:
-        # IPC work waiting stops the images in every path, also where the sync itself does
-        # not give way to it (drift repair, a page burst, refresh): they are cached when drawn
-        return (self._aborted() or getattr(self._clock, "interrupt", False)
-                or not gate.may_write_metadata(self._state()))
+    def art_urls(self) -> List[str]:
+        """The art URLs of this server in Kodi's video DB, newest rows first (the sweep of
+        docs/superpowers/specs/2026-12-19-art-precache-workers-design.md)."""
+        with self._store.reading() as reader:
+            return reader.art_urls(self._conn.server_url.rstrip("/") + "/")
 
     def _take_out_empty(self, tx: LibraryTxn, written: List[Tuple[MediaItem, KodiRef]],
                         failures: List[Tuple[ItemRef, str, str]]

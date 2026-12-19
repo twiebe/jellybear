@@ -133,6 +133,11 @@ class LibraryReader(Protocol):
 
     def own_connection_ids(self) -> List[str]: ...
 
+    def art_urls(self, prefix: str) -> List[str]:
+        """Distinct URLs starting with ``prefix`` of the art the precacher keeps cached
+        (video DB: movie, set, tvshow, season, episode, musicvideo; poster, fanart, thumb,
+        landscape, clearlogo, banner), the newest rows first."""
+
     def paths_due(self, connection_id: str) -> bool:
         """``move_play_urls``, ``move_show_paths`` or ``restore_content_paths`` would write:
         without, the repair takes no write lock for them."""
