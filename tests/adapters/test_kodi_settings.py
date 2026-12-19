@@ -1,3 +1,4 @@
+import pytest
 import xbmcaddon
 
 from jellybear.adapters.kodi.settings import KodiSettings
@@ -55,3 +56,10 @@ def test_preload_images_on_unless_set_off():
     assert s.preload_images() is False
     xbmcaddon.Addon.SETTINGS["library.preload_images"] = "true"
     assert s.preload_images() is True
+
+
+@pytest.mark.parametrize("stored, workers", [(None, 4), ("2", 2), ("0", 1), ("99", 8), ("x", 4)])
+def test_preload_workers_default_and_clamp(stored, workers):
+    if stored is not None:
+        xbmcaddon.Addon.SETTINGS["library.preload_workers"] = stored
+    assert KodiSettings().preload_workers() == workers

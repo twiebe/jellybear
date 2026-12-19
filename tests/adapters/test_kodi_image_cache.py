@@ -51,3 +51,17 @@ def test_nothing_read_raises():
     textures(found=False)
     with pytest.raises(OSError):
         KodiImageCache().cache(URL)
+
+
+def test_cached_urls_lists_all_texture_urls():
+    xbmc.JSONRPC_REPLY["value"] = lambda request: {"jsonrpc": "2.0", "id": 1, "result": {
+        "textures": [{"textureid": 1, "url": "http://a"}, {"textureid": 2, "url": "http://b"}]}}
+    assert KodiImageCache().cached_urls() == {"http://a", "http://b"}
+    request = json.loads(xbmc.JSONRPC[0])
+    assert request["method"] == "Textures.GetTextures"
+    assert request["params"] == {"properties": ["url"]}
+
+
+def test_cached_urls_of_an_empty_cache():
+    xbmc.JSONRPC_REPLY["value"] = lambda request: {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert KodiImageCache().cached_urls() == set()

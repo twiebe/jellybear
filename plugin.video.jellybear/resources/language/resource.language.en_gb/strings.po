@@ -721,5 +721,13 @@ msgid "Preload images"
 msgstr ""
 
 msgctxt "#32336"
-msgid "After a sync, puts the posters, fanart and logos of new and changed titles into Kodi's image cache, so they show at once while browsing. The first sync takes longer."
+msgid "Puts the posters, fanart and logos of your library into Kodi's image cache in the background, so they show at once while browsing. Pauses while a video plays."
+msgstr ""
+
+msgctxt "#32337"
+msgid "Images loaded at once"
+msgstr ""
+
+msgctxt "#32338"
+msgid "How many images Jellybear preloads at a time. More is faster but puts more load on the server and the box."
 msgstr ""

@@ -3,6 +3,7 @@ image in the calling thread (CImageFile::Open -> CTextureCache::CacheImage), no 
 from __future__ import annotations
 
 import urllib.parse
+from typing import Set
 
 import xbmcvfs
 
@@ -24,3 +25,7 @@ class KodiImageCache:
         if not data:
             raise OSError("Kodi could not cache %s" % url)
         return True
+
+    def cached_urls(self) -> Set[str]:
+        found = jsonrpc.call("Textures.GetTextures", properties=["url"])
+        return {t.get("url", "") for t in (found or {}).get("textures") or []}
