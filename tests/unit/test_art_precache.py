@@ -285,3 +285,15 @@ def test_progress_after_the_run_is_none():
     pre.add(["http://s/a", "http://s/b"])
     pre.drain()
     assert pre.progress() is None and cache.calls == ["http://s/a", "http://s/b"]
+
+
+def test_no_progress_when_kodis_texture_list_could_not_be_read():
+    cache = FakeCache()
+
+    def broken():
+        raise OSError("rpc")
+    cache.cached_urls = broken
+    pre, cache, _ = rig(cache)
+    pre.add(["http://s/a", "http://s/b"])
+    pre._take()
+    assert pre.progress() is None

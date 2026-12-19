@@ -99,6 +99,7 @@ class ArtPrecacher:
         self._known: Optional[Set[bytes]] = None    # cached; loaded once, then kept
         self._failed_keys: Set[bytes] = set()       # failed in this session: not again
         self._loading = False
+        self._list_failed = False   # Kodi's list unread: counts would include cached ones
         self._busy = 0
         self._sweep_at = 0.0                # due at start
         self._run_start: Optional[float] = None
@@ -132,7 +133,8 @@ class ArtPrecacher:
         """(done, total) of the missing images of the running run; None without a run or
         while Kodi's texture list is not loaded yet (the total would count cached ones)."""
         with self._cond:
-            if self._run_start is None or self._known is None or self._loading:
+            if (self._run_start is None or self._known is None or self._loading
+                    or self._list_failed):
                 return None
             return self._images, self._images + len(self._queue) + self._busy
 
@@ -240,6 +242,7 @@ class ArtPrecacher:
                 known = {_key(url) for url in self._cache.cached_urls()}
             except Exception as error:     # each image's own check still finds them
                 LOG.debug("art precache cannot list Kodi's textures: %s", error)
+                self._list_failed = True
             finally:    # also when Kodi ends the thread: the others must not wait forever
                 with self._cond:
                     self._known, self._loading = known, False

@@ -113,3 +113,36 @@ def test_unchanged_properties_are_not_set_again():
     sets = r.win.sets
     r.tick()
     assert r.win.sets == sets
+
+
+def test_close_clears_the_properties_and_the_bar():
+    r = Rig()
+    r.pre.snap = (10, 200)
+    r.tick()
+    r.progress.close()
+    assert r.win.props == {} and r.ui.closed == 1
+
+
+def test_runs_one_after_another_count_on_without_going_back():
+    r = Rig()
+    r.pre.snap = (40, 60)
+    r.tick()
+    r.pre.snap = (5, 60)            # the sync's next page started a new run
+    r.tick()
+    assert r.ui.shown[-1][2] == "Bilder: 65 von 120"
+    r.pre.snap = None               # between two pages
+    r.tick()
+    r.pre.snap = (1, 50)
+    r.tick()
+    assert r.ui.shown[-1][2] == "Bilder: 121 von 170"
+
+
+def test_the_count_starts_over_after_a_quiet_while():
+    r = Rig()
+    r.pre.snap = (150, 150)
+    r.tick()
+    r.pre.snap = None
+    r.tick(after=30)
+    r.pre.snap = (1, 120)
+    r.tick()
+    assert r.ui.shown[-1][2] == "Bilder: 1 von 120"

@@ -489,6 +489,8 @@ class Service:
         deadline = self._clock.monotonic() + STOP_SECONDS
         for t in threads:
             t.join(max(0.0, deadline - self._clock.monotonic()))
+        if self._art_progress is not None:     # no bar or skin properties left behind
+            _quietly(self._art_progress.close)
         for close in self._closers:
             _quietly(close)
         _LOG.info("service stopped")

@@ -11,6 +11,8 @@ from ..domain.gate import KodiState
 
 ART_PROGRESS_MIN = 100      # missing images a run needs before the bar shows
 INTERVAL = 1.0              # seconds between two updates
+# runs closer together than this count as one: with fast workers each sync page is a run
+QUIET = 10.0
 PREFIX = "jellybear.precache."
 
 
@@ -30,6 +32,14 @@ class ArtProgress:
         self._at: Optional[float] = None
         self._shown = False
         self._props: Dict[str, str] = {}
+        self._last: Optional[Tuple[int, int]] = None    # the running run's last count
+        self._before = (0, 0)       # done and total of the runs before it, counted on
+        self._seen: Optional[float] = None              # when a run was last seen
+
+    def close(self) -> None:
+        """Kodi quits or the add-on stops: no bar, no properties left behind."""
+        self._close()
+        self._properties(None)
 
     def note(self) -> str:
         """The count for the sync's own bar, or nothing for a small run or none."""
@@ -55,7 +65,23 @@ class ArtProgress:
 
     def _snap(self) -> Optional[Tuple[int, int]]:
         snap = self._precacher.progress()
-        return snap if snap and snap[1] > 0 else None
+        if not snap or snap[1] <= 0:
+            self._fold()
+            return None
+        now = self._monotonic()
+        if self._seen is not None and now - self._seen > QUIET:
+            self._last, self._before = None, (0, 0)
+        elif self._last is not None and snap[0] < self._last[0]:
+            self._fold()                # a new run between two ticks
+        self._seen, self._last = now, snap
+        return self._before[0] + snap[0], self._before[1] + snap[1]
+
+    def _fold(self) -> None:
+        """The last run ended: all of it counts as done."""
+        if self._last is not None:
+            total = self._last[1]
+            self._before = (self._before[0] + total, self._before[1] + total)
+            self._last = None
 
     def _close(self) -> None:
         if self._shown:

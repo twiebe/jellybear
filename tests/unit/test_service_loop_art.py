@@ -22,7 +22,10 @@ class FakePrecacher:
 
 class FakeArtProgress:
     def __init__(self):
-        self.ticks = []
+        self.ticks, self.closed = [], 0
+
+    def close(self):
+        self.closed += 1
 
     def tick(self, sync_showing):
         self.ticks.append(sync_showing)
@@ -120,3 +123,9 @@ def test_the_pump_inside_a_sync_ticks_it_too(art_rig):
     art_rig.sync.showing = True
     art_rig.service._pump()
     assert art_rig.art_progress.ticks == [True]
+
+
+def test_stop_takes_the_art_progress_down(art_rig):
+    started(art_rig)
+    art_rig.service.stop()
+    assert art_rig.art_progress.closed == 1
