@@ -27,6 +27,7 @@ PRECACHED_ART: Tuple[str, ...] = ("poster", "fanart", "thumb", "landscape", "cle
 # image Kodi's connect timeout
 FAILED_IN_A_ROW = 3
 SWEEP_RETRY = 600.0         # a run that ended that way: a sweep of the library after this
+REPORT_EVERY = 1000         # a long run logs how far it got this often
 PAUSE_SECONDS = 1.0         # how often a paused worker asks again
 # Kodi is a 32-bit process on some boxes: no 8 MB stacks. Kodi's fetch, TLS and image
 # scaling run on this stack too, so not much less than this
@@ -210,8 +211,13 @@ class ArtPrecacher:
                 self._sleep(PAUSE_SECONDS)
                 continue
             taken = self._take()
-            if taken is not None:
+            if taken is None:
+                continue
+            try:
                 self._do(*taken)
+            except Exception:              # a bug must not stop the run nor its count
+                LOG.exception("art precache worker broke on %s", taken[0])
+                self._done(taken[0], skip=False, new=False, failed=True)
 
     def _allowed(self) -> bool:
         try:
@@ -269,6 +275,9 @@ class ArtPrecacher:
             except Exception as error:     # one bad image never stops the others
                 failed = True
                 LOG.debug("art precache failed for %s: %s", url, error)
+        self._done(url, skip, new, failed)
+
+    def _done(self, url: str, skip: bool, new: bool, failed: bool) -> None:
         with self._cond:
             self._busy -= 1
             self._queued.discard(url)
@@ -289,12 +298,20 @@ class ArtPrecacher:
                 self._sweep_at = self._monotonic() + SWEEP_RETRY
             if not self._queue and not self._busy:
                 self._end_run()
+            elif self._images % REPORT_EVERY == 0:
+                LOG.info("art precache: %d images so far, %d new, %d failed in %.1f s",
+                         self._images, self._new, self._failed, self._active())
 
-    def _end_run(self) -> None:
+    def _active(self) -> float:
+        """Seconds of the run, its pauses left out."""
         now = self._monotonic()
         start = self._run_start if self._run_start is not None else now
+        paused = self._paused + (now - self._paused_at if self._paused_at is not None else 0.0)
+        return max(0.0, now - start - paused)
+
+    def _end_run(self) -> None:
         report = PrecacheReport(self._images, self._new, self._failed, self._workers,
-                                max(0.0, now - start - self._paused), self._stopped)
+                                self._active(), self._stopped)
         if report.images:
             LOG.info("%s", report.line())
         self._run_start = self._paused_at = None

@@ -297,3 +297,34 @@ def test_no_progress_when_kodis_texture_list_could_not_be_read():
     pre.add(["http://s/a", "http://s/b"])
     pre._take()
     assert pre.progress() is None
+
+
+def test_a_long_run_logs_how_far_it_got_every_1000_images(caplog):
+    pre, cache, _ = rig()
+
+    def run():
+        pre.add(["http://s/%d" % i for i in range(art_precache.REPORT_EVERY * 2 + 5)])
+        pre.drain()
+    found = logged(caplog, run)
+    assert [line.split(",")[0] for line in found] == [
+        "art precache: 1000 images so far", "art precache: 2000 images so far",
+        "art precache: 2005 images"]
+
+
+def test_a_worker_that_breaks_logs_it_and_the_run_still_ends(caplog):
+    pre, cache, _ = rig()
+    plain = pre._do
+
+    def breaking(url, skip):
+        if url == "http://s/bad":
+            raise RuntimeError("boom")
+        plain(url, skip)
+    pre._do = breaking
+
+    def run():
+        pre.add(["http://s/bad", "http://s/ok"])
+        pre.drain()
+    art_precache.LOG.addHandler(caplog.handler)
+    found = logged(caplog, run)
+    assert found and found[-1].startswith("art precache: 2 images, 1 new, 1 failed")
+    assert any("worker" in r.getMessage() for r in caplog.records)
