@@ -27,5 +27,8 @@ class KodiImageCache:
         return True
 
     def cached_urls(self) -> Set[str]:
-        found = jsonrpc.call("Textures.GetTextures", properties=["url"])
+        # Kodi's own skin images are no library art
+        found = jsonrpc.call("Textures.GetTextures",
+                             filter={"field": "url", "operator": "startswith", "value": "http"},
+                             properties=["url"])
         return {t.get("url", "") for t in (found or {}).get("textures") or []}

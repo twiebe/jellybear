@@ -1,5 +1,7 @@
 import threading
 import time
+
+import pytest
 from dataclasses import replace
 
 from fakes import raw_item, server_items
@@ -44,11 +46,11 @@ class FakeTime:
         self.t += seconds
 
 
-def rig(cache=None, may_run=lambda: True, workers=4):
+def rig(cache=None, may_run=lambda: True, workers=4, enabled=lambda: True):
     cache = cache or FakeCache()
     clock = FakeTime()
     pre = ArtPrecacher(cache, may_run, workers=workers, monotonic=clock.monotonic,
-                       sleep=clock.sleep, spawn=lambda target: None)
+                       sleep=clock.sleep, spawn=lambda target: None, enabled=enabled)
     return pre, cache, clock
 
 
@@ -196,5 +198,72 @@ def test_threads_get_a_small_stack_and_the_default_comes_back():
                        spawn=lambda target: sizes.append(current()))
     pre.add(["http://s/p"])
     pre.add(["http://s/f"])             # started once
-    assert sizes == [256 * 1024] * 2
+    assert sizes == [1024 * 1024] * 2
     assert current() == before
+
+
+def test_failed_urls_are_skipped_in_later_runs():
+    urls = ["http://s/%d" % i for i in range(5)]
+    pre, cache, _ = rig(FakeCache(broken=set(urls[:3])))
+    pre.add(urls)
+    pre.drain()                         # three failures end the run
+    pre.add(urls)                       # the next sweep
+    pre.drain()
+    assert cache.calls == urls[:3] + urls[3:]
+
+
+def test_the_texture_list_is_loaded_once_per_session():
+    pre, cache, _ = rig()
+    pre.add(["http://s/p"])
+    pre.drain()
+    pre.add(["http://s/p", "http://s/f"])
+    pre.drain()
+    assert cache.listed == 1 and cache.calls == ["http://s/p", "http://s/f"]
+
+
+def test_no_image_starts_once_stopped_while_the_list_loads():
+    cache = FakeCache()
+    pre, cache, _ = rig(cache)
+    plain = cache.cached_urls
+
+    def stopping():
+        pre.stop(0)
+        return plain()
+    cache.cached_urls = stopping
+    pre.add(["http://s/p"])
+    pre.drain()
+    assert cache.calls == []
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_a_loader_killed_by_kodi_does_not_hold_the_other_workers():
+    release = threading.Event()
+    cache = FakeCache()
+
+    def dying():
+        release.wait(2)
+        raise SystemExit()
+    cache.cached_urls = dying
+    pre = ArtPrecacher(cache, lambda: True, workers=3)
+    pre.add(["http://s/%d" % i for i in range(5)])
+    time.sleep(0.05)
+    release.set()
+    pre.stop(1.0)
+    assert not any(t.is_alive() for t in pre._threads)
+
+
+def test_nothing_is_queued_or_swept_while_preloading_is_off():
+    enabled = {"on": False}
+    pre, cache, clock = rig(enabled=lambda: enabled["on"])
+    pre.add(["http://s/p"])
+    pre.drain()
+    assert cache.calls == [] and not pre.sweep_due(clock.monotonic())
+    enabled["on"] = True
+    assert pre.sweep_due(clock.monotonic())
+
+
+def test_a_failed_sweep_is_due_again_later():
+    pre, _, clock = rig()
+    pre.swept(clock.monotonic(), failed=True)
+    assert not pre.sweep_due(clock.monotonic() + art_precache.SWEEP_RETRY - 1)
+    assert pre.sweep_due(clock.monotonic() + art_precache.SWEEP_RETRY)

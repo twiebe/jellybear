@@ -15,8 +15,8 @@ class FakePrecacher:
     def sweep_due(self, now):
         return self.due
 
-    def swept(self, now):
-        self.swept_at.append(now)
+    def swept(self, now, failed=False):
+        self.swept_at.append((now, failed))
         self.due = False
 
 
@@ -83,7 +83,8 @@ def test_a_failing_sweep_does_not_repeat_every_cycle(art_rig):
     art_rig.art = RuntimeError("sql")
     art_rig.service.cycle()
     art_rig.service.cycle()
-    assert art_rig.precacher.added == [] and len(art_rig.precacher.swept_at) == 1
+    assert art_rig.precacher.added == []
+    assert [failed for _, failed in art_rig.precacher.swept_at] == [True]
 
 
 def test_no_sweep_with_sync_off(tmp_path):

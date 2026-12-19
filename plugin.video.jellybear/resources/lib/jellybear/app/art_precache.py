@@ -7,6 +7,7 @@ finds. The workers pause while ``may_run`` says no (a video, the setting off) an
 from __future__ import annotations
 
 import collections
+import hashlib
 import threading
 import time
 from dataclasses import dataclass
@@ -27,7 +28,9 @@ PRECACHED_ART: Tuple[str, ...] = ("poster", "fanart", "thumb", "landscape", "cle
 FAILED_IN_A_ROW = 3
 SWEEP_RETRY = 600.0         # a run that ended that way: a sweep of the library after this
 PAUSE_SECONDS = 1.0         # how often a paused worker asks again
-STACK_SIZE = 256 * 1024     # Kodi is a 32-bit process on some boxes: no 8 MB stacks
+# Kodi is a 32-bit process on some boxes: no 8 MB stacks. Kodi's fetch, TLS and image
+# scaling run on this stack too, so not much less than this
+STACK_SIZE = 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,11 @@ def art_urls(items: Sequence[MediaItem]) -> List[str]:
     return urls
 
 
+def _key(url: str) -> bytes:
+    """8 bytes per URL instead of the URL: the known set covers all of Kodi's textures."""
+    return hashlib.md5(url.encode("utf-8")).digest()[:8]
+
+
 def _thread(target: Callable[[], None]) -> threading.Thread:
     thread = threading.Thread(target=target, name="jellybear-art", daemon=True)
     thread.start()
@@ -71,11 +79,13 @@ class ArtPrecacher:
     def __init__(self, cache: ImageCache, may_run: Callable[[], bool], workers: int = 4,
                  monotonic: Callable[[], float] = time.monotonic,
                  sleep: Optional[Callable[[float], object]] = None,
-                 spawn: Callable[[Callable[[], None]], object] = _thread) -> None:
+                 spawn: Callable[[Callable[[], None]], object] = _thread,
+                 enabled: Callable[[], bool] = lambda: True) -> None:
         """``spawn(target)`` starts one worker (tests pass one that starts none and call
-        ``drain``)."""
+        ``drain``). While ``enabled`` says no, nothing is queued and no sweep is due."""
         self._cache = cache
         self._may_run = may_run
+        self._enabled = enabled
         self._workers = max(1, workers)
         self._monotonic = monotonic
         self._halt = threading.Event()
@@ -86,7 +96,8 @@ class ArtPrecacher:
         self._started = False
         self._queue: Deque[str] = collections.deque()
         self._queued: Set[str] = set()      # in the queue or in flight
-        self._known: Optional[Set[str]] = None      # cached, loaded once per run
+        self._known: Optional[Set[bytes]] = None    # cached; loaded once, then kept
+        self._failed_keys: Set[bytes] = set()       # failed in this session: not again
         self._loading = False
         self._busy = 0
         self._sweep_at = 0.0                # due at start
@@ -99,6 +110,8 @@ class ArtPrecacher:
     # the service loop
 
     def add(self, urls: Iterable[str]) -> None:
+        if not self._is_enabled():
+            return
         with self._cond:
             if self._halt.is_set():
                 return
@@ -117,11 +130,20 @@ class ArtPrecacher:
 
     def sweep_due(self, now: float) -> bool:
         with self._cond:
-            return now >= self._sweep_at
+            due = now >= self._sweep_at
+        return due and self._is_enabled()
 
-    def swept(self, now: float) -> None:
+    def swept(self, now: float, failed: bool = False) -> None:
+        """A sweep was done; ``failed``: it could not read the library, try again later."""
         with self._cond:
-            self._sweep_at = float("inf")
+            self._sweep_at = now + SWEEP_RETRY if failed else float("inf")
+
+    def _is_enabled(self) -> bool:
+        try:
+            return bool(self._enabled())
+        except Exception as error:
+            LOG.debug("art precache cannot read its setting: %s", error)
+            return False
 
     def stop(self, seconds: float) -> None:
         with self._cond:
@@ -191,31 +213,33 @@ class ArtPrecacher:
             if self._paused_at is not None:
                 self._paused += self._monotonic() - self._paused_at
                 self._paused_at = None
-            while self._loading:
+            while self._loading and not self._halt.is_set():
                 self._cond.wait()
-            if not self._queue:
+            if not self._queue or self._halt.is_set():
                 return None
             load = self._known is None
             self._loading = load
         if load:
+            known: Set[bytes] = set()
             try:
-                known = set(self._cache.cached_urls())
+                known = {_key(url) for url in self._cache.cached_urls()}
             except Exception as error:     # each image's own check still finds them
                 LOG.debug("art precache cannot list Kodi's textures: %s", error)
-                known = set()
-            with self._cond:
-                self._known, self._loading = known, False
-                self._cond.notify_all()
+            finally:    # also when Kodi ends the thread: the others must not wait forever
+                with self._cond:
+                    self._known, self._loading = known, False
+                    self._cond.notify_all()
         with self._cond:
-            if not self._queue:
+            if not self._queue or self._halt.is_set():
                 return None
             url = self._queue.popleft()
             self._busy += 1
-            return url, url in (self._known or ())
+            key = _key(url)
+            return url, key in (self._known or ()) or key in self._failed_keys
 
-    def _do(self, url: str, known: bool) -> None:
+    def _do(self, url: str, skip: bool) -> None:
         new = failed = False
-        if not known:
+        if not skip:
             try:
                 new = bool(self._cache.cache(url))
             except Exception as error:     # one bad image never stops the others
@@ -228,11 +252,12 @@ class ArtPrecacher:
             if failed:
                 self._failed += 1
                 self._in_a_row += 1
+                self._failed_keys.add(_key(url))
             else:
                 self._new += int(new)
                 self._in_a_row = 0
-                if self._known is not None:
-                    self._known.add(url)
+                if self._known is not None and not skip:
+                    self._known.add(_key(url))
             if self._in_a_row >= FAILED_IN_A_ROW and not self._stopped:
                 self._stopped = True
                 self._queued.difference_update(self._queue)
@@ -252,4 +277,3 @@ class ArtPrecacher:
         self._paused = 0.0
         self._images = self._new = self._failed = self._in_a_row = 0
         self._stopped = False
-        self._known = None

@@ -597,10 +597,15 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         return kodi_state(pstate, player)
 
     def may_precache() -> bool:
-        """The art precacher's workers ask before each image (any thread)."""
-        return KodiSettings().preload_images() and gate.may_write_metadata(state())
+        """The art precacher's workers ask before each image and each second while paused
+        (any thread): no video, as gate.may_write_metadata, without the GUI's conditions."""
+        if pstate.video_playing or player.is_playing_video():
+            return False
+        return (pstate.seconds_since_stop() >= gate.STOP_GRACE_SECONDS
+                and KodiSettings().preload_images())
 
-    precacher = ArtPrecacher(KodiImageCache(), may_precache, KodiSettings().preload_workers())
+    precacher = ArtPrecacher(KodiImageCache(), may_precache, KodiSettings().preload_workers(),
+                             enabled=KodiSettings().preload_images)
 
     def removal_goes_on() -> bool:
         """Between two chunks of a removal: not when Kodi quits or playback started."""

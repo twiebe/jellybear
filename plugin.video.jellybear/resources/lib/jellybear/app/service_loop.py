@@ -1397,9 +1397,10 @@ class Service:
         except StoreBusy as exc:
             self._busy("art sweep", exc)    # due again after the busy pause
             return
-        except Exception as exc:            # due again after a run the server stopped
+        except Exception as exc:
             _LOG.warning("art sweep failed: %s", exc)
-            urls = []
+            self._precacher.swept(now, failed=True)
+            return
         self._precacher.swept(now)
         if urls:
             self._precacher.add(urls)

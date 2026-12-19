@@ -28,7 +28,8 @@ images come from local storage instead of Jellyfin + Kodi's scaler.
 ## Anti-goals
 
 - Loading while a video plays (stream competes on network and CPU).
-- More address space on the 32-bit box than needed: worker threads get a 256 KiB stack.
+- More address space on the 32-bit box than needed: worker threads get a 1 MiB stack
+  (Kodi's fetch, TLS and image scaling run on it too; the default is 8 MiB).
 - A shutdown held up by the workers longer than the service's other stoppers.
 
 ## Approaches
@@ -43,8 +44,11 @@ images come from local storage instead of Jellyfin + Kodi's scaler.
   default 4, 1-8). `add(urls)` queues the ones not queued yet; workers start on the first add.
 - Before each image a worker asks `may_run()`: setting on and `gate.may_write_metadata`
   (no video, 5 s after a stop). While it says no, the worker sleeps 1 s and asks again.
-- Known-cached set: loaded once per run with one `Textures.GetTextures` call (all urls), grown
-  by every image a worker caches, dropped when the run ends. A URL in it costs nothing.
+- Known-cached set: loaded once per Kodi session with one `Textures.GetTextures` call (http
+  urls), kept as 8-byte hashes, grown by every image a worker caches. A URL in it costs
+  nothing. URLs that failed are skipped for the rest of the session, so the same broken
+  images cannot end every sweep.
+- While "Preload images" is off nothing is queued and no sweep is due.
   Otherwise `ImageCache.cache(url)` as today (per-URL check + `image://` open).
 - Three failures in a row (across workers) end the run: the queue is dropped, the report says
   `stopped`, and a sweep is due after 10 min.

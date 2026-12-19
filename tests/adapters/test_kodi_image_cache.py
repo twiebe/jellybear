@@ -59,7 +59,8 @@ def test_cached_urls_lists_all_texture_urls():
     assert KodiImageCache().cached_urls() == {"http://a", "http://b"}
     request = json.loads(xbmc.JSONRPC[0])
     assert request["method"] == "Textures.GetTextures"
-    assert request["params"] == {"properties": ["url"]}
+    assert request["params"] == {"properties": ["url"], "filter": {
+        "field": "url", "operator": "startswith", "value": "http"}}
 
 
 def test_cached_urls_of_an_empty_cache():
