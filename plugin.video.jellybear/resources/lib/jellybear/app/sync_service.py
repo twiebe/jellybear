@@ -8,6 +8,7 @@ from typing import (Callable, Collection, Dict, FrozenSet, Iterable, List, Named
                     Optional, Sequence, Set, Tuple)
 
 from .. import log
+from .art_precache import precache
 from ..domain import dates, gate, sync_plan
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError, ServerRefused
 from ..domain.events import Change, ChangeKind
@@ -17,6 +18,7 @@ from ..domain.model import (Connection, FailedItem, ItemKind, ItemRef, KodiRef, 
 from ..domain.music import kodi_db_of
 from ..domain.sync_plan import BURST, PAGE_SIZE, PLAY_STATE_EVERY, PLAY_STATE_PAGE, batches
 from ..ports.clock import Clock
+from ..ports.image_cache import ImageCache
 from ..ports.kodi_signal import KodiSignal
 from ..ports.library_store import LibraryStore, LibraryTxn, StoreBusy
 from ..ports.mapping_store import MappingStore
@@ -147,10 +149,15 @@ class SyncService:
                  mapping: MappingStore, signal: KodiSignal, ui: UiPort,
                  state: Callable[[], KodiState], clock: Clock,
                  text: Callable[[str, dict], str] = _english, title: str = TITLE,
-                 types: Optional[Collection[str]] = None) -> None:
+                 types: Optional[Collection[str]] = None,
+                 images: Optional[ImageCache] = None,
+                 preload: Callable[[], bool] = lambda: True) -> None:
         """``types``: the library types this instance syncs (default SYNCED_TYPES); the
-        others are left alone (music without a music DB)."""
+        others are left alone (music without a music DB). ``images``: Kodi's texture cache,
+        filled with the art of each written page while ``preload`` says so."""
         self._conn = conn
+        self._images = images
+        self._preload = preload
         self._types: FrozenSet[str] = frozenset(SYNCED_TYPES if types is None else types)
         self._server = server
         self._store = store
@@ -1335,7 +1342,20 @@ class SyncService:
                                    at=self._clock.now())
             if then is not None:
                 then()
+        if written:
+            self._precache([item for item, _ in written])
         return SyncReport(len(written), failed, 0)
+
+    def _precache(self, items: List[MediaItem]) -> None:
+        """The art of a committed page into Kodi's cache; stops for an abort, IPC work or
+        a video (spec 2026-12-19-art-precache)."""
+        if self._images is None or not self._preload():
+            return
+        report = precache(items, self._images,
+                          lambda: self._aborted() or not gate.may_write_metadata(self._state()),
+                          self._clock.monotonic)
+        if report.images:
+            LOG.info("%s", report.line())
 
     def _take_out_empty(self, tx: LibraryTxn, written: List[Tuple[MediaItem, KodiRef]],
                         failures: List[Tuple[ItemRef, str, str]]

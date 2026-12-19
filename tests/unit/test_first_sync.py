@@ -26,7 +26,7 @@ def st(**kw):
 
 
 class Rig:
-    def __init__(self, state=None, broken=(), text=None, title=None):
+    def __init__(self, state=None, broken=(), text=None, title=None, images=None, preload=None):
         self.server = FakeMediaServer()
         self.store = FakeLibraryStore(broken)
         self.mapping = GuardedMapping(self.store)
@@ -37,6 +37,10 @@ class Rig:
         kw = {} if text is None else {"text": text}
         if title is not None:
             kw["title"] = title
+        if images is not None:
+            kw["images"] = images
+        if preload is not None:
+            kw["preload"] = preload
         self.sync = SyncService(CONN, self.server, self.store, self.mapping, self.signal,
                                 self.ui, lambda: self.state(), self.clock, **kw)
 
@@ -890,3 +894,87 @@ def test_a_shut_progress_gate_reads_the_kodi_state_once_a_second(monkeypatch):
     rig.sync.first_sync(MOVIES)
     assert len(asked) <= 2          # start (forced) and end; no read per item
     assert _dones(rig) == []
+
+
+# art precache (docs/superpowers/specs/2026-12-19-art-precache-design.md)
+
+def poster_of(item_id, tag="p1"):
+    return "http://jf:8096/Items/%s/Images/Primary/0?tag=%s&maxWidth=400" % (item_id, tag)
+
+
+class RecordingCache:
+    def __init__(self, rig=None, broken=False, on_call=None):
+        self.rig, self.broken, self.on_call = rig, broken, on_call
+        self.calls, self.mapped_at_call = [], []
+
+    def cache(self, url):
+        self.calls.append(url)
+        if self.rig is not None:
+            self.mapped_at_call.append(set(self.rig.mapped()))
+        if self.on_call is not None:
+            self.on_call()
+        if self.broken:
+            raise OSError("404")
+        return True
+
+
+def art_rig(n=2, **kw):
+    cache = RecordingCache(broken=kw.pop("broken", False))
+    rig = Rig(images=cache, **kw)
+    cache.rig = rig
+    rig.server.raws.setdefault(MOVIES.id, []).extend(
+        raw_item("m%d" % i, created="2026-01-%02dT00:00:00Z" % i, ImageTags={"Primary": "p1"})
+        for i in range(1, n + 1))
+    return rig, cache
+
+
+def test_written_items_get_their_art_cached_after_the_commit():
+    rig, cache = art_rig()
+    rig.sync.first_sync(MOVIES)
+    assert sorted(cache.calls) == [poster_of("m1"), poster_of("m2")]
+    for url, mapped in zip(cache.calls, cache.mapped_at_call):
+        assert url.split("/Items/")[1].split("/")[0] in mapped
+
+
+def test_unchanged_items_are_not_cached_again():
+    rig, cache = art_rig()
+    rig.sync.first_sync(MOVIES)
+    before = len(cache.calls)
+    write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
+                MOVIES.id)
+    assert len(cache.calls) == before
+
+
+def test_no_caching_while_a_video_plays():
+    playing = {"on": False}
+    rig, cache = art_rig(state=lambda: st(video_playing=playing["on"]))
+    cache.on_call = lambda: playing.update(on=True)
+    items = server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id)
+    write_items(rig.sync, items, MOVIES.id)
+    assert len(cache.calls) == 1
+    assert rig.mapped() == {"m1", "m2"}
+
+
+def test_preload_off_caches_nothing():
+    rig, cache = art_rig(preload=lambda: False)
+    rig.sync.first_sync(MOVIES)
+    assert cache.calls == []
+
+
+def test_a_failing_image_leaves_the_sync_report_alone():
+    rig, cache = art_rig(broken=True)
+    report = rig.sync.first_sync(MOVIES)
+    assert report == SyncReport(written=2, failed=0, removed=0)
+    assert cache.calls and not list(rig.mapping.failures(CONN.id))
+
+
+def test_logs_one_line_per_page(caplog):
+    rig, cache = art_rig(n=4)
+    logger = sync_service.LOG          # it does not propagate (jellybear.log)
+    logger.addHandler(caplog.handler)
+    try:
+        rig.sync.first_sync(MOVIES)
+    finally:
+        logger.removeHandler(caplog.handler)
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("art precache:")]
+    assert lines == ["art precache: 2 images, 2 new, 0 failed in 0.0 s"] * 2
