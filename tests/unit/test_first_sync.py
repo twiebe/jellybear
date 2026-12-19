@@ -345,12 +345,12 @@ def test_progress_only_when_allowed():
     assert [s[1] for s in rig.ui.shown] == [0, 66, 100]
     assert rig.ui.closed == 1
 
-    hidden = Rig(state=lambda: st(modal_dialog=True))
-    hidden.movies(3)
-    hidden.sync.first_sync(MOVIES)
-    assert hidden.ui.shown == []
-    assert hidden.signal.batches == 0
-    assert hidden.mapped() == {"m1", "m2", "m3"}
+    dialog = Rig(state=lambda: st(modal_dialog=True))
+    dialog.movies(3)
+    dialog.sync.first_sync(MOVIES)
+    assert dialog.ui.shown                  # the bar also over an info page
+    assert dialog.signal.batches == 0       # Kodi's list is not refreshed under it
+    assert dialog.mapped() == {"m1", "m2", "m3"}
 
 
 def test_progress_text_comes_from_the_lookup():

@@ -83,11 +83,13 @@ def test_while_the_sync_shows_its_bar_the_precacher_adds_a_note_instead():
     assert r.progress.note() == ""
 
 
-def test_hidden_while_a_video_plays_or_a_dialog_is_open():
+def test_shown_over_a_dialog_hidden_while_a_video_plays():
     r = Rig()
     r.pre.snap = (10, 200)
-    r.tick()
     r.state = st(modal_dialog=True)
+    r.tick()
+    assert len(r.ui.shown) == 1
+    r.state = st(video_playing=True)
     r.tick()
     assert r.ui.closed == 1 and len(r.ui.shown) == 1
     r.state = st()

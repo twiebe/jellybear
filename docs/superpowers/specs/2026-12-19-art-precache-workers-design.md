@@ -73,7 +73,7 @@ images come from local storage instead of Jellyfin + Kodi's scaler.
 - One background bar for both. While the sync shows its bar, its text gets
   ` · Images: {done} of {total}`; without a sync bar the precacher shows its own
   (`Jellybear`, `Images: {done} of {total}`). Only for runs with at least 100 missing images,
-  hidden like the sync's bar (`gate.may_show_progress`), at most once a second.
+  hidden like the sync's bar while a video plays (`gate.may_show_progress`; over dialogs and info pages it shows), at most once a second.
 - Counts are of missing images only: once Kodi's texture list is loaded, URLs it already holds
   leave the queue at once; before that no count is shown.
 - Home window properties for skins, any run size, updated at most once a second:
