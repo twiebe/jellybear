@@ -24,3 +24,30 @@ def exists(path):
 def mkdirs(path):
     os.makedirs(path, exist_ok=True)
     return True
+
+
+OPENED = []         # every File(path)
+CONTENT = {}        # path -> bytes File(path).readBytes() returns
+
+
+def reset():
+    OPENED.clear()
+    CONTENT.clear()
+
+
+class File:
+    def __init__(self, path, mode=None):
+        self._path = path
+        OPENED.append(path)
+
+    def readBytes(self, numBytes=0):
+        return CONTENT.get(self._path, b"")
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
