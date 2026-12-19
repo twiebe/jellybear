@@ -43,8 +43,11 @@ checked on kdev Kodi 21: entry in Textures13.db under the plain URL, file in Thu
 - A port `ImageCache` with `cache(url) -> bool` (True: newly cached); Kodi adapter opens the
   `image://` URL and reads it. Whether it was new comes from `Textures.GetTextures` by URL before
   the open (one JSON-RPC call per image), so the log can tell new from already cached.
-- Stops at the next image when a video starts or the sync is aborted (the sync's own checks);
-  what is left is cached when drawn.
+- One image at a time on the service's one worker loop (app/service_loop.py), which also
+  serves IPC, playback reporting and user data. Before each image the sync's own abort and
+  playback checks run (through `sync_clock`), so other work waits at most for the image in
+  flight; a video start or an abort stops the rest of the page, which is cached when drawn.
+  Parallel downloads only if the measured first sync is too slow.
 - Setting "Preload images" under Advanced, on by default: off skips the hook.
 - Log, info level, per page: `art precache: N images, M new, F failed in S s`.
 
