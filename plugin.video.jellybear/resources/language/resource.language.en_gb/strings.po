@@ -715,3 +715,11 @@ msgstr ""
 msgctxt "#32334"
 msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
 msgstr ""
+
+msgctxt "#32335"
+msgid "Preload images"
+msgstr ""
+
+msgctxt "#32336"
+msgid "After a sync, puts the posters, fanart and logos of new and changed titles into Kodi's image cache, so they show at once while browsing. The first sync takes longer."
+msgstr ""

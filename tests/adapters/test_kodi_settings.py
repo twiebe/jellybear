@@ -46,3 +46,12 @@ def test_bookmarks_backed_up_unless_set_off():
     assert not s.backup_bookmarks()
     xbmcaddon.Addon.SETTINGS["bookmarks.server"] = "true"
     assert s.backup_bookmarks()
+
+
+def test_preload_images_on_unless_set_off():
+    s = KodiSettings()
+    assert s.preload_images() is True
+    xbmcaddon.Addon.SETTINGS["library.preload_images"] = "false"
+    assert s.preload_images() is False
+    xbmcaddon.Addon.SETTINGS["library.preload_images"] = "true"
+    assert s.preload_images() is True

@@ -39,3 +39,8 @@ class KodiSettings:
     def backup_bookmarks(self) -> bool:
         """bookmarks.server: bookmarks kept on the server too; on unless set off."""
         return xbmcaddon.Addon().getSetting("bookmarks.server") != "false"
+
+    def preload_images(self) -> bool:
+        """library.preload_images: a sync puts the art of what it writes into Kodi's image
+        cache; on unless set off."""
+        return xbmcaddon.Addon().getSetting("library.preload_images") != "false"

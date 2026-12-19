@@ -121,6 +121,11 @@
             <close>true</close>
           </control>
         </setting>
+        <setting id="library.preload_images" type="boolean" label="32335" help="32336">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
       </group>
     </category>
   </section>

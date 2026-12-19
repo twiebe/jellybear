@@ -554,6 +554,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi.music_signal import KodiMusicSignal, RoutedSignal
     from .adapters.kodi.monitor import KodiMonitor
     from .adapters.kodi.player import KodiPlayer
+    from .adapters.kodi.image_cache import KodiImageCache
     from .adapters.kodi.settings import KodiSettings
     from .adapters.kodi.signal import KodiJsonRpcSignal
     from .adapters.kodi.skin_contract import SkinContract
@@ -702,7 +703,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
             return Parts(server)
         sync = SyncService(conn, server, store, mapping, signal, ui, state,
                            callbacks.sync_clock, text=strings.sync_text,
-                           title=strings.get(strings.TITLE), types=types)
+                           title=strings.get(strings.TITLE), types=types,
+                           images=KodiImageCache(), preload=KodiSettings().preload_images)
         return Parts(server, sync, make_socket(own, token or "", callbacks, clock))
 
     browse_answer = ipc_handler(browse)

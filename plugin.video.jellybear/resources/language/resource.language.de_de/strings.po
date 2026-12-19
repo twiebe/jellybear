@@ -715,3 +715,11 @@ msgstr "Lesezeichen auf dem Server sichern"
 msgctxt "#32334"
 msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
 msgstr "Bewahrt die Lesezeichen, die du beim Schauen setzt, auch auf deinem Jellyfin-Server auf: So kommen sie nach einer neuen Kodi-Datenbank zurück und erreichen deine anderen Kodi-Geräte. Ein Lesezeichen, das du löschst, verschwindet auch dort."
+
+msgctxt "#32335"
+msgid "Preload images"
+msgstr "Bilder vorladen"
+
+msgctxt "#32336"
+msgid "After a sync, puts the posters, fanart and logos of new and changed titles into Kodi's image cache, so they show at once while browsing. The first sync takes longer."
+msgstr "Legt nach einem Sync Poster, Fanart und Logos neuer und geänderter Titel in Kodis Bild-Cache, damit sie beim Blättern sofort da sind. Der erste Sync dauert dadurch länger."
