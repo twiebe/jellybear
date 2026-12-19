@@ -20,9 +20,18 @@ class FakePrecacher:
         self.due = False
 
 
+class FakeArtProgress:
+    def __init__(self):
+        self.ticks = []
+
+    def tick(self, sync_showing):
+        self.ticks.append(sync_showing)
+
+
 class ArtRig(Rig):
     def __init__(self, tmp_path, art=("http://jf/a", "http://jf/b"), **kw):
         self.precacher = FakePrecacher()
+        self.art_progress = FakeArtProgress()
         self.art = art
         super().__init__(tmp_path, **kw)
         self.on_sync = self.give_art
@@ -35,7 +44,7 @@ class ArtRig(Rig):
         sync.art_urls = art_urls
 
     def service_kw(self):
-        return {"precacher": self.precacher}
+        return {"precacher": self.precacher, "art_progress": self.art_progress}
 
 
 @pytest.fixture
@@ -95,3 +104,19 @@ def test_no_sweep_with_sync_off(tmp_path):
         assert r.precacher.added == []
     finally:
         r.mapping.close()
+
+
+def test_each_cycle_ticks_the_art_progress_with_the_syncs_bar(art_rig):
+    started(art_rig)
+    art_rig.sync.showing = True
+    art_rig.service.cycle()
+    art_rig.sync.showing = False
+    art_rig.service.cycle()
+    assert art_rig.art_progress.ticks[-2:] == [True, False]
+
+
+def test_the_pump_inside_a_sync_ticks_it_too(art_rig):
+    started(art_rig)
+    art_rig.sync.showing = True
+    art_rig.service._pump()
+    assert art_rig.art_progress.ticks == [True]

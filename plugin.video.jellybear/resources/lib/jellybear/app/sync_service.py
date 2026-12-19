@@ -149,12 +149,15 @@ class SyncService:
                  state: Callable[[], KodiState], clock: Clock,
                  text: Callable[[str, dict], str] = _english, title: str = TITLE,
                  types: Optional[Collection[str]] = None,
-                 art: Optional[Callable[[List[str]], None]] = None) -> None:
+                 art: Optional[Callable[[List[str]], None]] = None,
+                 art_note: Callable[[], str] = lambda: "") -> None:
         """``types``: the library types this instance syncs (default SYNCED_TYPES); the
         others are left alone (music without a music DB). ``art``: takes the art URLs of
-        each written page (ArtPrecacher.add), also while a video plays."""
+        each written page (ArtPrecacher.add), also while a video plays; ``art_note``: the
+        precacher's count, added to the sync's bar (ArtProgress.note)."""
         self._conn = conn
         self._art = art
+        self._art_note = art_note
         self._types: FrozenSet[str] = frozenset(SYNCED_TYPES if types is None else types)
         self._server = server
         self._store = store
@@ -406,8 +409,16 @@ class SyncService:
         self._shown_done = done
         text = self._text(PROGRESS_TEXT, {"library": library.name, "done": done,
                                           "total": total})
+        note = self._art_note()
+        if note:
+            text += " · " + note
         self._ui.progress(self._title, min(100, done * 100 // total), text)
         self._shown = True
+
+    @property
+    def showing(self) -> bool:
+        """The sync's bar is up: the precacher's count rides on it (ArtProgress)."""
+        return self._shown
 
     def _close_progress(self) -> None:
         if self._shown:

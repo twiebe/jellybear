@@ -26,7 +26,7 @@ def st(**kw):
 
 
 class Rig:
-    def __init__(self, state=None, broken=(), text=None, title=None, art=None):
+    def __init__(self, state=None, broken=(), text=None, title=None, art=None, art_note=None):
         self.server = FakeMediaServer()
         self.store = FakeLibraryStore(broken)
         self.mapping = GuardedMapping(self.store)
@@ -39,6 +39,8 @@ class Rig:
             kw["title"] = title
         if art is not None:
             kw["art"] = art
+        if art_note is not None:
+            kw["art_note"] = art_note
         self.sync = SyncService(CONN, self.server, self.store, self.mapping, self.signal,
                                 self.ui, lambda: self.state(), self.clock, **kw)
 
@@ -950,3 +952,21 @@ def test_art_urls_reads_this_servers_art_from_the_store():
     rig.store.art = ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
     assert rig.sync.art_urls() == ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
     assert rig.store.art_prefixes == [CONN.server_url.rstrip("/") + "/"]
+
+
+def test_the_sync_bar_carries_the_images_count():
+    rig = Rig(art_note=lambda: "Images: 1 of 200")
+    rig.movies(2)
+    seen = []
+    plain = rig.ui.progress
+    rig.ui.progress = lambda *a: (seen.append(rig.sync.showing), plain(*a))
+    rig.sync.first_sync(MOVIES)
+    assert rig.ui.shown and all(t.endswith(" · Images: 1 of 200") for _, _, t in rig.ui.shown)
+    assert rig.sync.showing is False
+
+
+def test_no_images_count_no_dot():
+    rig = Rig(art_note=lambda: "")
+    rig.movies(2)
+    rig.sync.first_sync(MOVIES)
+    assert rig.ui.shown and not any(" · " in t for _, _, t in rig.ui.shown)

@@ -556,6 +556,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
     from .adapters.kodi.player import KodiPlayer
     from .adapters.kodi.image_cache import KodiImageCache
     from .app.art_precache import ArtPrecacher
+    from .app.art_progress import ArtProgress
     from .adapters.kodi.settings import KodiSettings
     from .adapters.kodi.signal import KodiJsonRpcSignal
     from .adapters.kodi.skin_contract import SkinContract
@@ -606,6 +607,10 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
 
     precacher = ArtPrecacher(KodiImageCache(), may_precache, KodiSettings().preload_workers(),
                              enabled=KodiSettings().preload_images)
+    art_progress = ArtProgress(
+        precacher, ui, xbmcgui.Window(10000), state,
+        lambda done, total: strings.text(strings.ART_PROGRESS, done=done, total=total),
+        strings.get(strings.TITLE), clock.monotonic)
 
     def removal_goes_on() -> bool:
         """Between two chunks of a removal: not when Kodi quits or playback started."""
@@ -715,7 +720,8 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
             return Parts(server)
         sync = SyncService(conn, server, store, mapping, signal, ui, state,
                            callbacks.sync_clock, text=strings.sync_text,
-                           title=strings.get(strings.TITLE), types=types, art=precacher.add)
+                           title=strings.get(strings.TITLE), types=types, art=precacher.add,
+                           art_note=art_progress.note)
         return Parts(server, sync, make_socket(own, token or "", callbacks, clock))
 
     browse_answer = ipc_handler(browse)
@@ -752,7 +758,7 @@ def build_service(*, monitor=None, ui=None, make_client=None, make_socket=None):
         move=jellyfin_kodi_move.MoveService(store, jfk, mapping, signal, go_on=removal_goes_on)
         if sync_enabled and jellyfin_kodi_move.MOVE_ENABLED else None,
         ok=ui.ok, move_enabled=jfk.enabled, stoppers=[bookmarks.stop, precacher.stop],
-        precacher=precacher)
+        precacher=precacher, art_progress=art_progress)
     return service
 
 

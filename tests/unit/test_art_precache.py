@@ -148,7 +148,7 @@ def test_report_line_counts_new_per_second_without_paused_time(caplog):
         allowed["on"] = True
         pre.drain()
     assert logged(caplog, run) == [
-        "art precache: 3 images, 2 new, 0 failed, 4 workers in 2.0 s (1.0 new/s)"]
+        "art precache: 2 images, 2 new, 0 failed, 4 workers in 2.0 s (1.0 new/s)"]    # k cached
 
 
 def test_line():
@@ -267,3 +267,21 @@ def test_a_failed_sweep_is_due_again_later():
     pre.swept(clock.monotonic(), failed=True)
     assert not pre.sweep_due(clock.monotonic() + art_precache.SWEEP_RETRY - 1)
     assert pre.sweep_due(clock.monotonic() + art_precache.SWEEP_RETRY)
+
+
+def test_progress_counts_only_missing_images():
+    pre, cache, _ = rig(FakeCache(known={"http://s/k1", "http://s/k2"}))
+    assert pre.progress() is None
+    pre.add(["http://s/k1", "http://s/a", "http://s/k2", "http://s/b"])
+    assert pre.progress() is None           # Kodi's list not loaded yet
+    pre._take()                             # the first worker loads it, takes one
+    assert pre.progress() == (0, 2)
+    pre.add(["http://s/k1", "http://s/c"])  # known ones never enter the queue now
+    assert pre.progress() == (0, 3)
+
+
+def test_progress_after_the_run_is_none():
+    pre, cache, _ = rig()
+    pre.add(["http://s/a", "http://s/b"])
+    pre.drain()
+    assert pre.progress() is None and cache.calls == ["http://s/a", "http://s/b"]

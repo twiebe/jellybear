@@ -731,3 +731,7 @@ msgstr "Bilder gleichzeitig laden"
 msgctxt "#32338"
 msgid "How many images Jellybear preloads at a time. More is faster but puts more load on the server and the box."
 msgstr "Wie viele Bilder Jellybear auf einmal vorlädt. Mehr geht schneller, belastet aber den Server und die Box stärker."
+
+msgctxt "#32339"
+msgid "Images: {done} of {total}"
+msgstr "Bilder: {done} von {total}"

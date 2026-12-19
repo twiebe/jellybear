@@ -1257,3 +1257,6 @@ def test_build_service_preloads_art_in_workers_it_stops(profile):
     precacher = service._precacher
     assert isinstance(precacher, ArtPrecacher) and precacher._workers == 2
     assert precacher.stop in service._stoppers
+    from jellybear.app.art_progress import ArtProgress
+    assert isinstance(service._art_progress, ArtProgress)
+    assert service._art_progress._precacher is precacher

@@ -275,14 +275,15 @@ class Service:
                  move_enabled: Callable[[], bool] = lambda: False, opener=None,
                  off_text: int = strings.KODI_UNKNOWN,
                  stoppers: Sequence[Callable[[float], None]] = (),
-                 precacher=None) -> None:
+                 precacher=None, art_progress=None) -> None:
         """``synced_types``: the library types the sync writes (music only with a music
         DB); ``music_off_notice``: tell the user once that music is off. ``move``: the
         MoveService of jellyfin-kodi's rows (None while sync is off); ``ok`` shows its
         advice while ``move_enabled`` (the add-on is still enabled). ``opener``: Kodi's DBs
         were locked at build time; the loop asks its ``due()`` and ``try_open()`` (a KodiDbs
         or None) until they open, sync off meanwhile. ``precacher``: the ArtPrecacher the
-        loop gives the art URLs of a library sweep whenever its ``sweep_due``."""
+        loop gives the art URLs of a library sweep whenever its ``sweep_due``;
+        ``art_progress``: its ArtProgress, ticked each cycle and inside a sync."""
         self._commands = commands
         self._clock = clock
         self._mapping = mapping
@@ -312,6 +313,7 @@ class Service:
         self._artwork = artwork
         self._move = move
         self._precacher = precacher
+        self._art_progress = art_progress
         self._ok = ok
         self._move_enabled = move_enabled
         self._opener = opener
@@ -510,6 +512,7 @@ class Service:
             self._drift_due = True
         self._timers()
         self._run_requests()
+        self._tick_art_progress()
 
     # IPC thread
 
@@ -606,8 +609,16 @@ class Service:
             self._drain(defer=True)
             self._playback.tick()
             self._userdata.tick()
+            self._tick_art_progress()
         finally:
             self._pumping = False
+
+    def _tick_art_progress(self) -> None:
+        if self._art_progress is None:
+            return
+        showing = any(getattr(rt.parts.sync, "showing", False) is True
+                      for rt in self._rts.values())
+        _quietly(lambda: self._art_progress.tick(showing))
 
     def _notification(self, note) -> None:
         if note.method == "VideoLibrary.OnUpdate":

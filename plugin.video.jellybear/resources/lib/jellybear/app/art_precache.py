@@ -117,7 +117,7 @@ class ArtPrecacher:
                 return
             fresh = False
             for url in urls:
-                if url not in self._queued:
+                if url not in self._queued and not self._skipped(url):
                     self._queued.add(url)
                     self._queue.append(url)
                     fresh = True
@@ -127,6 +127,21 @@ class ArtPrecacher:
                 self._run_start = self._monotonic()
             self._cond.notify_all()
         self._start()
+
+    def progress(self) -> Optional[Tuple[int, int]]:
+        """(done, total) of the missing images of the running run; None without a run or
+        while Kodi's texture list is not loaded yet (the total would count cached ones)."""
+        with self._cond:
+            if self._run_start is None or self._known is None or self._loading:
+                return None
+            return self._images, self._images + len(self._queue) + self._busy
+
+    def _skipped(self, url: str) -> bool:
+        """Known cached or failed in this session (with the lock held)."""
+        if self._known is None:
+            return False
+        key = _key(url)
+        return key in self._known or key in self._failed_keys
 
     def sweep_due(self, now: float) -> bool:
         with self._cond:
@@ -228,6 +243,12 @@ class ArtPrecacher:
             finally:    # also when Kodi ends the thread: the others must not wait forever
                 with self._cond:
                     self._known, self._loading = known, False
+                    # the cached ones leave at once: the counts are of missing images
+                    kept = [url for url in self._queue if not self._skipped(url)]
+                    self._queued.difference_update(set(self._queue) - set(kept))
+                    self._queue = collections.deque(kept)
+                    if not self._queue and not self._busy:
+                        self._end_run()
                     self._cond.notify_all()
         with self._cond:
             if not self._queue or self._halt.is_set():

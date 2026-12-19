@@ -72,6 +72,7 @@ SETUP_FAILED_TEXT = 32137
 RELOGIN = 32140                 # {name}
 KODI_UNKNOWN = 32141
 SYNC_PROGRESS = 32142           # {library} {done} {total}
+ART_PROGRESS = 32339            # {done} {total}: images the precacher still loads
 
 # rebuild
 REBUILD_HEADING = 32150
