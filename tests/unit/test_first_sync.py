@@ -942,6 +942,7 @@ def test_unchanged_items_are_not_cached_again():
     before = len(cache.calls)
     write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
                 MOVIES.id)
+    rig.sync._flush_signal()
     assert len(cache.calls) == before
 
 
@@ -951,6 +952,7 @@ def test_no_caching_while_a_video_plays():
     cache.on_call = lambda: playing.update(on=True)
     items = server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id)
     write_items(rig.sync, items, MOVIES.id)
+    rig.sync._flush_signal()            # where the callers of a write cache its art
     assert len(cache.calls) == 1
     assert rig.mapped() == {"m1", "m2"}
 
@@ -978,3 +980,22 @@ def test_logs_one_line_per_page(caplog):
         logger.removeHandler(caplog.handler)
     lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("art precache:")]
     assert lines == ["art precache: 2 images, 2 new, 0 failed in 0.0 s"] * 2
+
+
+def test_kodi_hears_of_the_page_before_its_images():
+    rig, cache = art_rig()
+    seen = []
+    cache.on_call = lambda: seen.append(rig.signal.batches)
+    rig.sync.first_sync(MOVIES)
+    assert seen and seen[0] >= 1
+    assert rig.signal.batches == 1
+
+
+def test_waiting_ipc_work_stops_the_images():
+    rig, cache = art_rig()
+    cache.on_call = lambda: setattr(rig.clock, "interrupt", True)
+    write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
+                MOVIES.id)
+    rig.sync._flush_signal()
+    assert len(cache.calls) == 1
+    assert rig.mapped() == {"m1", "m2"}

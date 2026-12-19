@@ -157,6 +157,7 @@ class SyncService:
         filled with the art of each written page while ``preload`` says so."""
         self._conn = conn
         self._images = images
+        self._art_pending: List[MediaItem] = []     # written, art not cached yet
         self._preload = preload
         self._types: FrozenSet[str] = frozenset(SYNCED_TYPES if types is None else types)
         self._server = server
@@ -390,6 +391,8 @@ class SyncService:
         if self._unsignalled and gate.may_signal(self._state()):
             self._signal.batch_written()
             self._unsignalled = False
+        # Kodi shows the page first: its images can take a while
+        self._precache()
 
     def _show(self, library: Library, done: int, total: int, *, force: bool = False) -> None:
         """Show the count; at most once a second unless ``force`` (phase start and end).
@@ -1342,20 +1345,25 @@ class SyncService:
                                    at=self._clock.now())
             if then is not None:
                 then()
-        if written:
-            self._precache([item for item, _ in written])
+        if written and self._images is not None:
+            self._art_pending.extend(item for item, _ in written)
         return SyncReport(len(written), failed, 0)
 
-    def _precache(self, items: List[MediaItem]) -> None:
-        """The art of a committed page into Kodi's cache; stops for an abort, IPC work or
-        a video (spec 2026-12-19-art-precache)."""
-        if self._images is None or not self._preload():
+    def _precache(self) -> None:
+        """The art of what was written since the last signal into Kodi's cache, after Kodi
+        heard of it; stops for an abort, IPC work or a video (spec 2026-12-19-art-precache)."""
+        items, self._art_pending = self._art_pending, []
+        if not items or self._images is None or not self._preload():
             return
-        report = precache(items, self._images,
-                          lambda: self._aborted() or not gate.may_write_metadata(self._state()),
-                          self._clock.monotonic)
+        report = precache(items, self._images, self._precache_stops, self._clock.monotonic)
         if report.images:
             LOG.info("%s", report.line())
+
+    def _precache_stops(self) -> bool:
+        # IPC work waiting stops the images in every path, also where the sync itself does
+        # not give way to it (drift repair, a page burst, refresh): they are cached when drawn
+        return (self._aborted() or getattr(self._clock, "interrupt", False)
+                or not gate.may_write_metadata(self._state()))
 
     def _take_out_empty(self, tx: LibraryTxn, written: List[Tuple[MediaItem, KodiRef]],
                         failures: List[Tuple[ItemRef, str, str]]

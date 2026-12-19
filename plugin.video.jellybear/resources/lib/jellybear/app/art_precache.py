@@ -15,6 +15,9 @@ PRECACHED_KINDS: FrozenSet[ItemKind] = frozenset({
     ItemKind.MOVIE, ItemKind.BOXSET, ItemKind.SERIES, ItemKind.SEASON, ItemKind.EPISODE,
     ItemKind.MUSIC_VIDEO})
 PRECACHED_ART: Tuple[str, ...] = ("poster", "fanart", "thumb", "landscape", "clearlogo", "banner")
+# failures in a row that end the page: a server gone away would cost each image Kodi's
+# connect timeout while the worker loop waits
+FAILED_IN_A_ROW = 3
 
 
 @dataclass(frozen=True)
@@ -47,7 +50,7 @@ def _urls(items: Sequence[MediaItem]) -> list:
 def precache(items: Sequence[MediaItem], cache: ImageCache, stop: Callable[[], bool],
              monotonic: Callable[[], float]) -> PrecacheReport:
     """Cache the art of ``items``; ``stop`` is asked before each image."""
-    images = new = failed = 0
+    images = new = failed = in_a_row = 0
     stopped = False
     start = monotonic()
     for url in _urls(items):
@@ -58,7 +61,12 @@ def precache(items: Sequence[MediaItem], cache: ImageCache, stop: Callable[[], b
         try:
             if cache.cache(url):
                 new += 1
+            in_a_row = 0
         except Exception as error:      # one bad image never fails the sync
             failed += 1
+            in_a_row += 1
             LOG.debug("art precache failed for %s: %s", url, error)
+            if in_a_row >= FAILED_IN_A_ROW:
+                stopped = True
+                break
     return PrecacheReport(images, new, failed, monotonic() - start, stopped)

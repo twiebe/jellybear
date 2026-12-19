@@ -36,8 +36,11 @@ checked on kdev Kodi 21: entry in Textures13.db under the plain URL, file in Thu
 
 ## Design
 
-- Hook: `SyncService._write`, after the mapping batch, for the items it wrote. One call per
-  written page covers every sync path (first sync, catch-up, websocket changes, retries, repair).
+- Hook: `SyncService._write` keeps the items it wrote; `_flush_signal` caches their art right
+  after Kodi heard of them (the page shows first). Every sync path ends its pages there (first
+  sync, catch-up, websocket changes, retries, repair, the loop's tick).
+- Three failed images in a row end the run: a server gone away would cost each image Kodi's
+  connect timeout while the worker loop waits.
 - Kinds: movie, box set, series, season, episode, music video. Art types: poster, fanart, thumb,
   landscape, clearlogo, banner, as `MediaItem.artwork` holds them (only http URLs).
 - A port `ImageCache` with `cache(url) -> bool` (True: newly cached); Kodi adapter opens the
@@ -45,7 +48,7 @@ checked on kdev Kodi 21: entry in Textures13.db under the plain URL, file in Thu
   the open (one JSON-RPC call per image), so the log can tell new from already cached.
 - One image at a time on the service's one worker loop (app/service_loop.py), which also
   serves IPC, playback reporting and user data. Before each image the sync's own abort and
-  playback checks run (through `sync_clock`), so other work waits at most for the image in
+  playback checks run (through `sync_clock`), and any IPC work waiting stops it in every path, so other work waits at most for the image in
   flight; a video start or an abort stops the rest of the page, which is cached when drawn.
   Parallel downloads only if the measured first sync is too slow.
 - Setting "Preload images" under Advanced, on by default: off skips the hook.

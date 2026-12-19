@@ -73,3 +73,17 @@ def test_line():
     assert PrecacheReport(12, 9, 1, 3.25, False).line() == \
         "art precache: 12 images, 9 new, 1 failed in 3.2 s"
     assert PrecacheReport(12, 9, 1, 3.25, True).line().endswith(", stopped")
+
+
+def test_three_failures_in_a_row_stop_the_page():
+    urls = ["http://s/%d" % i for i in range(5)]
+    cache = FakeCache(broken=set(urls))
+    report = run([item("m%d" % i, poster=u) for i, u in enumerate(urls)], cache)
+    assert len(cache.calls) == 3 and report.stopped is True and report.failed == 3
+
+
+def test_a_success_resets_the_failures_in_a_row():
+    urls = ["http://s/%d" % i for i in range(5)]
+    cache = FakeCache(broken={urls[0], urls[1], urls[3], urls[4]})
+    report = run([item("m%d" % i, poster=u) for i, u in enumerate(urls)], cache)
+    assert len(cache.calls) == 5 and report.stopped is False
