@@ -54,9 +54,14 @@ def test_nothing_read_raises():
 
 
 def test_cached_urls_lists_all_texture_urls():
+    # Kodi hands the urls back wrapped (TextureOperations.cpp: IMAGE_FILES::URLFromFile), as Kodi 21
+    # does: lowercase escapes; the art table and cache() have them bare
+    bare = "http://jellyfin:8096/Items/6a75/Images/Backdrop/0?Format=original&Tag=0826"
+    wrapped = ("image://http%3a%2f%2fjellyfin%3a8096%2fItems%2f6a75%2fImages%2fBackdrop%2f0"
+               "%3fFormat%3doriginal%26Tag%3d0826/")
     xbmc.JSONRPC_REPLY["value"] = lambda request: {"jsonrpc": "2.0", "id": 1, "result": {
-        "textures": [{"textureid": 1, "url": "http://a"}, {"textureid": 2, "url": "http://b"}]}}
-    assert KodiImageCache().cached_urls() == {"http://a", "http://b"}
+        "textures": [{"textureid": 1, "url": wrapped}, {"textureid": 2, "url": "http://b"}]}}
+    assert KodiImageCache().cached_urls() == {bare, "http://b"}
     request = json.loads(xbmc.JSONRPC[0])
     assert request["method"] == "Textures.GetTextures"
     assert request["params"] == {"properties": ["url"], "filter": {

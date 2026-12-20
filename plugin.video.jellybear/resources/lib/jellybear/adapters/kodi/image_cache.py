@@ -31,4 +31,11 @@ class KodiImageCache:
         found = jsonrpc.call("Textures.GetTextures",
                              filter={"field": "url", "operator": "startswith", "value": "http"},
                              properties=["url"])
-        return {t.get("url", "") for t in (found or {}).get("textures") or []}
+        return {_bare(t.get("url", "")) for t in (found or {}).get("textures") or []}
+
+
+def _bare(url: str) -> str:
+    """Kodi lists the urls wrapped (``image://<escaped url>/``), the art table has them bare."""
+    if url.startswith("image://") and url.endswith("/"):
+        return urllib.parse.unquote(url[len("image://"):-1])
+    return url
