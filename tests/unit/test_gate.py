@@ -25,11 +25,13 @@ def test_user_data_of_the_playing_item_is_held():
     assert may_apply_user_data(st(), A)
 
 
-def test_signal_and_progress_blocked_by_video_or_modal():
+def test_signal_blocked_by_video_or_modal_progress_by_video():
     assert may_signal(st())
     assert not may_signal(st(video_playing=True))
     assert not may_signal(st(modal_dialog=True))
-    assert may_show_progress(st()) and not may_show_progress(st(modal_dialog=True))
+    # the bar sits in a corner: also over an info page or a dialog, only not over a video
+    assert may_show_progress(st()) and may_show_progress(st(modal_dialog=True))
+    assert not may_show_progress(st(video_playing=True))
 
 
 def test_idle_needs_no_video_and_120s_or_screensaver():

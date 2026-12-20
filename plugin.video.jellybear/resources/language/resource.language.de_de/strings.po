@@ -715,3 +715,23 @@ msgstr "Lesezeichen auf dem Server sichern"
 msgctxt "#32334"
 msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
 msgstr "Bewahrt die Lesezeichen, die du beim Schauen setzt, auch auf deinem Jellyfin-Server auf: So kommen sie nach einer neuen Kodi-Datenbank zurück und erreichen deine anderen Kodi-Geräte. Ein Lesezeichen, das du löschst, verschwindet auch dort."
+
+msgctxt "#32335"
+msgid "Preload images"
+msgstr "Bilder vorladen"
+
+msgctxt "#32336"
+msgid "Puts the posters, fanart and logos of your library into Kodi's image cache in the background, so they show at once while browsing. Pauses while a video plays."
+msgstr "Legt Poster, Fanart und Logos deiner Bibliothek im Hintergrund in Kodis Bild-Cache, damit sie beim Blättern sofort da sind. Pausiert, solange ein Video läuft."
+
+msgctxt "#32337"
+msgid "Images loaded at once"
+msgstr "Bilder gleichzeitig laden"
+
+msgctxt "#32338"
+msgid "How many images Jellybear preloads at a time. More is faster but puts more load on the server and the box."
+msgstr "Wie viele Bilder Jellybear auf einmal vorlädt. Mehr geht schneller, belastet aber den Server und die Box stärker."
+
+msgctxt "#32339"
+msgid "Images: {done} of {total}"
+msgstr "Bilder: {done} von {total}"

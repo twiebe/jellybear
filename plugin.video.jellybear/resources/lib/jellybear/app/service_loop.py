@@ -274,13 +274,16 @@ class Service:
                  ok: Callable[[str, str], None] = lambda heading, text: None,
                  move_enabled: Callable[[], bool] = lambda: False, opener=None,
                  off_text: int = strings.KODI_UNKNOWN,
-                 stoppers: Sequence[Callable[[float], None]] = ()) -> None:
+                 stoppers: Sequence[Callable[[float], None]] = (),
+                 precacher=None, art_progress=None) -> None:
         """``synced_types``: the library types the sync writes (music only with a music
         DB); ``music_off_notice``: tell the user once that music is off. ``move``: the
         MoveService of jellyfin-kodi's rows (None while sync is off); ``ok`` shows its
         advice while ``move_enabled`` (the add-on is still enabled). ``opener``: Kodi's DBs
         were locked at build time; the loop asks its ``due()`` and ``try_open()`` (a KodiDbs
-        or None) until they open, sync off meanwhile."""
+        or None) until they open, sync off meanwhile. ``precacher``: the ArtPrecacher the
+        loop gives the art URLs of a library sweep whenever its ``sweep_due``;
+        ``art_progress``: its ArtProgress, ticked each cycle and inside a sync."""
         self._commands = commands
         self._clock = clock
         self._mapping = mapping
@@ -309,6 +312,8 @@ class Service:
         self._drop_leftovers = drop_leftovers   # secrets copies of removed connections
         self._artwork = artwork
         self._move = move
+        self._precacher = precacher
+        self._art_progress = art_progress
         self._ok = ok
         self._move_enabled = move_enabled
         self._opener = opener
@@ -484,6 +489,8 @@ class Service:
         deadline = self._clock.monotonic() + STOP_SECONDS
         for t in threads:
             t.join(max(0.0, deadline - self._clock.monotonic()))
+        if self._art_progress is not None:     # no bar or skin properties left behind
+            _quietly(self._art_progress.close)
         for close in self._closers:
             _quietly(close)
         _LOG.info("service stopped")
@@ -507,6 +514,7 @@ class Service:
             self._drift_due = True
         self._timers()
         self._run_requests()
+        self._tick_art_progress()
 
     # IPC thread
 
@@ -603,8 +611,16 @@ class Service:
             self._drain(defer=True)
             self._playback.tick()
             self._userdata.tick()
+            self._tick_art_progress()
         finally:
             self._pumping = False
+
+    def _tick_art_progress(self) -> None:
+        if self._art_progress is None:
+            return
+        showing = any(getattr(rt.parts.sync, "showing", False) is True
+                      for rt in self._rts.values())
+        _quietly(lambda: self._art_progress.tick(showing))
 
     def _notification(self, note) -> None:
         if note.method == "VideoLibrary.OnUpdate":
@@ -1357,6 +1373,7 @@ class Service:
         if not self._sync_enabled:
             return
         self._run_due()
+        self._sweep_art()
         idle = None
         for rt in self._active():
             if rt.parts.sync is None or rt.auth_failed:
@@ -1378,6 +1395,28 @@ class Service:
                     idle = gate.is_idle(self._state())
                 if idle:
                     self._request(cid, "idle")
+
+    def _sweep_art(self) -> None:
+        """Our library's art for the precacher: what Kodi's cache lacks is loaded, so a
+        restart, a run ended by a dead server or art from before the feature are not lost."""
+        now = self._clock.monotonic()
+        if self._precacher is None or self._store_busy() or not self._precacher.sweep_due(now):
+            return
+        urls: List[str] = []
+        try:
+            for rt in self._active():
+                if rt.parts.sync is not None:
+                    urls += rt.parts.sync.art_urls()
+        except StoreBusy as exc:
+            self._busy("art sweep", exc)    # due again after the busy pause
+            return
+        except Exception as exc:
+            _LOG.warning("art sweep failed: %s", exc)
+            self._precacher.swept(now, failed=True)
+            return
+        self._precacher.swept(now)
+        if urls:
+            self._precacher.add(urls)
 
     # failures
 

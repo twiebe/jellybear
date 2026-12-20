@@ -715,3 +715,23 @@ msgstr ""
 msgctxt "#32334"
 msgid "Keeps the bookmarks you set while watching on your Jellyfin server too, so they come back after a new Kodi database and reach your other Kodi boxes. A bookmark you delete is deleted there too."
 msgstr ""
+
+msgctxt "#32335"
+msgid "Preload images"
+msgstr ""
+
+msgctxt "#32336"
+msgid "Puts the posters, fanart and logos of your library into Kodi's image cache in the background, so they show at once while browsing. Pauses while a video plays."
+msgstr ""
+
+msgctxt "#32337"
+msgid "Images loaded at once"
+msgstr ""
+
+msgctxt "#32338"
+msgid "How many images Jellybear preloads at a time. More is faster but puts more load on the server and the box."
+msgstr ""
+
+msgctxt "#32339"
+msgid "Images: {done} of {total}"
+msgstr ""

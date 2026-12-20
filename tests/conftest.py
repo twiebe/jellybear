@@ -14,6 +14,7 @@ def _reset_stubs():
     xbmcplugin.reset()
     xbmcaddon.Addon.SETTINGS.clear()
     xbmcvfs.PROFILE = None
+    xbmcvfs.reset()
     yield
     xbmcvfs.PROFILE = None
 

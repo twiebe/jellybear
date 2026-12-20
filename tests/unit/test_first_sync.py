@@ -26,7 +26,7 @@ def st(**kw):
 
 
 class Rig:
-    def __init__(self, state=None, broken=(), text=None, title=None):
+    def __init__(self, state=None, broken=(), text=None, title=None, art=None, art_note=None):
         self.server = FakeMediaServer()
         self.store = FakeLibraryStore(broken)
         self.mapping = GuardedMapping(self.store)
@@ -37,6 +37,10 @@ class Rig:
         kw = {} if text is None else {"text": text}
         if title is not None:
             kw["title"] = title
+        if art is not None:
+            kw["art"] = art
+        if art_note is not None:
+            kw["art_note"] = art_note
         self.sync = SyncService(CONN, self.server, self.store, self.mapping, self.signal,
                                 self.ui, lambda: self.state(), self.clock, **kw)
 
@@ -341,12 +345,12 @@ def test_progress_only_when_allowed():
     assert [s[1] for s in rig.ui.shown] == [0, 66, 100]
     assert rig.ui.closed == 1
 
-    hidden = Rig(state=lambda: st(modal_dialog=True))
-    hidden.movies(3)
-    hidden.sync.first_sync(MOVIES)
-    assert hidden.ui.shown == []
-    assert hidden.signal.batches == 0
-    assert hidden.mapped() == {"m1", "m2", "m3"}
+    dialog = Rig(state=lambda: st(modal_dialog=True))
+    dialog.movies(3)
+    dialog.sync.first_sync(MOVIES)
+    assert dialog.ui.shown                  # the bar also over an info page
+    assert dialog.signal.batches == 0       # Kodi's list is not refreshed under it
+    assert dialog.mapped() == {"m1", "m2", "m3"}
 
 
 def test_progress_text_comes_from_the_lookup():
@@ -890,3 +894,79 @@ def test_a_shut_progress_gate_reads_the_kodi_state_once_a_second(monkeypatch):
     rig.sync.first_sync(MOVIES)
     assert len(asked) <= 2          # start (forced) and end; no read per item
     assert _dones(rig) == []
+
+
+# art precache (docs/superpowers/specs/2026-12-19-art-precache-workers-design.md)
+
+def poster_of(item_id, tag="p1"):
+    return "http://jf:8096/Items/%s/Images/Primary/0?tag=%s&maxWidth=400" % (item_id, tag)
+
+
+def art_rig(n=2, **kw):
+    handed = []
+    rig = Rig(art=lambda urls: handed.append((list(urls), set(rig.mapped()))), **kw)
+    rig.server.raws.setdefault(MOVIES.id, []).extend(
+        raw_item("m%d" % i, created="2026-01-%02dT00:00:00Z" % i, ImageTags={"Primary": "p1"})
+        for i in range(1, n + 1))
+    return rig, handed
+
+
+def test_written_items_hand_their_art_over_after_the_commit():
+    rig, handed = art_rig()
+    rig.sync.first_sync(MOVIES)
+    assert [sorted(urls) for urls, _ in handed] == [[poster_of("m1"), poster_of("m2")]]
+    assert handed[0][1] == {"m1", "m2"}
+
+
+def test_art_is_handed_over_while_a_video_plays():
+    rig, handed = art_rig(state=lambda: st(video_playing=True))
+    write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
+                MOVIES.id)
+    assert sorted(handed[0][0]) == [poster_of("m1"), poster_of("m2")]
+
+
+def test_unchanged_items_hand_nothing_over():
+    rig, handed = art_rig()
+    rig.sync.first_sync(MOVIES)
+    write_items(rig.sync, server_items(rig.server.raws[MOVIES.id], library_id=MOVIES.id),
+                MOVIES.id)
+    assert len(handed) == 1
+
+
+def test_without_an_art_callback_the_sync_writes_as_before():
+    rig = Rig()
+    rig.movies(2)
+    assert rig.sync.first_sync(MOVIES) == SyncReport(written=2, failed=0, removed=0)
+
+
+def test_a_failing_art_callback_leaves_the_sync_alone():
+    def broken(urls):
+        raise RuntimeError("queue")
+    rig = Rig(art=broken)
+    rig.movies(2)
+    assert rig.sync.first_sync(MOVIES) == SyncReport(written=2, failed=0, removed=0)
+
+
+def test_art_urls_reads_this_servers_art_from_the_store():
+    rig = Rig()
+    rig.store.art = ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
+    assert rig.sync.art_urls() == ["http://jf:8096/Items/m2/x", "http://jf:8096/Items/m1/x"]
+    assert rig.store.art_prefixes == [CONN.server_url.rstrip("/") + "/"]
+
+
+def test_the_sync_bar_carries_the_images_count():
+    rig = Rig(art_note=lambda: "Images: 1 of 200")
+    rig.movies(2)
+    seen = []
+    plain = rig.ui.progress
+    rig.ui.progress = lambda *a: (seen.append(rig.sync.showing), plain(*a))
+    rig.sync.first_sync(MOVIES)
+    assert rig.ui.shown and all(t.endswith(" · Images: 1 of 200") for _, _, t in rig.ui.shown)
+    assert rig.sync.showing is False
+
+
+def test_no_images_count_no_dot():
+    rig = Rig(art_note=lambda: "")
+    rig.movies(2)
+    rig.sync.first_sync(MOVIES)
+    assert rig.ui.shown and not any(" · " in t for _, _, t in rig.ui.shown)

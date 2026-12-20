@@ -32,7 +32,8 @@ def may_signal(s: KodiState) -> bool:
 
 
 def may_show_progress(s: KodiState) -> bool:
-    return may_signal(s)
+    """The background bar sits in a corner: also over an info page or a dialog."""
+    return not s.video_playing
 
 
 def is_idle(s: KodiState) -> bool:

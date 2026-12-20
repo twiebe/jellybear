@@ -8,6 +8,7 @@ from typing import (Callable, Collection, Dict, FrozenSet, Iterable, List, Named
                     Optional, Sequence, Set, Tuple)
 
 from .. import log
+from .art_precache import art_urls
 from ..domain import dates, gate, sync_plan
 from ..domain.errors import AuthRejected, ConnectionLost, ItemError, ServerRefused
 from ..domain.events import Change, ChangeKind
@@ -147,10 +148,16 @@ class SyncService:
                  mapping: MappingStore, signal: KodiSignal, ui: UiPort,
                  state: Callable[[], KodiState], clock: Clock,
                  text: Callable[[str, dict], str] = _english, title: str = TITLE,
-                 types: Optional[Collection[str]] = None) -> None:
+                 types: Optional[Collection[str]] = None,
+                 art: Optional[Callable[[List[str]], None]] = None,
+                 art_note: Callable[[], str] = lambda: "") -> None:
         """``types``: the library types this instance syncs (default SYNCED_TYPES); the
-        others are left alone (music without a music DB)."""
+        others are left alone (music without a music DB). ``art``: takes the art URLs of
+        each written page (ArtPrecacher.add), also while a video plays; ``art_note``: the
+        precacher's count, added to the sync's bar (ArtProgress.note)."""
         self._conn = conn
+        self._art = art
+        self._art_note = art_note
         self._types: FrozenSet[str] = frozenset(SYNCED_TYPES if types is None else types)
         self._server = server
         self._store = store
@@ -402,8 +409,16 @@ class SyncService:
         self._shown_done = done
         text = self._text(PROGRESS_TEXT, {"library": library.name, "done": done,
                                           "total": total})
+        note = self._art_note()
+        if note:
+            text += " · " + note
         self._ui.progress(self._title, min(100, done * 100 // total), text)
         self._shown = True
+
+    @property
+    def showing(self) -> bool:
+        """The sync's bar is up: the precacher's count rides on it (ArtProgress)."""
+        return self._shown
 
     def _close_progress(self) -> None:
         if self._shown:
@@ -1335,7 +1350,24 @@ class SyncService:
                                    at=self._clock.now())
             if then is not None:
                 then()
+        if written and self._art is not None:
+            self._hand_art([item for item, _ in written])
         return SyncReport(len(written), failed, 0)
+
+    def _hand_art(self, items: List[MediaItem]) -> None:
+        urls = art_urls(items)
+        if not urls:
+            return
+        try:
+            self._art(urls)     # type: ignore[misc]
+        except Exception as exc:    # the sweep finds them later
+            LOG.warning("art of a page not queued: %s", exc)
+
+    def art_urls(self) -> List[str]:
+        """The art URLs of this server in Kodi's video DB, newest rows first (the sweep of
+        docs/superpowers/specs/2026-12-19-art-precache-workers-design.md)."""
+        with self._store.reading() as reader:
+            return reader.art_urls(self._conn.server_url.rstrip("/") + "/")
 
     def _take_out_empty(self, tx: LibraryTxn, written: List[Tuple[MediaItem, KodiRef]],
                         failures: List[Tuple[ItemRef, str, str]]

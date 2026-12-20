@@ -39,3 +39,16 @@ class KodiSettings:
     def backup_bookmarks(self) -> bool:
         """bookmarks.server: bookmarks kept on the server too; on unless set off."""
         return xbmcaddon.Addon().getSetting("bookmarks.server") != "false"
+
+    def preload_images(self) -> bool:
+        """library.preload_images: a sync puts the art of what it writes into Kodi's image
+        cache; on unless set off."""
+        return xbmcaddon.Addon().getSetting("library.preload_images") != "false"
+
+    def preload_workers(self) -> int:
+        """library.preload_workers: images loaded at once, 1-8, default 4."""
+        try:
+            workers = int(xbmcaddon.Addon().getSetting("library.preload_workers") or 4)
+        except ValueError:
+            return 4
+        return min(8, max(1, workers))

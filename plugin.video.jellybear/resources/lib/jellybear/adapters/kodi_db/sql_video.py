@@ -446,6 +446,16 @@ add_art = """
 INSERT INTO     art(media_id, media_type, type, url)
 VALUES          (?, ?, ?, ?)
 """
+# the art the precacher keeps in Kodi's texture cache (app/art_precache.py): of one server,
+# kinds and types as PRECACHED_KINDS / PRECACHED_ART, newest rows first
+get_precached_art = """
+SELECT      url
+FROM        art
+WHERE       media_type IN ('movie', 'set', 'tvshow', 'season', 'episode', 'musicvideo')
+AND         type IN ('poster', 'fanart', 'thumb', 'landscape', 'clearlogo', 'banner')
+AND         url LIKE ? ESCAPE '\\'
+ORDER BY    art_id DESC
+"""
 get_art_urls = """
 SELECT      art_id, type, url
 FROM        art

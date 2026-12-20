@@ -26,7 +26,8 @@ def test_settings_xml_has_exactly_the_v01_options():
     assert r.get("version") == "1"
     by_id = {s.get("id"): s for s in settings()}
     assert set(by_id) == {"connection.setup", "library.rebuild", *SEGMENTS,
-                          "playback.max_bitrate", "bookmarks.server", "context.delete"}
+                          "playback.max_bitrate", "bookmarks.server", "context.delete",
+                          "library.preload_images", "library.preload_workers"}
     assert [by_id[i].findtext("default") for i in SEGMENTS] == ["0", "0", "0", "2", "1"]
     for i in SEGMENTS:
         s = by_id[i]
@@ -45,7 +46,7 @@ def test_categories_in_order_with_their_settings():
     assert [[s.get("id") for s in c.iter("setting")] for c in cats] == [
         ["connection.setup"], SEGMENTS + ["playback.max_bitrate", "bookmarks.server"],
         ["context.delete"],
-        ["library.rebuild"]]
+        ["library.rebuild", "library.preload_images", "library.preload_workers"]]
     groups = [g for g in cats[1].iter("group")]
     assert [label(g) for g in groups] == ["Überspringen", "Streaming", "Lesezeichen"]
 
@@ -99,3 +100,24 @@ def test_bookmarks_are_backed_up_by_default():
     assert s.get("type") == "boolean" and s.findtext("default") == "true"
     assert label(s) == "Lesezeichen auf dem Server sichern"
     assert s.find("control").get("type") == "toggle"
+
+
+def test_preload_images_is_a_toggle_on_by_default():
+    s = [s for s in settings() if s.get("id") == "library.preload_images"][0]
+    assert s.get("type") == "boolean" and s.findtext("default") == "true"
+    assert s.findtext("level") == "0"
+    assert label(s) == "Bilder vorladen"
+
+
+def test_preload_workers_is_a_slider_from_1_to_8_shown_while_preloading():
+    s = [s for s in settings() if s.get("id") == "library.preload_workers"][0]
+    assert s.get("type") == "integer" and s.findtext("default") == "4"
+    assert s.findtext("level") == "2"
+    assert label(s) == "Bilder gleichzeitig laden"
+    assert (s.findtext("constraints/minimum"), s.findtext("constraints/step"),
+            s.findtext("constraints/maximum")) == ("1", "1", "8")
+    assert s.find("control").get("type") == "slider"
+    dep = s.find("dependencies/dependency")
+    assert dep.get("type") == "visible"
+    assert dep.find("condition").get("setting") == "library.preload_images"
+    assert dep.find("condition").text == "true"
