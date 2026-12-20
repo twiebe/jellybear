@@ -354,7 +354,7 @@ def test_no_delete_entry_without_the_right_or_with_the_setting_off():
     assert not [c for c in rig.server.calls if c[0] == "delete_target"]
 
 
-@pytest.mark.parametrize("kind", ["movie", "episode", "season", "tvshow", "musicvideo",
+@pytest.mark.parametrize("kind", ["movie", "episode", "season", "tvshow", "musicvideo", "video",
                                   "song", "album"])
 def test_the_delete_entry_on_every_kind_the_server_lets_go(kind):
     rig = Rig()

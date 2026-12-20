@@ -13,6 +13,7 @@ AUDIO, VIDEO = "Audio", "Video"
 
 # Kodi media type -> the media type of a playlist that takes it
 MEDIA_OF = {"movie": VIDEO, "episode": VIDEO, "musicvideo": VIDEO,
+            "video": VIDEO,      # Browse only: home videos and other untyped ones
             "song": AUDIO, "album": AUDIO}
 FOLDERS = frozenset(("album",))      # added as their items, in server order
 

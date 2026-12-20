@@ -393,3 +393,12 @@ def test_no_delete_with_the_setting_off_or_on_an_artist():
     assert [label for label, _ in xbmcplugin.ITEMS[0][2].context_menu] == ["Add to playlist …"]
     assert browse_view.delete_url(entry("x", "MusicArtist", True, "artist",
                                         info={"can_delete": True})) == ""
+
+
+def test_a_home_video_gets_both_menu_lines_its_folder_none():
+    allowed = {"can_delete": True}
+    browse_view.show(7, Listing("videos", (
+        entry("v", "Video", media="video", info=allowed),
+        entry("f", "Folder", True, "", info=allowed))), offer_delete=True)
+    menus = [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS]
+    assert menus == [["Add to playlist …", "Delete from server …"], []]
