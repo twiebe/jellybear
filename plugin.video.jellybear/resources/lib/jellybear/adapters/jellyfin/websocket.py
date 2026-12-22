@@ -282,7 +282,13 @@ class ServerSocket:
             try:
                 app.send(payload)
             except Exception as error:
-                _log.debug("%s keepalive failed: %s", self._tag, self._masked(error))
+                # a half-open link would otherwise stay up, unwatched, until TCP gives up
+                _log.info("%s keepalive failed, reconnecting: %s", self._tag, self._masked(error))
+                if not halt.is_set() and not self._stopped.is_set():
+                    try:
+                        app.close()     # this loop's own app, never a newer one
+                    except Exception as close_error:
+                        _log.debug("%s close failed: %s", self._tag, self._masked(close_error))
                 return
 
     def _stop_keepalive(self) -> None:
