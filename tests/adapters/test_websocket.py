@@ -267,6 +267,30 @@ def test_messages_keep_the_connection_alive():
     assert len(app.sent) == 20
 
 
+def test_a_failed_keepalive_closes_its_connection():
+    """A send that fails ends the watchdog: without a close a half-open link would stay up,
+    unwatched, until TCP gave up."""
+    clock = FakeClock()
+    sock, app = _silence_setup(clock)
+    app.send = lambda payload: 1 / 0
+    sock._keepalive_loop(app, 30.0, threading.Event())
+    assert app.release.is_set()
+
+
+def test_a_failed_keepalive_after_stop_closes_nothing():
+    clock = FakeClock()
+    sock, app = _silence_setup(clock)
+    halt = threading.Event()
+
+    def send(payload):
+        halt.set()
+        raise OSError("gone")
+
+    app.send = send
+    sock._keepalive_loop(app, 30.0, halt)
+    assert not app.release.is_set()
+
+
 def test_old_keepalive_never_closes_a_new_app():
     clock = FakeClock()
     sock, old = _silence_setup(clock)
