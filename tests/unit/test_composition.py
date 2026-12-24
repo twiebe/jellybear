@@ -233,7 +233,7 @@ def test_schema_mismatch_disables_sync_not_playback(profile):
         # playback still resolves through the service ...
         answer = ipc.request({"op": "resolve", "connection_id": CONN.id, "item_id": "i1"})
         resolved = Resolved.from_json(answer["resolved"])
-        assert "ApiKey=" + TOKEN in resolved.url
+        assert "/stream?static=true" in resolved.url and TOKEN not in resolved.url
         # ... and reports
         service.commands.put(PlayerEvent(EventKind.STARTED, file="f", session=answer["resolved"],
                                          ref=ItemRef(CONN.id, "i1"), video=True))
@@ -333,7 +333,7 @@ def test_plugin_process_masks_and_resolves(profile):
     log.get("router").error("x %s", TOKEN)
     assert TOKEN not in xbmc.LOGGED[-1][0]
     resolved = fallback.resolve(CONN.id, "i1")
-    assert "ApiKey=" + TOKEN in resolved.url
+    assert "/stream?static=true" in resolved.url and TOKEN not in resolved.url
 
 
 def test_connection_service_for_the_router(profile):
@@ -1109,7 +1109,7 @@ def test_a_locked_video_db_at_start_waits_instead_of_turning_sync_off(profile, q
         assert sync_off() and not music_off()       # "not yet": the dialog keeps music
         # resolve answers while the DB stays locked
         answer = ipc.request({"op": "resolve", "connection_id": CONN.id, "item_id": "i1"})
-        assert "ApiKey=" + TOKEN in Resolved.from_json(answer["resolved"]).url
+        assert "/stream?static=true" in Resolved.from_json(answer["resolved"]).url
     finally:
         holder.close()
     try:

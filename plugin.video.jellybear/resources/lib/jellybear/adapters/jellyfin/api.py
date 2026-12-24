@@ -385,7 +385,7 @@ class JellyfinApi:
     def play_source(self, item_id: str, max_bitrate: Optional[int] = None) -> PlaySource:
         info = self.playback_info(item_id, device_profile.build(max_bitrate), max_bitrate)
         return play_urls.play_source(info, item_id, self._client.base_url,
-                                     self._client.token or "", self._client.verify_tls)
+                                     self._client.verify_tls)
 
     def report_start(self, body: dict) -> None:
         self._client.post("/Sessions/Playing", json=body, timeout=PLAYBACK_TIMEOUT)

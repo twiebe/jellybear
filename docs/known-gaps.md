@@ -73,8 +73,9 @@ What Jellybear does not do yet, or does differently from what you might expect.
   again.
 - Other Jellyfin add-ons (Jellyfin for Kodi, JellyCon) installed next to Jellybear may react
   to its titles in the library, e.g. a reset or a sync there can touch them.
-- Kodi writes the URL of each title it plays into `kodi.log`, with the connection's token in
-  `ApiKey=`. After sharing a log, use "Neu anmelden" for that connection: it ends the old token.
+- Kodi writes the URL of each title it plays into `kodi.log`. For a transcoded title it holds
+  the connection's token in `ApiKey=` (Jellyfin refuses a transcode without it). After sharing
+  such a log, use "Neu anmelden" for that connection: it ends the old token.
 - Music: playing a song by its id from Kore or Yatse does not work on Kodi 21 or 22. Playing it
   from the music window does.
 - Music: there is no gapless playback between songs.

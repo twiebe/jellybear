@@ -23,11 +23,11 @@ def play(info, **kw):
     return JellyfinApi(client, "U1").play_source(ITEM), client
 
 
-def test_direct_stream_url_has_apikey_and_session():
+def test_direct_stream_url_has_the_session_and_no_token():
     source, client = play({"PlaySessionId": "ps1", "MediaSources": [
         {"Id": "ms1", "SupportsDirectStream": True, "MediaStreams": []}]})
     assert source.url == ("http://srv:8096/Videos/%s/stream?static=true&mediaSourceId=ms1"
-                          "&playSessionId=ps1&ApiKey=TOK" % ITEM)
+                          "&playSessionId=ps1" % ITEM)
     assert (source.method, source.play_session_id, source.media_source_id) == (
         "DirectStream", "ps1", "ms1")
     path, body, params = client.calls[0]
@@ -58,8 +58,8 @@ def test_external_subtitles_listed():
             {"Type": "Subtitle", "Index": 4, "Codec": "ass", "DeliveryMethod": "External"},
             {"Type": "Subtitle", "Index": 5, "Codec": "pgssub", "IsExternal": False}]}]})
     assert source.subtitles == (
-        "http://srv:8096/Videos/%s/m/Subtitles/3/0/Stream.srt?ApiKey=TOK" % ITEM,
-        "http://srv:8096/Videos/%s/m/Subtitles/4/0/Stream.ass?ApiKey=TOK" % ITEM)
+        "http://srv:8096/Videos/%s/m/Subtitles/3/0/Stream.srt" % ITEM,
+        "http://srv:8096/Videos/%s/m/Subtitles/4/0/Stream.ass" % ITEM)
 
 
 def test_subtitle_without_index_skipped():
@@ -83,9 +83,9 @@ def test_without_certificate_check_kodi_opens_every_url_without_it():
     source, _ = play({"PlaySessionId": "p", "MediaSources": [
         {"Id": "m", "SupportsDirectStream": True, "MediaStreams": streams}]}, **UNCHECKED)
     assert source.url == ("https://srv:8920/Videos/%s/stream?static=true&mediaSourceId=m"
-                          "&playSessionId=p&ApiKey=TOK|verifypeer=false" % ITEM)
+                          "&playSessionId=p|verifypeer=false" % ITEM)
     assert source.subtitles == ("https://srv:8920/Videos/%s/m/Subtitles/3/0/Stream.srt"
-                                "?ApiKey=TOK|verifypeer=false" % ITEM,)
+                                "|verifypeer=false" % ITEM,)
 
 
 def test_without_certificate_check_the_transcode_url_gets_it_after_its_options():
@@ -134,14 +134,14 @@ def test_audio_source_resolves_to_the_audio_stream():
     ms, session = info["MediaSources"][0]["Id"], info["PlaySessionId"]
     source, _ = play(info)
     assert source.url == ("http://srv:8096/Audio/%s/stream?static=true&mediaSourceId=%s"
-                          "&playSessionId=%s&ApiKey=TOK" % (ITEM, ms, session))
+                          "&playSessionId=%s" % (ITEM, ms, session))
     assert (source.method, source.subtitles) == ("DirectStream", ())
 
 
 def test_audio_stream_carries_verifypeer_without_check():
     source, _ = play(_audio_info(), **UNCHECKED)
     assert source.url.startswith("https://srv:8920/Audio/%s/stream?static=true" % ITEM)
-    assert source.url.endswith("&ApiKey=TOK|verifypeer=false")
+    assert source.url.endswith("|verifypeer=false")
 
 
 def test_audio_transcode_keeps_the_server_url():
