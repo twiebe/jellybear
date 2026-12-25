@@ -208,7 +208,7 @@ TRANSCODE = "Transcode"
 @dataclass(frozen=True)
 class PlaySource:
     """What Kodi opens to play an item: the stream and external subtitle URLs, ready for
-    Kodi (credentials and Kodi's protocol options included), and the server's play session.
+    Kodi (Kodi's protocol options included), and the server's play session.
     ``method`` is DIRECT or TRANSCODE."""
     url: str
     subtitles: Tuple[str, ...]

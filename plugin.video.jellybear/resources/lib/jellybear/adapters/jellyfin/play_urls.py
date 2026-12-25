@@ -1,4 +1,9 @@
-"""The URLs Kodi opens to play an item, from the server's PlaybackInfo answer."""
+"""The URLs Kodi opens to play an item, from the server's PlaybackInfo answer.
+
+Kodi writes every URL it plays into kodi.log. Jellyfin serves a static stream and a subtitle
+file without a token, so theirs carry none. A transcode is refused without one: its URL keeps
+the server's ApiKey (a header option after ``|`` would be logged just the same).
+"""
 from __future__ import annotations
 
 from urllib.parse import parse_qs, urlsplit
@@ -19,7 +24,7 @@ def _is_audio(source: dict) -> bool:
     return "Audio" in types and "Video" not in types
 
 
-def play_source(info: dict, item_id: str, base_url: str, token: str,
+def play_source(info: dict, item_id: str, base_url: str,
                 verify_tls: bool) -> PlaySource:
     base = base_url.rstrip("/")
     sources = info.get("MediaSources") or []
@@ -32,9 +37,8 @@ def play_source(info: dict, item_id: str, base_url: str, token: str,
         method, url = TRANSCODE, base + source["TranscodingUrl"]
     else:
         method = DIRECT
-        url = ("%s/%s/%s/stream?static=true&mediaSourceId=%s&playSessionId=%s&ApiKey=%s"
-               % (base, "Audio" if _is_audio(source) else "Videos", item_id, ms, session,
-                  token))
+        url = ("%s/%s/%s/stream?static=true&mediaSourceId=%s&playSessionId=%s"
+               % (base, "Audio" if _is_audio(source) else "Videos", item_id, ms, session))
     if method == TRANSCODE:
         reasons = parse_qs(urlsplit(source["TranscodingUrl"]).query).get("TranscodeReasons", [""])
         _LOG.info("%s plays as %s (%s)", item_id, method, reasons[0] or "no reason given")
@@ -48,7 +52,7 @@ def play_source(info: dict, item_id: str, base_url: str, token: str,
             continue
         if not (s.get("IsExternal") or s.get("DeliveryMethod") == "External"):
             continue
-        subs.append("%s/Videos/%s/%s/Subtitles/%s/0/Stream.%s?ApiKey=%s"
-                    % (base, item_id, ms, s.get("Index"), s.get("Codec", "srt"), token))
+        subs.append("%s/Videos/%s/%s/Subtitles/%s/0/Stream.%s"
+                    % (base, item_id, ms, s.get("Index"), s.get("Codec", "srt")))
     return PlaySource(for_kodi(url, verify_tls), tuple(for_kodi(sub, verify_tls) for sub in subs),
                       session, method, ms)
