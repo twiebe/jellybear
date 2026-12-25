@@ -9,6 +9,8 @@ from jellybear.domain.model import ItemRef, Stream
 
 BASE = "plugin://plugin.video.jellybear/"
 OURS = BASE + "browse/c1/lib"
+WATCHED, UNWATCHED, RESET = ("Mark as watched on server", "Mark as unwatched on server",
+                             "Reset resume position on server")
 
 
 @pytest.fixture(autouse=True)
@@ -18,7 +20,7 @@ def english_browse_texts(monkeypatch):
     import xbmcaddon
     lookup = po.lookup("en_gb")
     monkeypatch.setattr(xbmcaddon.Addon, "getLocalizedString",
-                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 or sid in (32203, 32213) else str(sid))
+                        lambda self, sid: lookup(sid) if 32240 <= sid <= 32262 or sid in (32203, 32213, 32223, 32224, 32225) else str(sid))
 
 
 def entry(item_id="m1", kind="Movie", folder=False, media="movie", info=None, resume=(0.0, 0.0),
@@ -142,7 +144,7 @@ def test_show_sets_content_and_sorts():
     assert xbmcplugin.CATEGORY == [] and xbmcplugin.PROPERTIES == {}
     # no filter entry; the title can go into a playlist, the folder cannot
     assert [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS
-            ] == [["Add to playlist …"], []]
+            ] == [[WATCHED, "Add to playlist …"], []]
 
 
 @pytest.mark.parametrize("media, folder, offered", [
@@ -174,7 +176,8 @@ def test_a_filterable_folder_has_properties_and_a_filter_entry_on_every_line():
         "filter.active": "watched=unwatched&genre=Drama&genre=Sci-Fi"}
     menus = [item.context_menu for _, _, item, _ in xbmcplugin.ITEMS]
     assert len(menus) == 2 and menus[0][0] == menus[1][0]
-    assert [label for label, _ in menus[0]] == ["Filter …", "Add to playlist …"]
+    assert [label for label, _ in menus[0]] == [
+        "Filter …", WATCHED, "Add to playlist …"]
     (label, call) = menus[0][0]
     assert call == ("RunPlugin(%s?action=filter&folder=plugin%%3A%%2F%%2Fplugin.video.jellybear"
                     "%%2Fbrowse%%2Fc1%%2Flib&query=watched%%3Dunwatched%%26genre%%3DDrama"
@@ -383,14 +386,16 @@ def test_delete_only_where_the_server_allows_and_the_setting_is_on():
     no = entry("b")
     browse_view.show(7, Listing("movies", (ok, no)), offer_delete=True)
     menus = [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS]
-    assert menus == [["Add to playlist …", "Delete from server …"], ["Add to playlist …"]]
+    assert menus == [[WATCHED, "Add to playlist …", "Delete from server …"],
+                     [WATCHED, "Add to playlist …"]]
     assert browse_view.delete_url(ok) == (
         "%s?action=delete&connection=c1&item=a&kind=movie" % BASE)
 
 
 def test_no_delete_with_the_setting_off_or_on_an_artist():
     browse_view.show(7, Listing("movies", (entry("a", info={"can_delete": True}),)))
-    assert [label for label, _ in xbmcplugin.ITEMS[0][2].context_menu] == ["Add to playlist …"]
+    assert [label for label, _ in xbmcplugin.ITEMS[0][2].context_menu] == [
+        WATCHED, "Add to playlist …"]
     assert browse_view.delete_url(entry("x", "MusicArtist", True, "artist",
                                         info={"can_delete": True})) == ""
 
@@ -401,4 +406,33 @@ def test_a_home_video_gets_both_menu_lines_its_folder_none():
         entry("v", "Video", media="video", info=allowed),
         entry("f", "Folder", True, "", info=allowed))), offer_delete=True)
     menus = [[label for label, _ in item.context_menu] for _, _, item, _ in xbmcplugin.ITEMS]
-    assert menus == [["Add to playlist …", "Delete from server …"], []]
+    assert menus == [[WATCHED, "Add to playlist …", "Delete from server …"], []]
+
+
+@pytest.mark.parametrize("playcount, position, offered", [
+    (0, 0.0, [WATCHED]), (0, 90.0, [WATCHED, RESET]),
+    (2, 0.0, [UNWATCHED]), (2, 90.0, [UNWATCHED, RESET])])
+def test_the_play_state_lines_fit_the_servers_state(playcount, position, offered):
+    line = entry("a", info={"playcount": playcount}, resume=(position, 600.0))
+    browse_view.show(7, Listing("movies", (line,)))
+    assert [label for label, _ in xbmcplugin.ITEMS[0][2].context_menu] == offered + [
+        "Add to playlist …"]
+
+
+def test_the_play_state_lines_carry_the_title():
+    line = entry("a", "Episode", media="episode", resume=(90.0, 600.0))
+    browse_view.show(7, Listing("episodes", (line,)))
+    calls = dict(xbmcplugin.ITEMS[0][2].context_menu)
+    tail = "&connection=c1&item=a&kind=episode)"
+    assert calls[WATCHED] == "RunPlugin(%s?action=mark_watched%s" % (BASE, tail)
+    assert calls[RESET] == "RunPlugin(%s?action=reset_resume%s" % (BASE, tail)
+
+
+@pytest.mark.parametrize("media, folder, offered", [
+    ("movie", False, True), ("episode", False, True), ("musicvideo", False, True),
+    ("video", False, True), ("song", False, False), ("album", True, False),
+    ("season", True, False), ("tvshow", True, False), ("set", True, False), ("", True, False)])
+def test_play_state_lines_on_video_titles_only(media, folder, offered):
+    line = entry("i", "X", folder, media, info={"playcount": 1}, resume=(90.0, 600.0))
+    assert [key for key, _ in browse_view.play_state_urls(line)] == (
+        ["mark_unwatched", "reset_resume"] if offered else [])

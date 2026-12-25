@@ -412,6 +412,7 @@ Nach jedem Batch abbrechbar.
 **Resume-Reset** (entschieden sofort):
 
 - Kodi → Server: `VideoLibrary.OnUpdate` mit Resume 0 → `POST /UserItems/{id}/UserData` mit `PlaybackPositionTicks=0`. Fallback `DELETE /UserPlayedItems/{id}` bei Ablehnung.
+- Durchsuchen: Für einen Titel ohne Bibliothekszeile meldet Kodi (21 und 22) beim eigenen „Gesehen/Ungesehen“ nichts und beim „Position zurücksetzen“ höchstens die Id -1 ohne Pfad; ohne `files`-Zeile (auf einem anderen Gerät gespielt) auch das nicht. Deshalb eigene Kontextmenü-Einträge („… auf dem Server …“) mit denselben Aufrufen und demselben Fallback, danach Browse-Cache verwerfen und Ordner neu laden. Aus fehlenden Kodi-Zeilen wird nie auf den Serverstand geschlossen.
 - Staffel-Resets nach Kodis Transaktion.
 - Server → Kodi über `UserDataChanged`.
 - Lokal ist der Reset schon sichtbar, weil Kodi ihn selbst geschrieben hat.

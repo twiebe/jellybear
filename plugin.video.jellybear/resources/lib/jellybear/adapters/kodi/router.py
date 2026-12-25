@@ -636,6 +636,19 @@ def _delete(query: str, item_actions) -> None:
     item_actions().delete(*line)
 
 
+def _play_state(action: str, query: str, item_actions) -> None:
+    """A Browse line's "Mark as (un)watched on server" and "Reset resume position on
+    server"."""
+    line = _line_of(query)
+    if line is None:
+        _LOG.warning("%s with bad ids", action)
+        return
+    if action == browse_view.RESET_ACTION:
+        item_actions().reset_resume(line[0])
+    else:
+        item_actions().mark(line[0], action == browse_view.WATCHED_ACTION)
+
+
 def handle_action(argv: List[str], handle: int, request=ipc.request, connections=None,
                   ui=None, failures=None, browse=None, browse_choices=None, text=None,
                   browse_connections=None, move=None, item_actions=None,
@@ -665,6 +678,9 @@ def handle_action(argv: List[str], handle: int, request=ipc.request, connections
         _add_to_playlist(query, item_actions or _default_item_actions)
     elif action == browse_view.DELETE_ACTION:
         _delete(query, item_actions or _default_item_actions)
+    elif action in (browse_view.WATCHED_ACTION, browse_view.UNWATCHED_ACTION,
+                    browse_view.RESET_ACTION):
+        _play_state(action, query, item_actions or _default_item_actions)
     elif action == "move":
         _move(request, ui or _default_ui(), move)
     elif action == UNUSABLE:

@@ -1,5 +1,6 @@
 """The "Jellybear …" context menu of a title: favourite, metadata refresh, adding it to
-playlists and deleting it on the server; the last two also from a Browse line's own menu."""
+playlists and deleting it on the server; the last two also from a Browse line's own menu,
+which changes the title's play state on the server too."""
 from __future__ import annotations
 
 import sqlite3
@@ -12,6 +13,7 @@ from ..domain import deleting, playlists
 from ..domain.model import ItemRef
 from ..ports.media_server import MediaServer
 from ..ports.ui import UiPort
+from .userdata_service import send_play_state
 
 _LOG = log.get("item_actions")
 
@@ -40,6 +42,14 @@ class ItemActions:
     def delete(self, ref: ItemRef, kodi_type: str) -> None:
         """Straight to the question, for a Browse line."""
         self._guarded(lambda: ref, lambda api, ref: self._delete(api, ref, kodi_type))
+
+    def mark(self, ref: ItemRef, watched: bool) -> None:
+        """Watched or unwatched, both without a resume point as in Kodi, for a Browse line."""
+        self._guarded(lambda: ref, lambda api, ref: self._play_state(api, ref, watched))
+
+    def reset_resume(self, ref: ItemRef) -> None:
+        """The resume point to 0, the watched mark as it is, for a Browse line."""
+        self._guarded(lambda: ref, lambda api, ref: self._play_state(api, ref, None))
 
     def _guarded(self, find: Callable[[], Optional[ItemRef]],
                  act: Callable[[MediaServer, ItemRef], None]) -> None:
@@ -175,8 +185,23 @@ class ItemActions:
         self._ui.gone()
         self._ui.notify(strings.text(strings.DELETED, name=target.title))
 
+    def _play_state(self, api: MediaServer, ref: ItemRef, played: Optional[bool]) -> None:
+        try:
+            sent = send_play_state(api, ref.item_id, played,
+                                   lambda: api.user_data(ref.item_id).played)
+        except ServerRefused as exc:
+            if exc.status >= 500:
+                raise
+            _LOG.warning("play state of %s refused: %s", ref.item_id, exc)
+            sent = False
+        if not sent:
+            self._ui.ok(strings.get(strings.TITLE), strings.get(strings.SERVER_REFUSED))
+            return
+        self._drop_listings(ref.connection_id)
+        self._ui.refresh()
+
     def _drop_listings(self, connection_id: str) -> None:
-        """The service's Browse cache still holds the playlists as they were."""
+        """The service's Browse cache still holds the playlists or play states as they were."""
         try:
             self._request({"op": "browse_drop", "connection_id": connection_id})
         except ipc.IpcError as exc:

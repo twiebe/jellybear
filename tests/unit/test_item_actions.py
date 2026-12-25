@@ -433,3 +433,67 @@ def test_the_service_down_still_deletes_and_refreshes():
     rig.ui.yesnos = [True]
     rig.actions.delete(REF, "movie")
     assert rig.server.deleted == ["m1"] and rig.ui.of("gone") == [("gone",)]
+
+
+# the play state of a Browse title: Kodi's own entries never reach the server
+
+DROP = {"op": "browse_drop", "connection_id": "c1"}
+STATE_ACTIONS = [(lambda a: a.mark(REF, True), True), (lambda a: a.mark(REF, False), False),
+                 (lambda a: a.reset_resume(REF), None)]
+
+
+@pytest.mark.parametrize("act, played", STATE_ACTIONS)
+def test_a_play_state_goes_to_the_server_and_the_folder_lists_again(act, played):
+    rig = Rig()
+    act(rig.actions)
+    assert rig.server.calls == [("set_user_data", "m1", 0, played)]
+    assert rig.sent == [DROP] and rig.ui.calls == [("refresh",)]
+
+
+@pytest.mark.parametrize("status", [403, 404])
+@pytest.mark.parametrize("act, was_played", [
+    (lambda a: a.mark(REF, False), True), (lambda a: a.reset_resume(REF), False)])
+def test_a_refused_route_falls_back_to_the_played_route(act, was_played, status):
+    rig = Rig()
+    rig.server.user_datas["m1"] = {"Played": was_played}
+    rig.server.fail_on["set_user_data"] = http_error(status)
+    act(rig.actions)
+    assert rig.server.calls[-1] == ("unmark_played", "m1")
+    assert rig.sent == [DROP] and rig.ui.calls == [("refresh",)]
+
+
+@pytest.mark.parametrize("act", [lambda a: a.mark(REF, True), lambda a: a.reset_resume(REF)])
+def test_a_refusal_never_costs_the_watched_mark(act):
+    """The played route would mark a watched title unwatched."""
+    rig = Rig()
+    rig.server.user_datas["m1"] = {"Played": True}
+    rig.server.fail_on["set_user_data"] = http_error(403)
+    act(rig.actions)
+    assert not [c for c in rig.server.calls if c[0] == "unmark_played"]
+    assert rig.sent == []
+    assert rig.ui.calls == [("ok", str(strings.TITLE), str(strings.SERVER_REFUSED))]
+
+
+def test_both_routes_refused_says_so():
+    rig = Rig()
+    rig.server.fail_on = {"set_user_data": http_error(403), "unmark_played": http_error(403)}
+    rig.actions.mark(REF, False)
+    assert rig.sent == []
+    assert rig.ui.calls == [("ok", str(strings.TITLE), str(strings.SERVER_REFUSED))]
+
+
+@pytest.mark.parametrize("error, shown", [
+    (ConnectionLost("down"), ("ok", str(strings.TITLE), str(strings.SERVER_UNREACHABLE))),
+    (http_error(500), ("notify", str(strings.TRY_AGAIN)))])
+def test_a_play_state_the_server_did_not_take_changes_nothing(error, shown):
+    rig = Rig()
+    rig.server.fail_on["set_user_data"] = error
+    rig.actions.reset_resume(REF)
+    assert rig.server.calls == [("set_user_data", "m1", 0, None)]
+    assert rig.sent == [] and rig.ui.calls == [shown]
+
+
+def test_a_play_state_without_the_service_still_lists_again():
+    rig = Rig(answer=ipc.IpcError("down"))
+    rig.actions.mark(REF, True)
+    assert rig.ui.calls == [("refresh",)]

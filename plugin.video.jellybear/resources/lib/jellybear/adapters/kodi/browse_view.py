@@ -18,7 +18,7 @@ from jellybear.domain.browse import BrowseEntry, Listing
 from jellybear.domain.browse_filter import Offer, to_query
 from jellybear.domain.model import ItemRef
 from jellybear.domain import deleting
-from jellybear.domain.playlists import media_of
+from jellybear.domain.playlists import VIDEO, media_of
 from jellybear.ports.player import PlaybackListener
 
 _LOG = log.get("browse_view")
@@ -27,6 +27,8 @@ PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
 PLAYLIST_ACTION = "add_to_playlist"
 DELETE_ACTION = "delete"
+WATCHED_ACTION, UNWATCHED_ACTION = "mark_watched", "mark_unwatched"
+RESET_ACTION = "reset_resume"
 SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",
          "SORT_METHOD_DATEADDED", "SORT_METHOD_VIDEO_RATING", "SORT_METHOD_VIDEO_RUNTIME",
          "SORT_METHOD_LASTPLAYED", "SORT_METHOD_PLAYCOUNT")
@@ -198,6 +200,20 @@ def delete_url(entry: BrowseEntry) -> str:
                                    "item": entry.item_id, "kind": entry.media})
 
 
+def play_state_urls(entry: BrowseEntry) -> List[Tuple[str, str]]:
+    """(action, plugin call) of the play state changes that fit a video title. Kodi's own
+    entries write only Kodi's database and announce nothing for a title without a library
+    row, so the server never learns of them."""
+    if entry.folder or not entry.item_id or media_of(entry.media) != VIDEO:
+        return []
+    actions = [UNWATCHED_ACTION if entry.info.get("playcount") else WATCHED_ACTION]
+    if entry.resume[0] > 0:
+        actions.append(RESET_ACTION)
+    return [(action, BASE + "?" + urlencode({
+        "action": action, "connection": entry.connection_id, "item": entry.item_id,
+        "kind": entry.media})) for action in actions]
+
+
 def show(handle: int, listing: Listing, page_url: str = "",
          text: Callable[[str, dict], str] = strings.browse_text,
          offer: Optional[Offer] = None, offer_delete: bool = False,
@@ -219,7 +235,10 @@ def show(handle: int, listing: Listing, page_url: str = "",
         menu = [(text("filter", {}), "RunPlugin(%s)" % filter_url(offer))]
     for entry, (_, item, _) in rows:
         add = playlist_url(entry)
-        lines = menu + ([(text("add_to_playlist", {}), "RunPlugin(%s)" % add)] if add else [])
+        lines = menu + [(text(action, {}), "RunPlugin(%s)" % call)
+                        for action, call in play_state_urls(entry)]
+        if add:
+            lines.append((text("add_to_playlist", {}), "RunPlugin(%s)" % add))
         gone = delete_url(entry) if offer_delete else ""
         if gone:
             lines.append((text("delete", {}), "RunPlugin(%s)" % gone))

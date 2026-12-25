@@ -138,22 +138,8 @@ class UserDataService:
     def _deliver(self, ref: ItemRef, known: UserData, played: Optional[bool]) -> bool:
         """Send one change; False when the server refused it and that was logged. An
         unreachable server or any other refusal raises."""
-        server = self._servers(ref.connection_id)
-        try:
-            server.set_user_data(ref.item_id, 0, played=played)
-        except Exception as error:
-            if _status(error) not in _REFUSED:
-                raise
-            unwatched = not known.played if played is None else not played
-            if not unwatched:
-                # a watched item would need mark_played, which v0.1 does not have
-                _LOG.error("no user data route for %s (%s): the reset stays undone",
-                           ref.item_id, _status(error))
-                return False
-            # the played route: unwatched without a resume point, as the fork does
-            server.unmark_played(ref.item_id)
-        _LOG.info("play state of %s sent: played %s", ref.item_id, played)
-        return True
+        return send_play_state(self._servers(ref.connection_id), ref.item_id, played,
+                               lambda: known.played)
 
     # changes the server did not get
 
@@ -241,6 +227,27 @@ class UserDataService:
             _LOG.warning("play state of %s not applied in Kodi: %s", ref.item_id, error)
             return
         self._mapping.set_user_data(ref, ud)
+
+
+def send_play_state(server: MediaServer, item_id: str, played: Optional[bool],
+                    was_played: Callable[[], bool]) -> bool:
+    """Watched or unwatched (``played`` None: as it is), without a resume point; False when
+    the server refused it and that was logged. An unreachable server or any other refusal
+    raises. ``was_played``: the title's watched mark, asked only when the route is refused."""
+    try:
+        server.set_user_data(item_id, 0, played=played)
+    except Exception as error:
+        if _status(error) not in _REFUSED:
+            raise
+        if was_played() if played is None else played:
+            # a watched item would need mark_played, which v0.1 does not have
+            _LOG.error("no user data route for %s (%s): the reset stays undone",
+                       item_id, _status(error))
+            return False
+        # the played route: unwatched without a resume point, as the fork does
+        server.unmark_played(item_id)
+    _LOG.info("play state of %s sent: played %s", item_id, played)
+    return True
 
 
 def _changed(known: UserData, played: Optional[bool], play_count: int) -> UserData:

@@ -751,6 +751,9 @@ class FakeUi:
     def gone(self) -> None:
         self.calls.append(("gone",))
 
+    def refresh(self) -> None:
+        self.calls.append(("refresh",))
+
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         self.calls.append(("input", heading, default, hidden))
         return self.inputs.pop(0) if self.inputs else ""

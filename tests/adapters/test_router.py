@@ -1445,6 +1445,13 @@ class _Actions:
     def __init__(self):
         self.added = []
         self.deleted = []
+        self.states = []
+
+    def mark(self, ref, watched):
+        self.states.append((ref, watched))
+
+    def reset_resume(self, ref):
+        self.states.append((ref, "reset"))
 
     def add_to_playlist(self, ref, kind):
         self.added.append((ref, kind))
@@ -1473,6 +1480,19 @@ def test_the_delete_action_hands_the_line_to_the_item_actions():
     router.handle_action([ROOT, "-1", "?action=delete&item=i9"], -1,
                          item_actions=lambda: actions)
     assert len(actions.deleted) == 1
+
+
+@pytest.mark.parametrize("action, done", [
+    ("mark_watched", True), ("mark_unwatched", False), ("reset_resume", "reset")])
+def test_the_play_state_actions_hand_the_line_to_the_item_actions(action, done):
+    from jellybear.domain.model import ItemRef
+    actions = _Actions()
+    query = "?action=%s&connection=c1&item=i9&kind=episode" % action
+    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
+    assert actions.states == [(ItemRef("c1", "i9"), done)]
+    assert router.handle_action([ROOT, "-1", "?action=%s&item=i9" % action], -1,
+                                item_actions=lambda: actions)
+    assert len(actions.states) == 1
 
 
 # the played title's line: Kodi started by a URL alone shows what the resolved item carries
