@@ -43,6 +43,11 @@ class Rig:
     def menu(self, kodi_type="movie"):
         self.actions.menu(kodi_type, 7)
 
+    def browse(self, kodi_type="movie", pick=None):
+        """The menu of a Browse line; ``pick``: the string id of the entry chosen."""
+        self.ui.selects = [] if pick is None else [str(pick)]
+        self.actions.browse_menu(REF, kodi_type)
+
 
 def texts(ui, kind):
     return [c[1:] for c in ui.of(kind)]
@@ -84,7 +89,7 @@ def test_favorite_toggles_on_the_server():
 def test_back_does_nothing():
     rig = Rig()
     rig.menu()
-    assert [c[0] for c in rig.server.calls] == ["user_data", "delete_target"]
+    assert [c[0] for c in rig.server.calls] == ["menu_state"]
     assert rig.ui.of("notify") == [] and rig.sent == []
 
 
@@ -125,7 +130,7 @@ def test_server_accepted_but_service_down_still_reports_the_refresh():
 
 
 def test_a_lost_server_shows_unreachable_and_sends_nothing():
-    for where in ("user_data", "set_favorite", "refresh"):
+    for where in ("menu_state", "set_favorite", "refresh"):
         rig = Rig()
         rig.server.fail_on[where] = ConnectionLost("gone")
         rig.ui.selects = [FAVORITE if where == "set_favorite" else REFRESH]
@@ -145,7 +150,7 @@ def test_other_http_errors_say_the_server_refused_and_send_nothing():
 
 
 def test_a_rejected_login_asks_to_sign_in_again():
-    for where in ("user_data", "set_favorite"):
+    for where in ("menu_state", "set_favorite"):
         rig = Rig()
         rig.server.fail_on[where] = AuthRejected("401")
         rig.ui.selects = [FAVORITE]
@@ -313,12 +318,12 @@ def test_a_lost_server_while_listing_playlists_says_unreachable():
     assert texts(rig.ui, "ok") == [(str(strings.TITLE), str(strings.SERVER_UNREACHABLE))]
 
 
-def test_a_browse_line_goes_straight_to_the_playlists_without_the_mapping():
+def test_a_browse_line_goes_into_a_playlist_without_the_mapping():
     rig = Rig()
     lists(rig, s=("Audio", []))
     rig.ui.multiselects = [[1]]
-    rig.actions.add_to_playlist(REF, "song")
-    assert rig.looked == [] and rig.ui.of("select") == []
+    rig.browse("song", strings.PLAYLIST_ADD)
+    assert rig.looked == []
     assert rig.server.lists["p_s"][2] == ["m1"]
 
 
@@ -395,7 +400,7 @@ def test_a_folder_names_its_count_and_takes_all_below_along(kind, question):
     deletable(rig, count=3)
     rig.server.below["m1"] = ["s1", "e1", "e2", "e3"]
     rig.ui.yesnos = [True]
-    rig.actions.delete(REF, kind)
+    rig.browse(kind, strings.DELETE_ENTRY)
     assert rig.ui.of("yesno")[0][2] == str(question)
     assert rig.server.deleted == ["m1"]
     assert rig.sent[0]["item_ids"] == ["m1", "s1", "e1", "e2", "e3"]
@@ -406,30 +411,148 @@ def test_a_refusal_says_so_and_kodi_keeps_the_title():
     deletable(rig)
     rig.server.fail_on["delete_item"] = http_error(500)
     rig.ui.yesnos = [True]
-    rig.actions.delete(REF, "movie")
+    rig.browse("movie", strings.DELETE_ENTRY)
     assert texts(rig.ui, "ok") == [(str(strings.DELETE_HEADING), str(strings.DELETE_FAILED))]
     assert rig.sent == [] and rig.ui.of("gone") == []
 
 
-def test_a_browse_line_checks_the_right_again():
+def test_a_right_lost_since_the_menu_opened_is_said():
     rig = Rig()
-    rig.actions.delete(REF, "movie")
+    deletable(rig)
+    opened = rig.server.menu_state
+    rig.server.menu_state = lambda i: (opened(i), rig.server.targets.clear())[0]
+    rig.browse("movie", strings.DELETE_ENTRY)
     assert rig.ui.of("yesno") == [] and rig.server.deleted == []
     assert rig.ui.of("notify") == [("notify", str(strings.SERVER_REFUSED))]
-
-
-def test_an_artist_or_a_set_is_never_deleted():
-    for kind in ("artist", "set"):
-        rig = Rig()
-        deletable(rig)
-        rig.ui.yesnos = [True]
-        rig.actions.delete(REF, kind)
-        assert rig.server.deleted == [] and rig.ui.of("yesno") == []
 
 
 def test_the_service_down_still_deletes_and_refreshes():
     rig = Rig(answer=ipc.IpcError("down"))
     deletable(rig)
     rig.ui.yesnos = [True]
-    rig.actions.delete(REF, "movie")
+    rig.browse("movie", strings.DELETE_ENTRY)
     assert rig.server.deleted == ["m1"] and rig.ui.of("gone") == [("gone",)]
+
+
+# the play state of a Browse title: Kodi's own entries never reach the server
+
+DROP = {"op": "browse_drop", "connection_id": "c1"}
+WATCHED, UNWATCHED, RESET = strings.MARK_WATCHED, strings.MARK_UNWATCHED, strings.RESET_RESUME
+
+
+def state(rig, played, minutes=1):
+    rig.server.user_datas["m1"] = {"Played": played,
+                                   "PlaybackPositionTicks": minutes * 600000000}
+
+
+@pytest.mark.parametrize("played, minutes, offered", [
+    (False, 0, [WATCHED]), (False, 1, [WATCHED, RESET]),
+    (True, 0, [UNWATCHED]), (True, 1, [UNWATCHED, RESET])])
+def test_the_play_state_entries_follow_the_server(played, minutes, offered):
+    rig = Rig()
+    state(rig, played, minutes)
+    deletable(rig)
+    rig.browse()
+    assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [str(i) for i in offered + [
+        strings.PLAYLIST_ADD, strings.FAVORITE_ADD, strings.DELETE_ENTRY]])
+    assert rig.server.calls == [("menu_state", "m1")] and rig.looked == []     # one call
+
+
+@pytest.mark.parametrize("kind, offered", [
+    ("movie", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
+    ("episode", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
+    ("musicvideo", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
+    ("video", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
+    ("song", [strings.PLAYLIST_ADD]), ("album", [strings.PLAYLIST_ADD]),
+    ("season", []), ("tvshow", [])])
+def test_what_each_kind_of_a_browse_line_offers(kind, offered):
+    rig = Rig()
+    state(rig, True)
+    deletable(rig)
+    rig.browse(kind)
+    assert rig.ui.of("select")[0][2] == [str(i) for i in offered + [
+        strings.FAVORITE_ADD, strings.DELETE_ENTRY]]
+
+
+def test_a_library_title_keeps_its_menu():
+    """Kodi's own entries work there; the server hears of them through the library."""
+    rig = Rig()
+    state(rig, True)
+    rig.menu()
+    assert rig.ui.of("select")[0][2] == [str(i) for i in (
+        strings.PLAYLIST_ADD, strings.FAVORITE_ADD, strings.REFRESH)]
+
+
+def test_a_browse_line_without_the_right_or_the_setting_has_no_delete():
+    rig = Rig()
+    rig.browse()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+    rig = Rig()
+    deletable(rig)
+    rig.actions = ItemActions(rig._lookup, rig._api_for, rig.ui, rig._request,
+                              offer_delete=lambda: False)
+    rig.browse()
+    assert str(strings.DELETE_ENTRY) not in rig.ui.of("select")[0][2]
+
+
+# the entry, the title's watched mark before, what goes to the server
+STATE_ACTIONS = [(WATCHED, False, True), (UNWATCHED, True, False), (RESET, True, None)]
+
+
+@pytest.mark.parametrize("entry, before, played", STATE_ACTIONS)
+def test_a_play_state_goes_to_the_server_and_the_folder_lists_again(entry, before, played):
+    rig = Rig()
+    state(rig, before)
+    rig.browse(pick=entry)
+    assert rig.server.calls[1:] == [("set_user_data", "m1", 0, played)]
+    assert rig.sent == [DROP] and rig.ui.calls[1:] == [("refresh",)]
+
+
+@pytest.mark.parametrize("status", [403, 404])
+@pytest.mark.parametrize("entry, before", [(UNWATCHED, True), (RESET, False)])
+def test_a_refused_route_falls_back_to_the_played_route(entry, before, status):
+    rig = Rig()
+    state(rig, before)
+    rig.server.fail_on["set_user_data"] = http_error(status)
+    rig.browse(pick=entry)
+    assert rig.server.calls[-1] == ("unmark_played", "m1")
+    assert rig.sent == [DROP] and rig.ui.calls[1:] == [("refresh",)]
+
+
+@pytest.mark.parametrize("entry, before", [(WATCHED, False), (RESET, True)])
+def test_a_refusal_never_costs_the_watched_mark(entry, before):
+    """The played route would mark a watched title unwatched."""
+    rig = Rig()
+    state(rig, before)
+    rig.server.fail_on["set_user_data"] = http_error(403)
+    rig.browse(pick=entry)
+    assert not [c for c in rig.server.calls if c[0] == "unmark_played"]
+    assert rig.sent == []
+    assert rig.ui.calls[1:] == [("ok", str(strings.TITLE), str(strings.SERVER_REFUSED))]
+
+
+def test_both_routes_refused_says_so():
+    rig = Rig()
+    state(rig, True)
+    rig.server.fail_on = {"set_user_data": http_error(403), "unmark_played": http_error(403)}
+    rig.browse(pick=UNWATCHED)
+    assert rig.sent == []
+    assert rig.ui.calls[1:] == [("ok", str(strings.TITLE), str(strings.SERVER_REFUSED))]
+
+
+@pytest.mark.parametrize("error, shown", [
+    (ConnectionLost("down"), ("ok", str(strings.TITLE), str(strings.SERVER_UNREACHABLE))),
+    (http_error(500), ("notify", str(strings.TRY_AGAIN)))])
+def test_a_play_state_the_server_did_not_take_changes_nothing(error, shown):
+    rig = Rig()
+    state(rig, False)
+    rig.server.fail_on["set_user_data"] = error
+    rig.browse(pick=RESET)
+    assert rig.server.calls[1:] == [("set_user_data", "m1", 0, None)]
+    assert rig.sent == [] and rig.ui.calls[1:] == [shown]
+
+
+def test_a_play_state_without_the_service_still_lists_again():
+    rig = Rig(answer=ipc.IpcError("down"))
+    rig.browse(pick=WATCHED)
+    assert rig.ui.calls[1:] == [("refresh",)]

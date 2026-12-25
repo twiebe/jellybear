@@ -39,7 +39,8 @@ replace the ones in the command above:
 - `test_e2e_musicvideos.py`: first `tools/kdev_musicvideos.py --instance NAME`, then the seed
   with `--add "tester:Movies,Music Videos" --add nopass:Shows`.
 - `test_e2e_info.py`: as `test_e2e_musicvideos.py`.
-- `test_e2e_browse.py`, `test_e2e_picker.py`, `test_e2e_filter.py` and `test_e2e_playlist.py`:
+- `test_e2e_browse.py`, `test_e2e_browse_state.py`, `test_e2e_picker.py`, `test_e2e_filter.py`
+  and `test_e2e_playlist.py`:
   `--add "tester:Movies,Shows=browse,Music=browse"`.
 - `test_e2e_delete.py`: first `tools/kdev_scratch.py --instance NAME` (two libraries under
   Jellyfin's config folder, the only place in kodi-dev where Jellyfin may delete files), then

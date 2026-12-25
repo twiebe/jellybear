@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from jellybear.adapters.jellyfin import device_profile, dto, play_urls
 from jellybear.adapters.jellyfin.artwork import ArtUrls
 from jellybear.adapters.jellyfin.client import PLAYBACK_TIMEOUT, JellyfinClient
-from jellybear.domain.errors import ConnectionLost
+from jellybear.domain.errors import ConnectionLost, ServerRefused
 from jellybear.domain.model import (ItemKind, Library, PlaySource, Segment, ServerItem,
                                     UserData)
 from jellybear.domain import bookmarks
@@ -231,6 +231,16 @@ class JellyfinApi:
     def user_data(self, item_id: str) -> UserData:
         return dto.to_user_data(self._client.get("/UserItems/%s/UserData" % item_id,
                                                  {"userId": self._user_id}) or {})
+
+    def menu_state(self, item_id: str) -> Tuple[UserData, bool]:
+        answer = self._client.get("/Items", {
+            "userId": self._user_id, "ids": item_id, "fields": "CanDelete",
+            "enableUserData": "true", "enableImages": "false",
+            "enableTotalRecordCount": "false"}) or {}
+        items = answer.get("Items") or []
+        if not items:
+            raise ServerRefused(404, "no such item")
+        return dto.to_user_data(items[0].get("UserData") or {}), items[0].get("CanDelete") is True
 
     def set_user_data(self, item_id: str, position_ticks: int,
                       played: Optional[bool] = None) -> None:

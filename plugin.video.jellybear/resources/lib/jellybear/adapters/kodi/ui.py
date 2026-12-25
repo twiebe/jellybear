@@ -103,6 +103,9 @@ class KodiUi:
     def gone(self) -> None:
         for dialog in ("movieinformation", "musicinformation", "songinformation"):
             xbmc.executebuiltin("Dialog.Close(%s,true)" % dialog)
+        self.refresh()
+
+    def refresh(self) -> None:
         xbmc.executebuiltin("Container.Refresh")
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:

@@ -14,7 +14,7 @@
     <menu id="kodi.core.main">
       <item library="context.py">
         <label>32190</label>
-        <visible>!String.IsEmpty(ListItem.DBID) + [[[String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.jellybear/) | String.StartsWith(ListItem.Path,plugin://plugin.video.jellybear/)] + [String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,tvshow) | String.IsEqual(ListItem.DBTYPE,season) | String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,musicvideo) | String.IsEqual(ListItem.DBTYPE,song)]] | String.IsEqual(ListItem.DBTYPE,album)]</visible>
+        <visible>[!String.IsEmpty(ListItem.DBID) + [[[String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.jellybear/) | String.StartsWith(ListItem.Path,plugin://plugin.video.jellybear/)] + [String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,tvshow) | String.IsEqual(ListItem.DBTYPE,season) | String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,musicvideo) | String.IsEqual(ListItem.DBTYPE,song)]] | String.IsEqual(ListItem.DBTYPE,album)]] | [[String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.jellybear/play/) | String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.jellybear/browse/) | String.StartsWith(ListItem.FileNameAndPath,plugin://plugin.video.jellybear/?action=play_song)] + [String.IsEqual(ListItem.DBTYPE,movie) | String.IsEqual(ListItem.DBTYPE,tvshow) | String.IsEqual(ListItem.DBTYPE,season) | String.IsEqual(ListItem.DBTYPE,episode) | String.IsEqual(ListItem.DBTYPE,musicvideo) | String.IsEqual(ListItem.DBTYPE,video) | String.IsEqual(ListItem.DBTYPE,song) | String.IsEqual(ListItem.DBTYPE,album)]]</visible>
       </item>
     </menu>
   </extension>

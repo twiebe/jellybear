@@ -1,5 +1,5 @@
 """Add to playlist end to end in a kodi-dev worker: from the "Jellybear …" menu of a synced
-movie and from a Browse line's own menu, into an existing and a new Jellyfin playlist.
+movie and of a Browse line, into an existing and a new Jellyfin playlist.
 
 Run on one worker at a time (``KDEV_INSTANCE``), seeded with ``tools/kdev_seed.py --add
 "tester:Movies,Shows=browse,Music=browse" --add nopass``. The playlists the tests make are named
@@ -7,7 +7,8 @@ Run on one worker at a time (``KDEV_INSTANCE``), seeded with ``tools/kdev_seed.p
 """
 import pytest
 
-from browse_helpers import browse_url, cid_of_tester, directory, gui_idle, labels, open_folder
+from browse_helpers import (browse_url, cid_of_tester, directory, gui_idle, labels, open_folder,
+                            open_title_menu)
 from kdev_helpers import (_booleans, choose, close_dialogs, context_menu, focus_in_videos,
                           label, library_filter, ours, pick_in_dialog, wait_for)
 
@@ -69,15 +70,6 @@ def _type(worker, text: str) -> None:
     worker.rpc("Input.SendText", {"text": text, "done": True})
 
 
-def _focus_label(worker, kdev, wanted: str) -> None:
-    def focused():
-        if labels(worker, "ListItem.Label")["ListItem.Label"] == wanted:
-            return True
-        kdev("action", "down")
-        return False
-    wait_for(focused, 15, "%s focused" % wanted, interval=0.4)
-
-
 def test_a_synced_movie_goes_into_a_playlist_of_videos_only(worker, kdev, clean):
     """Only video playlists are offered; the tick and OK put the movie in on the server."""
     _make(worker, PREFIX + "videos", "Video")
@@ -129,7 +121,7 @@ def _folder_holding(worker, url: str, wanted: str, depth: int = 0):
 
 
 def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kdev, clean):
-    """From the line's own menu: a new playlist named on the keyboard gets the album's songs
+    """From the line's "Jellybear …" menu: a new playlist named on the keyboard gets the album's songs
     in track order; the next time it shows as already holding it."""
     music, album, songs = _album(worker)
     folder = _folder_holding(worker, music, album["Name"])
@@ -139,8 +131,8 @@ def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kde
     try:
         open_folder(worker, kdev, folder)
         gui_idle(worker)
-        _focus_label(worker, kdev, album["Name"])
-        choose(worker, kdev, context_menu(worker, entry), entry)
+        open_title_menu(worker, kdev, album["Name"])
+        pick_in_dialog(worker, entry)
         pick_in_dialog(worker, label(worker, PLAYLIST_NEW))
         _ok_multiselect(worker, kdev)
         _type(worker, name)
@@ -156,8 +148,8 @@ def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kde
         assert name not in [i["Name"] for i in theirs.get("Items") or []]
 
         gui_idle(worker)
-        _focus_label(worker, kdev, album["Name"])
-        choose(worker, kdev, context_menu(worker, entry), entry)
+        open_title_menu(worker, kdev, album["Name"])
+        pick_in_dialog(worker, entry)
         marked = label(worker, PLAYLIST_ALREADY).format(name=name)
         assert marked in _dialog_labels(worker)
     finally:
@@ -174,8 +166,7 @@ def test_a_season_line_has_no_playlist_entry(worker, kdev):
     try:
         open_folder(worker, kdev, show["file"])
         gui_idle(worker)
-        _focus_label(worker, kdev, seasons[0]["label"])
-        found = context_menu(worker)
-        assert label(worker, PLAYLIST_ADD) not in found
+        assert label(worker, PLAYLIST_ADD) not in open_title_menu(worker, kdev,
+                                                                  seasons[0]["label"])
     finally:
         close_dialogs(kdev, worker)

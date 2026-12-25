@@ -8,7 +8,10 @@ import time
 import pytest
 
 import kdev_helpers
-from kdev_helpers import OURS, connections, log_offset, log_since, wait_for
+from kdev_helpers import (OURS, _booleans, choose, connections, context_menu, dialog_labels,
+                          label, log_offset, log_since, wait_for)
+
+TITLE_ENTRY = 32190         # "Jellybear …"
 
 MIX = "Kdev Mix"
 LIST_AFTER_STOP = 3.0       # Kodi lists the plugin folder again after it leaves the player
@@ -169,3 +172,26 @@ def gui_idle(worker, timeout: float = 10) -> None:
     wait_for(idle, timeout, "Kodi idle", interval=0.2)
     time.sleep(0.5)
     wait_for(idle, timeout, "Kodi idle", interval=0.2)
+
+
+def focus_line(worker, kdev, title: str) -> None:
+    """Move the focus of the shown folder to the line ``title``."""
+    def focused():
+        if labels(worker, "ListItem.Label")["ListItem.Label"] == title:
+            return True
+        kdev("action", "down")
+        return False
+    wait_for(focused, 15, "%s focused" % title, interval=0.4)
+
+
+def open_title_menu(worker, kdev, title: str) -> list:
+    """Jellybear's own menu of a Browse line, from the last entry of Kodi's context menu:
+    its entries."""
+    focus_line(worker, kdev, title)
+    wanted = label(worker, TITLE_ENTRY)
+    entries = context_menu(worker, wanted)
+    assert list(entries)[-1:] == [wanted], (title, list(entries))
+    choose(worker, kdev, entries, wanted)
+    active = "Window.IsActive(selectdialog)"
+    wait_for(lambda: _booleans(worker, active)[active], 10, "Jellybear's menu", interval=0.1)
+    return wait_for(lambda: dialog_labels(worker), 5, "its entries", interval=0.1)

@@ -7,6 +7,7 @@ import xbmcplugin
 
 from jellybear.adapters.kodi import ipc, router
 from jellybear.app.playback_service import Resolved
+from jellybear.domain.model import ItemRef
 
 
 @pytest.fixture(autouse=True)
@@ -1441,38 +1442,29 @@ def test_song_rows_name_their_list_without_a_start():
     assert "&list=children/p&title=" in shown()[0][0]
 
 
-class _Actions:
-    def __init__(self):
-        self.added = []
-        self.deleted = []
+# the title behind a line, for the "Jellybear …" entry
 
-    def add_to_playlist(self, ref, kind):
-        self.added.append((ref, kind))
-
-    def delete(self, ref, kind):
-        self.deleted.append((ref, kind))
+@pytest.mark.parametrize("url", [
+    ROOT + "play/c1/i9", ROOT + "play/c1/episode/i9", ROOT + "browse/c1/i9",
+    ROOT + "browse/c1/i9?watched=unwatched",
+    ROOT + "?action=play_song&connection=c1&item=i9&list=children/a1&title=x"])
+def test_the_title_of_a_line(url):
+    assert router.title_of(url) == ItemRef("c1", "i9")
 
 
-def test_the_playlist_action_hands_the_line_to_the_item_actions():
-    from jellybear.domain.model import ItemRef
-    actions = _Actions()
-    query = "?action=add_to_playlist&connection=c1&item=i9&kind=album"
-    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
-    assert actions.added == [(ItemRef("c1", "i9"), "album")]
-    assert router.handle_action([ROOT, "-1", "?action=add_to_playlist&connection=c1"], -1,
-                                item_actions=lambda: actions)
-    assert len(actions.added) == 1
+@pytest.mark.parametrize("url", [
+    "", ROOT, ROOT + "?action=setup", ROOT + "playlists/c1", ROOT + "playlist/c1/p1",
+    ROOT + "show/c1/i9", ROOT + "?action=filter&connection=c1&item=i9",
+    ROOT + "?action=play_song&connection=c1", "plugin://plugin.video.other/play/c1/i9",
+    "/media/film.mkv"])
+def test_no_title_behind_other_urls(url):
+    assert router.title_of(url) is None
 
 
-def test_the_delete_action_hands_the_line_to_the_item_actions():
-    from jellybear.domain.model import ItemRef
-    actions = _Actions()
-    query = "?action=delete&connection=c1&item=i9&kind=tvshow"
-    assert router.handle_action([ROOT, "-1", query], -1, item_actions=lambda: actions)
-    assert actions.deleted == [(ItemRef("c1", "i9"), "tvshow")]
-    router.handle_action([ROOT, "-1", "?action=delete&item=i9"], -1,
-                         item_actions=lambda: actions)
-    assert len(actions.deleted) == 1
+@pytest.mark.parametrize("action", ["add_to_playlist", "delete", "mark_watched"])
+def test_the_lines_of_older_versions_are_gone(action):
+    query = "?action=%s&connection=c1&item=i9&kind=movie" % action
+    assert router.handle_action([ROOT, "-1", query], -1) is False
 
 
 # the played title's line: Kodi started by a URL alone shows what the resolved item carries

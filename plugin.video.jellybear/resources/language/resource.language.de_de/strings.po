@@ -488,6 +488,18 @@ msgctxt "#32222"
 msgid "Context menu"
 msgstr "Kontextmenü"
 
+msgctxt "#32223"
+msgid "Mark as watched"
+msgstr "Als gesehen markieren"
+
+msgctxt "#32224"
+msgid "Mark as unwatched"
+msgstr "Als ungesehen markieren"
+
+msgctxt "#32225"
+msgid "Reset resume position"
+msgstr "Position zurücksetzen"
+
 msgctxt "#32201"
 msgid "jellybear.db is from a newer version. Please delete the file or update Jellybear."
 msgstr "jellybear.db ist von einer neueren Version. Bitte die Datei löschen oder Jellybear aktualisieren."

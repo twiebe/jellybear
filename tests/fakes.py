@@ -228,6 +228,11 @@ class FakeMediaServer:
         self._call("user_data", item_id)
         return dto.to_user_data(self.user_datas.get(item_id, {}))
 
+    def menu_state(self, item_id: str):
+        self._call("menu_state", item_id)
+        return (dto.to_user_data(self.user_datas.get(item_id, {})),
+                self.targets.get(item_id, ("Title", False, 0))[1])
+
     def set_user_data(self, item_id: str, position_ticks: int,
                       played: Optional[bool] = None) -> None:
         self._call("set_user_data", item_id, position_ticks, played)
@@ -750,6 +755,9 @@ class FakeUi:
 
     def gone(self) -> None:
         self.calls.append(("gone",))
+
+    def refresh(self) -> None:
+        self.calls.append(("refresh",))
 
     def input(self, heading: str, default: str = "", hidden: bool = False) -> str:
         self.calls.append(("input", heading, default, hidden))

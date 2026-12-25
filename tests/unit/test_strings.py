@@ -117,9 +117,7 @@ def test_browse_text_covers_every_browse_key(monkeypatch):
     values = {"name": "Filme", "connection": "Wohnzimmer"}
     german = {key: strings.browse_text(key, values) for key in strings._BROWSE_KEYS}
     assert german == {"playlists": "Playlists", "unreachable": "Filme: Server nicht erreichbar",
-                      "with_connection": "Filme (Wohnzimmer)", "filter": "Filtern …",
-                      "add_to_playlist": "Zu Playlist hinzufügen …",
-                      "delete": "Vom Server löschen …"}
+                      "with_connection": "Filme (Wohnzimmer)", "filter": "Filtern …"}
 
 
 def test_the_plugin_labels_browse_in_the_users_language(monkeypatch):

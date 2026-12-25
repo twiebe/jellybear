@@ -55,9 +55,17 @@ def test_addon_xml_has_the_context_item():
     assert "plugin://plugin.video.jellybear/" in visible
     for kind in ("movie", "tvshow", "season", "episode", "musicvideo", "song", "album"):
         assert "ListItem.DBTYPE,%s)" % kind in visible
-    # not on browse entries (no library id); a library album has no path to tell it by
-    assert visible.startswith("!String.IsEmpty(ListItem.DBID) + [")
-    assert visible.endswith("| String.IsEqual(ListItem.DBTYPE,album)]")
+    library, browse = visible[1:-1].split("] | [", 1)
+    # a library album has no path to tell it by
+    assert library.startswith("!String.IsEmpty(ListItem.DBID) + [")
+    assert library.endswith("| String.IsEqual(ListItem.DBTYPE,album)]")
+    # Browse lines have no library id. A title's URL and its kind: the root's libraries and
+    # playlists, plain folders, artists and collections have none of these kinds
+    for start in ("play/", "browse/", "?action=play_song"):
+        assert "FileNameAndPath,plugin://plugin.video.jellybear/%s)" % start in browse
+    for kind in ("movie", "tvshow", "season", "episode", "musicvideo", "video", "song", "album"):
+        assert "ListItem.DBTYPE,%s)" % kind in browse
+    assert visible.count("[") == visible.count("]")
     assert (ADDON / "context.py").is_file()
 
 

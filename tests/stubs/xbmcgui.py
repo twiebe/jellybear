@@ -194,6 +194,9 @@ class ListItem:
     def setPath(self, path):
         self.path = path
 
+    def getPath(self):
+        return self.path
+
     def select(self, selected):
         self.selected = bool(selected)
 

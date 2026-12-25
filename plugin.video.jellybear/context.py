@@ -1,4 +1,4 @@
-"""Jellybear context menu entry: favourite and metadata refresh."""
+"""The "Jellybear …" entry of Kodi's context menu, on library titles and Browse lines."""
 import os
 import sys
 

@@ -15,7 +15,8 @@ import sys
 
 import pytest
 
-from browse_helpers import browse_url, cid_of_tester, gui_idle, labels, open_folder
+from browse_helpers import (browse_url, cid_of_tester, gui_idle, labels, open_folder,
+                            open_title_menu)
 from kdev_helpers import (_booleans, choose, close_dialogs, confirm_yes, context_menu,
                           focus_in_videos, label, library_filter, ours, pick_in_dialog,
                           restart_kodi, wait_for)
@@ -160,14 +161,8 @@ def test_a_browse_series_is_deleted_with_its_episodes(worker, kdev, may_delete, 
     try:
         open_folder(worker, kdev, folder)
         gui_idle(worker)
-
-        def focused():
-            if labels(worker, "ListItem.Label")["ListItem.Label"] == GONE_SHOW:
-                return True
-            kdev("action", "down")
-            return False
-        wait_for(focused, 15, "series focused", interval=0.4)
-        choose(worker, kdev, context_menu(worker, entry), entry)
+        open_title_menu(worker, kdev, GONE_SHOW)
+        pick_in_dialog(worker, entry)
         active = "Window.IsActive(yesnodialog)"
         wait_for(lambda: _booleans(worker, active)[active], 10, "question", interval=0.3)
         text = labels(worker, "Control.GetLabel(9)")["Control.GetLabel(9)"]

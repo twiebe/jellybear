@@ -45,6 +45,11 @@ class MediaServer(Protocol):
         """The server's clock from the last answer (its Date header), UTC; None before one."""
 
     def user_data(self, item_id: str) -> UserData: ...
+
+    def menu_state(self, item_id: str) -> Tuple[UserData, bool]:
+        """What the context menu shows, in one call: the play state and favourite, and
+        whether this user may delete the title. ServerRefused 404 for one that is gone."""
+
     def set_user_data(self, item_id: str, position_ticks: int,
                       played: Optional[bool] = None) -> None: ...
     def unmark_played(self, item_id: str) -> None: ...

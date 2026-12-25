@@ -136,6 +136,10 @@ DELETE_FAILED = 32219
 DELETE_SETTING = 32220
 DELETE_SETTING_HELP = 32221
 CONTEXT_CATEGORY = 32222
+# the play state of a Browse title (32223-32225), entries of its menu
+MARK_WATCHED = 32223
+MARK_UNWATCHED = 32224
+RESET_RESUME = 32225
 
 # jellybear.db the service and the plugin cannot use
 MAPPING_NEWER = 32201
@@ -202,8 +206,7 @@ MYSQL_MUSIC = 32325             # music off
 _SYNC_KEYS = {"sync_progress": SYNC_PROGRESS}
 # browse_view.TEXT keys
 _BROWSE_KEYS = {"playlists": BROWSE_PLAYLISTS, "unreachable": BROWSE_UNREACHABLE,
-                "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY,
-                "add_to_playlist": PLAYLIST_ADD, "delete": DELETE_ENTRY}
+                "with_connection": BROWSE_WITH_CONNECTION, "filter": FILTER_ENTRY}
 
 
 def get(string_id: int) -> str:

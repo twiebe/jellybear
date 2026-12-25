@@ -170,14 +170,6 @@ def test_no_ids_no_people_leave_no_keys():
     assert not {"uniqueids", "cast", "director", "writer", "tag", "trailer"} & set(info)
 
 
-def test_the_right_to_delete_rides_in_the_info_only_when_the_server_says_true():
-    raw = items("browse_movies.json")[0]
-    assert "can_delete" not in to_entry(raw, "c1", ART).info
-    for value, expected in ((True, True), (False, None), ("true", None)):
-        raw["CanDelete"] = value
-        assert to_entry(raw, "c1", ART).info.get("can_delete") is expected
-
-
 def test_playlist_entry_carries_its_media_type():
     kinds = [to_entry(raw, "c1", ART).properties.get("jb_media_type")
              for raw in items("browse_playlists.json")]
