@@ -1,10 +1,10 @@
-"""The "Jellybear …" context menu of a title: favourite, metadata refresh, adding it to
-playlists and deleting it on the server; the last two also from a Browse line's own menu,
-which changes the title's play state on the server too."""
+"""The "Jellybear …" context menu of a title, of Kodi's library or of a Browse folder: play
+state (Browse only, Kodi's own entries work in the library), adding it to playlists,
+favourite, deleting it on the server and metadata refresh (library only)."""
 from __future__ import annotations
 
 import sqlite3
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Tuple
 
 from .. import log, strings
 from ..adapters.kodi import ipc
@@ -33,23 +33,12 @@ class ItemActions:
     def menu(self, kodi_type: str, kodi_id: int) -> None:
         """The menu of a library title (``kodi_type`` as Kodi's DBTYPE)."""
         self._guarded(lambda: self._lookup(kodi_type, kodi_id),
-                      lambda api, ref: self._menu(api, ref, kodi_type))
+                      lambda api, ref: self._menu(api, ref, kodi_type, in_library=True))
 
-    def add_to_playlist(self, ref: ItemRef, kodi_type: str) -> None:
-        """Straight to the playlists, for a Browse line: it carries its server id."""
-        self._guarded(lambda: ref, lambda api, ref: self._add_to_playlist(api, ref, kodi_type))
-
-    def delete(self, ref: ItemRef, kodi_type: str) -> None:
-        """Straight to the question, for a Browse line."""
-        self._guarded(lambda: ref, lambda api, ref: self._delete(api, ref, kodi_type))
-
-    def mark(self, ref: ItemRef, watched: bool) -> None:
-        """Watched or unwatched, both without a resume point as in Kodi, for a Browse line."""
-        self._guarded(lambda: ref, lambda api, ref: self._play_state(api, ref, watched))
-
-    def reset_resume(self, ref: ItemRef) -> None:
-        """The resume point to 0, the watched mark as it is, for a Browse line."""
-        self._guarded(lambda: ref, lambda api, ref: self._play_state(api, ref, None))
+    def browse_menu(self, ref: ItemRef, kodi_type: str) -> None:
+        """The menu of a line in a Browse folder: it carries its server id."""
+        self._guarded(lambda: ref,
+                      lambda api, ref: self._menu(api, ref, kodi_type, in_library=False))
 
     def _guarded(self, find: Callable[[], Optional[ItemRef]],
                  act: Callable[[MediaServer, ItemRef], None]) -> None:
@@ -72,26 +61,28 @@ class ItemActions:
             _LOG.warning("context menu failed: %s", exc)
             self._ui.notify(strings.get(strings.TRY_AGAIN))
 
-    def _menu(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
-        favorite = api.user_data(ref.item_id).favorite
-        options: List[str] = []
-        actions: List[Callable[[], None]] = []
-        if playlists.media_of(kodi_type):
-            options.append(strings.get(strings.PLAYLIST_ADD))
-            actions.append(lambda: self._add_to_playlist(api, ref, kodi_type))
-        options.append(strings.get(strings.FAVORITE_REMOVE if favorite
-                                   else strings.FAVORITE_ADD))
-        actions.append(lambda: self._favorite(api, ref, not favorite))
+    def _menu(self, api: MediaServer, ref: ItemRef, kodi_type: str, in_library: bool) -> None:
+        state, can_delete = api.menu_state(ref.item_id)
+        entries: List[Tuple[int, Callable[[], None]]] = []
+        media = playlists.media_of(kodi_type)
+        if media == playlists.VIDEO and not in_library:
+            entries.append((strings.MARK_UNWATCHED if state.played else strings.MARK_WATCHED,
+                            lambda: self._play_state(api, ref, not state.played)))
+            if state.position_seconds > 0:
+                entries.append((strings.RESET_RESUME, lambda: self._play_state(api, ref, None)))
+        if media:
+            entries.append((strings.PLAYLIST_ADD,
+                            lambda: self._add_to_playlist(api, ref, kodi_type)))
+        entries.append((strings.FAVORITE_REMOVE if state.favorite else strings.FAVORITE_ADD,
+                        lambda: self._favorite(api, ref, not state.favorite)))
         # only what the server lets this user delete: no entry that ends in a refusal
-        if (deleting.offered(kodi_type) and self._offer_delete()
-                and api.delete_target(ref.item_id).can_delete):
-            options.append(strings.get(strings.DELETE_ENTRY))
-            actions.append(lambda: self._delete(api, ref, kodi_type))
-        options.append(strings.get(strings.REFRESH))
-        actions.append(lambda: self._refresh(api, ref))
-        pick = self._ui.select(strings.get(strings.TITLE), options)
-        if 0 <= pick < len(actions):
-            actions[pick]()
+        if can_delete and deleting.offered(kodi_type) and self._offer_delete():
+            entries.append((strings.DELETE_ENTRY, lambda: self._delete(api, ref, kodi_type)))
+        if in_library:      # it rewrites the Kodi rows; Browse lists what the server has
+            entries.append((strings.REFRESH, lambda: self._refresh(api, ref)))
+        pick = self._ui.select(strings.get(strings.TITLE), [strings.get(i) for i, _ in entries])
+        if 0 <= pick < len(entries):
+            entries[pick][1]()
 
     def _add_to_playlist(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
         """Pick playlists of the title's media type, or a new one, and add it to each that
@@ -186,6 +177,9 @@ class ItemActions:
         self._ui.notify(strings.text(strings.DELETED, name=target.title))
 
     def _play_state(self, api: MediaServer, ref: ItemRef, played: Optional[bool]) -> None:
+        """Watched or unwatched, both without a resume point as in Kodi; None resets only the
+        resume point. Kodi's own entries write only Kodi's database and announce nothing for
+        a title without a library row, so the server never learns of them."""
         try:
             sent = send_play_state(api, ref.item_id, played,
                                    lambda: api.user_data(ref.item_id).played)

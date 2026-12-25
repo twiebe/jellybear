@@ -374,6 +374,23 @@ def test_child_ids_of_an_album_in_track_order(api, fake):
     assert params["sortBy"] == "ParentIndexNumber,IndexNumber,SortName"
 
 
+def test_menu_state_takes_one_light_call(api, fake):
+    fake.answer("/Items", {"Items": [{"Id": "M1", "CanDelete": True, "UserData": {
+        "Played": True, "IsFavorite": True, "PlaybackPositionTicks": 600000000}}]})
+    state, can_delete = api.menu_state("M1")
+    assert (state.played, state.favorite, state.position_seconds) == (True, True, 60.0)
+    assert can_delete is True
+    (call,) = fake.calls
+    assert (call.params["ids"], call.params["fields"]) == ("M1", "CanDelete")
+
+
+def test_menu_state_of_a_title_the_server_no_longer_has(api, fake):
+    fake.answer("/Items", {"Items": []})
+    with pytest.raises(ServerRefused) as error:
+        api.menu_state("M1")
+    assert error.value.status == 404
+
+
 def test_delete_target_names_an_episode_with_its_series(api, fake):
     fake.answer("/Items/E1", {"Name": "Pilot", "Type": "Episode", "SeriesName": "Kdev Show",
                               "CanDelete": True, "IsFolder": False, "RecursiveItemCount": 9})

@@ -1,5 +1,6 @@
-"""The play state entries of a Browse title end to end in a kodi-dev worker: mark as watched
-or unwatched and reset the resume point, on the server and in the list on screen.
+"""The "Jellybear …" menu of a Browse title end to end in a kodi-dev worker: what it offers
+per kind; mark as watched or unwatched and reset the resume point, on the server and in the
+list on screen.
 
 Run on one worker at a time (``KDEV_INSTANCE``), seeded with
 ``tools/kdev_seed.py --add "tester:Movies,Shows=browse,Music=browse"``.
@@ -8,14 +9,16 @@ import time
 
 import pytest
 
-from browse_helpers import (browse_url, cid_of_tester, directory, from_the_start, gui_idle,
-                            gui_items, item_id, labels, open_folder, wait_shown)
-from kdev_helpers import (OURS, _booleans, choose, close_dialogs, context_menu, label, play,
-                          read_db, seek, stop, wait_for)
+from browse_helpers import (TITLE_ENTRY, browse_url, cid_of_tester, directory, focus_line,
+                            from_the_start, gui_idle, gui_items, item_id, labels, open_folder,
+                            open_title_menu, wait_shown)
+from kdev_helpers import (OURS, _booleans, close_dialogs, context_menu, label, pick_in_dialog,
+                          play, read_db, seek, stop, wait_for)
 
 pytestmark = pytest.mark.kdev
 
 MARK_WATCHED, MARK_UNWATCHED, RESET_RESUME = 32223, 32224, 32225
+FAVORITE_ADD, FAVORITE_REMOVE, PLAYLIST_ADD = 32191, 32192, 32203
 KODI_RESET = "Reset resume position"        # Kodi's 38209; kdev workers run en_gb
 NAME, TITLE = "Kdev Show Second", "Second"
 SCAN_SECONDS = 4
@@ -65,21 +68,23 @@ def _settled(worker) -> None:
     gui_idle(worker)
 
 
-def _menu(worker, kdev, wanted: str) -> dict:
-    """The context menu of Second."""
-    def focused():
-        if labels(worker, "ListItem.Label")["ListItem.Label"] == TITLE:
-            return True
-        kdev("action", "down")
-        return False
+def _menu(worker, kdev) -> list:
+    """Jellybear's menu of Second."""
     _settled(worker)
-    wait_for(focused, 10, "%s focused" % TITLE, interval=0.5)
-    return context_menu(worker, wanted)
+    return open_title_menu(worker, kdev, TITLE)
 
 
 def _pick(worker, kdev, string_id: int) -> None:
-    wanted = label(worker, string_id)
-    choose(worker, kdev, _menu(worker, kdev, wanted), wanted)
+    _menu(worker, kdev)
+    pick_in_dialog(worker, label(worker, string_id))
+
+
+def _kodi_offers_a_reset(worker, kdev) -> bool:
+    _settled(worker)
+    focus_line(worker, kdev, TITLE)
+    offered = KODI_RESET in context_menu(worker, label(worker, TITLE_ENTRY))
+    worker.rpc("Input.Back")
+    return offered
 
 
 def _server(worker, played: bool, seconds: int) -> None:
@@ -97,15 +102,68 @@ def _shown(worker, overlay: str, percent: str) -> None:
     assert gui_items(worker, *expected)[TITLE] == expected
 
 
+def _walk(worker, url: str, kind: str, depth: int = 0):
+    """(folder url, title) of the first line of Kodi media type ``kind`` below ``url``.
+    Kodi's JSON-RPC names a season "unknown"."""
+    entries = directory(worker, url)
+    hit = next((e for e in entries if e.get("type") == kind.replace("season", "unknown")), None)
+    if hit:
+        return url, hit["label"]
+    for entry in entries if depth < 3 else ():
+        found = entry["filetype"] == "directory" and _walk(worker, entry["file"], kind, depth + 1)
+        if found:
+            return found
+    return None
+
+
+@pytest.mark.parametrize("library, kind, wanted", [
+    ("Shows", "tvshow", [FAVORITE_ADD]), ("Shows", "season", [FAVORITE_ADD]),
+    ("Shows", "episode", [MARK_WATCHED, PLAYLIST_ADD, FAVORITE_ADD]),
+    ("Music", "album", [PLAYLIST_ADD, FAVORITE_ADD]),
+    ("Music", "song", [PLAYLIST_ADD, FAVORITE_ADD])])
+def test_what_each_kind_offers(worker, kdev, season, library, kind, wanted):
+    """tester may not delete here. The entry is the last one of Kodi's menu."""
+    root = browse_url(cid_of_tester(worker), worker.seed["libraries"][library])
+    folder, title = (season, TITLE) if kind == "episode" else _walk(worker, root, kind)
+    open_folder(worker, kdev, folder)
+    _settled(worker)
+    assert open_title_menu(worker, kdev, title) == [label(worker, i) for i in wanted]
+
+
+def test_no_entry_on_libraries_and_artists(worker, kdev, season):
+    cid = cid_of_tester(worker)
+    music = browse_url(cid, worker.seed["libraries"]["Music"])
+    for folder, title in ((OURS, "Shows"), _walk(worker, music, "artist")):
+        open_folder(worker, kdev, folder)
+        _settled(worker)
+        focus_line(worker, kdev, title)
+        entries = context_menu(worker)
+        assert entries and label(worker, TITLE_ENTRY) not in entries, title
+        close_dialogs(kdev, worker)
+
+
+def test_a_favourite_from_the_menu(worker, kdev, season):
+    path = "/UserFavoriteItems/%s?userId=%s" % (item_id(worker, NAME), worker.user_id)
+    worker.jf("DELETE", path)
+    open_folder(worker, kdev, season)
+    try:
+        _pick(worker, kdev, FAVORITE_ADD)
+        wait_for(lambda: worker.jf("GET", "/UserItems/%s/UserData?userId=%s" % (
+            item_id(worker, NAME), worker.user_id))["IsFavorite"], 5, "favourite on the server")
+        assert label(worker, FAVORITE_REMOVE) in _menu(worker, kdev)
+    finally:
+        worker.jf("DELETE", path)
+
+
 def test_a_resume_point_set_elsewhere_is_reset(worker, kdev, season):
     _open_with_a_point(worker, kdev, season)
     _pick(worker, kdev, RESET_RESUME)
     _server(worker, False, 0)
     _shown(worker, UNSEEN, "0")
-    entries = _menu(worker, kdev, label(worker, MARK_WATCHED))
-    assert label(worker, MARK_WATCHED) in entries
+    assert not _kodi_offers_a_reset(worker, kdev)
+    entries = _menu(worker, kdev)
+    assert entries[0] == label(worker, MARK_WATCHED)
     assert label(worker, RESET_RESUME) not in entries       # nothing left to reset
-    assert KODI_RESET not in entries
 
 
 def test_a_reset_keeps_the_watched_mark(worker, kdev, season):
@@ -144,7 +202,7 @@ def test_kodis_own_bookmark_does_not_bring_the_point_back(worker, kdev, season, 
     _server(worker, False, 0)
     _shown(worker, UNSEEN, "0")
     assert _bookmarks(worker)
-    assert KODI_RESET not in _menu(worker, kdev, label(worker, MARK_WATCHED))
+    assert not _kodi_offers_a_reset(worker, kdev)
 
 
 def test_a_lost_server_says_so_and_keeps_the_state(worker, kdev, via_faultproxy, season):

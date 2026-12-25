@@ -489,15 +489,15 @@ msgid "Context menu"
 msgstr ""
 
 msgctxt "#32223"
-msgid "Mark as watched on server"
+msgid "Mark as watched"
 msgstr ""
 
 msgctxt "#32224"
-msgid "Mark as unwatched on server"
+msgid "Mark as unwatched"
 msgstr ""
 
 msgctxt "#32225"
-msgid "Reset resume position on server"
+msgid "Reset resume position"
 msgstr ""
 
 msgctxt "#32201"

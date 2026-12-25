@@ -17,18 +17,12 @@ from jellybear.domain.addon import PLUGIN_URL
 from jellybear.domain.browse import BrowseEntry, Listing
 from jellybear.domain.browse_filter import Offer, to_query
 from jellybear.domain.model import ItemRef
-from jellybear.domain import deleting
-from jellybear.domain.playlists import VIDEO, media_of
 from jellybear.ports.player import PlaybackListener
 
 _LOG = log.get("browse_view")
 BASE = PLUGIN_URL
 PLAY_SONG_ACTION = "play_song"
 FILTER_ACTION = "filter"
-PLAYLIST_ACTION = "add_to_playlist"
-DELETE_ACTION = "delete"
-WATCHED_ACTION, UNWATCHED_ACTION = "mark_watched", "mark_unwatched"
-RESET_ACTION = "reset_resume"
 SORTS = ("SORT_METHOD_UNSORTED", "SORT_METHOD_LABEL_IGNORE_THE", "SORT_METHOD_VIDEO_YEAR",
          "SORT_METHOD_DATEADDED", "SORT_METHOD_VIDEO_RATING", "SORT_METHOD_VIDEO_RUNTIME",
          "SORT_METHOD_LASTPLAYED", "SORT_METHOD_PLAYCOUNT")
@@ -161,16 +155,11 @@ def list_item(entry: BrowseEntry, song_list: Optional[str] = None,
 def items_of(entries: Iterable[BrowseEntry], song_list: Optional[str] = None,
              owned: Container[str] = ()) -> List[Tuple[str, xbmcgui.ListItem, bool]]:
     """(url, list item, is folder) of each entry; one Kodi refuses is skipped and logged."""
-    return [row for _, row in _rows(entries, song_list, owned)]
-
-
-def _rows(entries: Iterable[BrowseEntry], song_list: Optional[str], owned: Container[str] = ()
-          ) -> List[Tuple[BrowseEntry, Tuple[str, xbmcgui.ListItem, bool]]]:
     out = []
     for entry in entries:
         try:
             item = list_item(entry, song_list, owned)
-            out.append((entry, (_row_url(entry, song_list, owned), item, entry.folder)))
+            out.append((_row_url(entry, song_list, owned), item, entry.folder))
         except Exception as error:      # one odd entry never costs the folder
             _LOG.warning("skipped browse entry %s: %s", entry.item_id, type(error).__name__)
     return out
@@ -182,68 +171,24 @@ def filter_url(offer: Offer) -> str:
                                    "query": to_query(offer.chosen)})
 
 
-def playlist_url(entry: BrowseEntry) -> str:
-    """The plugin call that adds a line to playlists; "" for a line that cannot go into one
-    (a folder other than an album, a season, a show)."""
-    if not entry.item_id or media_of(entry.media) is None:
-        return ""
-    return BASE + "?" + urlencode({"action": PLAYLIST_ACTION, "connection": entry.connection_id,
-                                   "item": entry.item_id, "kind": entry.media})
-
-
-def delete_url(entry: BrowseEntry) -> str:
-    """The plugin call that deletes a line on the server; "" unless the server lets this
-    user delete it."""
-    if not (entry.item_id and entry.info.get("can_delete") and deleting.offered(entry.media)):
-        return ""
-    return BASE + "?" + urlencode({"action": DELETE_ACTION, "connection": entry.connection_id,
-                                   "item": entry.item_id, "kind": entry.media})
-
-
-def play_state_urls(entry: BrowseEntry) -> List[Tuple[str, str]]:
-    """(action, plugin call) of the play state changes that fit a video title. Kodi's own
-    entries write only Kodi's database and announce nothing for a title without a library
-    row, so the server never learns of them."""
-    if entry.folder or not entry.item_id or media_of(entry.media) != VIDEO:
-        return []
-    actions = [UNWATCHED_ACTION if entry.info.get("playcount") else WATCHED_ACTION]
-    if entry.resume[0] > 0:
-        actions.append(RESET_ACTION)
-    return [(action, BASE + "?" + urlencode({
-        "action": action, "connection": entry.connection_id, "item": entry.item_id,
-        "kind": entry.media})) for action in actions]
-
-
 def show(handle: int, listing: Listing, page_url: str = "",
          text: Callable[[str, dict], str] = strings.browse_text,
-         offer: Optional[Offer] = None, offer_delete: bool = False,
-         owned: Container[str] = ()) -> None:
+         offer: Optional[Offer] = None, owned: Container[str] = ()) -> None:
     """``offer``: the folder filters itself (docs/browse-filter.md): container properties
-    for skins and a context menu entry on every line for the rest. ``offer_delete``: the
-    user's setting for "Delete from server …"."""
+    for skins and a context menu entry on every line for the rest. What a title itself offers
+    is behind the add-on's "Jellybear …" entry (addon.xml, context_menu.py)."""
     xbmcplugin.setContent(handle, listing.content)
     if listing.title:
         xbmcplugin.setPluginCategory(handle, listing.title)
     for name in SORTS:
         xbmcplugin.addSortMethod(handle, getattr(xbmcplugin, name))
-    rows = _rows(listing.entries, list_path_of(page_url), owned)
-    items = [row for _, row in rows]
-    menu = []
+    items = items_of(listing.entries, list_path_of(page_url), owned)
     if offer is not None:
         for key, value in offer.properties().items():
             xbmcplugin.setProperty(handle, key, value)
         menu = [(text("filter", {}), "RunPlugin(%s)" % filter_url(offer))]
-    for entry, (_, item, _) in rows:
-        add = playlist_url(entry)
-        lines = menu + [(text(action, {}), "RunPlugin(%s)" % call)
-                        for action, call in play_state_urls(entry)]
-        if add:
-            lines.append((text("add_to_playlist", {}), "RunPlugin(%s)" % add))
-        gone = delete_url(entry) if offer_delete else ""
-        if gone:
-            lines.append((text("delete", {}), "RunPlugin(%s)" % gone))
-        if lines:
-            item.addContextMenuItems(lines)
+        for _, item, _ in items:
+            item.addContextMenuItems(menu)
     xbmcplugin.addDirectoryItems(handle, items, len(items))
     xbmcplugin.endOfDirectory(handle, True, cacheToDisc=False)
 

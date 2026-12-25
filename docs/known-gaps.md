@@ -120,11 +120,14 @@ What Jellybear does not do yet, or does differently from what you might expect.
   its own.
 - Browse: Kodi's own "Mark as watched", "Mark as unwatched" and "Reset resume position" do not
   reach the server for a Browse title, so the list shows the old state again. Kodi changes
-  only its own database for a title outside its library and tells no add-on. Use the entries
-  that end in "on server"; Kodi's cannot be hidden. They are on videos only, not on seasons,
-  shows or songs, and a change made while the server is unreachable is not kept for later.
+  only its own database for a title outside its library and tells no add-on. Use the ones
+  behind "Jellybear …"; Kodi's cannot be hidden. They are there for videos only, not for
+  seasons, shows or songs, and a change made while the server is unreachable is not kept for
+  later.
 - Browse: a user the server does not let change play states cannot mark a title watched or
   reset the resume point of a watched one from the list; a dialog says so.
+- Browse: artists and collections have no "Jellybear …" entry, and no title there has "Refresh
+  metadata".
 - Browse: Kodi keeps its own bookmark rows for the plugin URLs it plays, and does not clean
   them.
 - Browse: on a box without a music database the library dialog still offers Sync for music.
