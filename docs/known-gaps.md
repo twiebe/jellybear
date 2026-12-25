@@ -11,6 +11,9 @@ What Jellybear does not do yet, or does differently from what you might expect.
   progress); switched back to Sync it syncs from scratch.
 - If `userdata/Database` holds a leftover `MyVideos` file newer than the one Kodi uses (e.g.
   a 151 on a Kodi that runs 150), Jellybear can pick the leftover one.
+- A film split into several files (`-cd1`, `-cd2`) plays its first file only. Kodi 22 can play
+  them as one, but only if the library entry itself lists all files; Kodi 21 cannot open such
+  an entry.
 - A favourite that holds a 0.3.0 play URL still plays, but Kodi keeps its resume point and
   watched mark apart from the library title.
 - Going back to 0.3.0 after 0.3.1 is not supported: 0.3.0 does not know the new play URLs
