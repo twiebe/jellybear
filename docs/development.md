@@ -65,8 +65,8 @@ so the seed reaches Jellyfin, removes Kodi, seeds as listed above, stops when th
 marks Nightcity's tour done, starts Kodi and runs the file. Output and kodi.log go to
 `kdev-out/`.
 
-`tools/kdev_full.sh [PYTEST ARGS]` runs every file: it starts both Kodis first, then a Kodi 21
-and a Kodi 22 lane side by side (workers -0, onboarding on -2), about 20 min; a summary lands in
+`tools/kdev_full.sh [PYTEST ARGS]` runs every file on three workers per Kodi version (-0, -1,
+-2, onboarding on -2), about 15 min; under that load a test may time out and pass on its own. A summary lands in
 `kdev-out/full-DATE/summary.txt`.
 
 The workers run Nightcity from its live checkout. When that skin shows its tour at start,
