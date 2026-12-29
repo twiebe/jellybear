@@ -260,6 +260,11 @@ class FakeMediaServer:
         self.lists[new] = (name, media_type, [])
         return new
 
+    def remove_from_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        self._call("remove_from_playlist", playlist_id, tuple(item_ids))
+        ids = self.lists[playlist_id][2]
+        ids[:] = [i for i in ids if i not in item_ids]
+
     def add_to_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
         self._call("add_to_playlist", playlist_id, tuple(item_ids))
         if playlist_id in self.locked:
@@ -749,8 +754,9 @@ class FakeUi:
         assert answer not in disabled, "picked a disabled entry"
         return answer
 
-    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
-        self.calls.append(("multiselect", heading, list(options)))
+    def multiselect(self, heading: str, options: Sequence[str],
+                    preselect: Sequence[int] = ()) -> Optional[List[int]]:
+        self.calls.append(("multiselect", heading, list(options), list(preselect)))
         return self.multiselects.pop(0) if self.multiselects else None
 
     def gone(self) -> None:

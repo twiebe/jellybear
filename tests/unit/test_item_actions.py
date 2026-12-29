@@ -64,11 +64,11 @@ def test_favorite_label_follows_the_server_state():
     rig = Rig()
     rig.menu()
     assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [
-        str(strings.PLAYLIST_ADD), str(strings.FAVORITE_ADD), str(strings.REFRESH)])
+        str(strings.PLAYLIST_ENTRY), str(strings.FAVORITE_ADD), str(strings.REFRESH)])
     rig = Rig()
     rig.server.user_datas["m1"] = {"IsFavorite": True}
     rig.menu()
-    assert rig.ui.of("select")[0][2] == [str(strings.PLAYLIST_ADD), str(strings.FAVORITE_REMOVE),
+    assert rig.ui.of("select")[0][2] == [str(strings.PLAYLIST_ENTRY), str(strings.FAVORITE_REMOVE),
                                          str(strings.REFRESH)]
 
 
@@ -177,7 +177,7 @@ def test_a_failed_lookup_says_to_try_again():
         assert rig.server.calls == [] and rig.sent == []
 
 
-# add to playlist
+# the playlists of a title
 
 NEW = 0
 
@@ -197,7 +197,7 @@ def test_no_playlist_entry_for_shows_and_seasons(kind):
     """A show or season would go in as today's episodes and never grow."""
     rig = Rig()
     rig.menu(kind)
-    assert str(strings.PLAYLIST_ADD) not in rig.ui.of("select")[0][2]
+    assert str(strings.PLAYLIST_ENTRY) not in rig.ui.of("select")[0][2]
 
 
 def test_only_playlists_of_the_media_type_are_offered_by_name():
@@ -217,20 +217,88 @@ def test_adds_to_every_ticked_playlist_and_tells_once():
     rig.menu()
     assert rig.server.lists["p_a"][2] == ["m1"] and rig.server.lists["p_c"][2] == ["m1"]
     assert rig.server.lists["p_b"][2] == ["x"]
-    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_MANY))]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_CHANGED_MANY))]
     assert rig.sent == [{"op": "browse_drop", "connection_id": "c1"}]
 
 
-def test_a_playlist_that_holds_it_is_marked_and_skipped():
+def ticked(rig):
+    return rig.ui.of("multiselect")[0][3]
+
+
+def changes(rig):
+    return [c for c in rig.server.calls if c[0] in ("add_to_playlist", "remove_from_playlist",
+                                                    "create_playlist")]
+
+
+def test_playlists_that_hold_it_are_ticked_and_left_so_nothing_happens():
     rig = Rig()
     lists(rig, a=("Video", ["m1"]), b=("Video", []))
     rig.ui.selects = [PLAYLIST]
     rig.ui.multiselects = [[1]]
     rig.menu()
-    assert labels(rig)[1] == str(strings.PLAYLIST_ALREADY)
-    assert not [c for c in rig.server.calls if c[0] == "add_to_playlist"]
-    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_HAD_IT))]
-    assert rig.sent == []
+    assert labels(rig)[1:] == ["a", "b"] and ticked(rig) == [1]
+    assert changes(rig) == [] and rig.ui.of("notify") == [] and rig.sent == []
+
+
+def test_a_tick_taken_away_removes_it():
+    rig = Rig()
+    lists(rig, a=("Video", ["x", "m1", "m1"]), b=("Video", ["m1"]))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[2]]
+    rig.menu()
+    assert rig.server.lists["p_a"][2] == ["x"] and rig.server.lists["p_b"][2] == ["m1"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_REMOVED_ONE))]
+    assert rig.sent == [{"op": "browse_drop", "connection_id": "c1"}]
+    assert rig.ui.of("refresh") == []       # Kodi's library does not list playlists
+
+
+def test_no_tick_left_removes_it_everywhere_and_back_nowhere():
+    for picks, left in (([], []), (None, ["m1"])):
+        rig = Rig()
+        lists(rig, a=("Video", ["m1"]), b=("Video", ["m1"]))
+        rig.ui.selects = [PLAYLIST]
+        rig.ui.multiselects = [picks]
+        rig.menu()
+        assert rig.server.lists["p_a"][2] == left and rig.server.lists["p_b"][2] == left
+
+
+def test_adds_and_removes_in_one_go():
+    rig = Rig()
+    lists(rig, a=("Video", ["m1"]), b=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[2]]
+    rig.menu()
+    assert rig.server.lists["p_a"][2] == [] and rig.server.lists["p_b"][2] == ["m1"]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_CHANGED_MANY))]
+
+
+def test_a_browse_folder_lists_again_after_a_removal():
+    rig = Rig()
+    lists(rig, s=("Audio", ["m1"]))
+    rig.ui.multiselects = [[]]
+    rig.browse("song", strings.PLAYLIST_ENTRY)
+    assert rig.server.lists["p_s"][2] == [] and len(rig.ui.of("refresh")) == 1
+
+
+def test_a_server_lost_halfway_still_drops_the_old_listings():
+    rig = Rig()
+    lists(rig, a=("Video", []), b=("Video", ["m1"]))
+    rig.ui.selects = [PLAYLIST]
+    rig.ui.multiselects = [[1]]
+    rig.server.fail_on["remove_from_playlist"] = ConnectionLost("down")
+    rig.menu()
+    assert rig.sent == [{"op": "browse_drop", "connection_id": "c1"}]
+    assert texts(rig.ui, "ok") == [(str(strings.TITLE), str(strings.SERVER_UNREACHABLE))]
+
+
+def test_a_server_lost_while_reading_a_playlist_says_unreachable():
+    rig = Rig()
+    lists(rig, a=("Video", []))
+    rig.ui.selects = [PLAYLIST]
+    rig.server.fail_on["playlist_item_ids"] = ConnectionLost("down")
+    rig.menu()
+    assert rig.ui.of("multiselect") == []
+    assert texts(rig.ui, "ok") == [(str(strings.TITLE), str(strings.SERVER_UNREACHABLE))]
 
 
 def test_a_new_playlist_gets_the_media_type_and_the_title():
@@ -243,7 +311,7 @@ def test_a_new_playlist_gets_the_media_type_and_the_title():
     assert ("create_playlist", "Friday", "Video") in rig.server.calls
     new = next(k for k, v in rig.server.lists.items() if v[0] == "Friday")
     assert rig.server.lists[new][2] == ["m1"] and rig.server.lists["p_a"][2] == ["m1"]
-    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_MANY))]
+    assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_CHANGED_MANY))]
 
 
 def test_a_new_playlist_without_a_name_adds_nothing():
@@ -275,7 +343,8 @@ def test_an_album_goes_in_as_its_songs_without_repeats():
     rig.ui.selects = [PLAYLIST]
     rig.ui.multiselects = [[1, 2]]
     rig.menu("album")
-    assert labels(rig) == [str(strings.PLAYLIST_NEW), str(strings.PLAYLIST_ALREADY), "mix"]
+    assert labels(rig) == [str(strings.PLAYLIST_NEW), "full", str(strings.PLAYLIST_PART)]
+    assert ticked(rig) == [1]
     assert rig.server.lists["p_mix"][2] == ["s2", "s1", "s3"]
     assert rig.server.lists["p_full"][2] == ["s3", "s1", "s2"]
     assert rig.ui.of("notify") == [("notify", str(strings.PLAYLIST_ADDED_ONE))]
@@ -322,7 +391,7 @@ def test_a_browse_line_goes_into_a_playlist_without_the_mapping():
     rig = Rig()
     lists(rig, s=("Audio", []))
     rig.ui.multiselects = [[1]]
-    rig.browse("song", strings.PLAYLIST_ADD)
+    rig.browse("song", strings.PLAYLIST_ENTRY)
     assert rig.looked == []
     assert rig.server.lists["p_s"][2] == ["m1"]
 
@@ -454,16 +523,16 @@ def test_the_play_state_entries_follow_the_server(played, minutes, offered):
     deletable(rig)
     rig.browse()
     assert rig.ui.of("select")[0][1:3] == (str(strings.TITLE), [str(i) for i in offered + [
-        strings.PLAYLIST_ADD, strings.FAVORITE_ADD, strings.DELETE_ENTRY]])
+        strings.PLAYLIST_ENTRY, strings.FAVORITE_ADD, strings.DELETE_ENTRY]])
     assert rig.server.calls == [("menu_state", "m1")] and rig.looked == []     # one call
 
 
 @pytest.mark.parametrize("kind, offered", [
-    ("movie", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
-    ("episode", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
-    ("musicvideo", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
-    ("video", [UNWATCHED, RESET, strings.PLAYLIST_ADD]),
-    ("song", [strings.PLAYLIST_ADD]), ("album", [strings.PLAYLIST_ADD]),
+    ("movie", [UNWATCHED, RESET, strings.PLAYLIST_ENTRY]),
+    ("episode", [UNWATCHED, RESET, strings.PLAYLIST_ENTRY]),
+    ("musicvideo", [UNWATCHED, RESET, strings.PLAYLIST_ENTRY]),
+    ("video", [UNWATCHED, RESET, strings.PLAYLIST_ENTRY]),
+    ("song", [strings.PLAYLIST_ENTRY]), ("album", [strings.PLAYLIST_ENTRY]),
     ("season", []), ("tvshow", [])])
 def test_what_each_kind_of_a_browse_line_offers(kind, offered):
     rig = Rig()
@@ -480,7 +549,7 @@ def test_a_library_title_keeps_its_menu():
     state(rig, True)
     rig.menu()
     assert rig.ui.of("select")[0][2] == [str(i) for i in (
-        strings.PLAYLIST_ADD, strings.FAVORITE_ADD, strings.REFRESH)]
+        strings.PLAYLIST_ENTRY, strings.FAVORITE_ADD, strings.REFRESH)]
 
 
 def test_a_browse_line_without_the_right_or_the_setting_has_no_delete():

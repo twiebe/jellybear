@@ -96,8 +96,9 @@ class KodiUi:
                 return pick
             preselect = pick        # Kodi has no disabled entries: stay and ask again
 
-    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
-        picks = xbmcgui.Dialog().multiselect(heading, list(options))
+    def multiselect(self, heading: str, options: Sequence[str],
+                    preselect: Sequence[int] = ()) -> Optional[List[int]]:
+        picks = xbmcgui.Dialog().multiselect(heading, list(options), preselect=list(preselect))
         return None if picks is None else list(picks)
 
     def gone(self) -> None:

@@ -21,5 +21,9 @@ def test_fitting_keeps_the_media_type_sorted_by_name():
 def test_choice_lists_what_is_missing_once_in_order():
     pl = Playlist("1", "x", "Audio")
     got = playlists.choice(pl, ["b"], ["a", "b", "c", "a"])
-    assert got.missing == ("a", "c") and not got.holds_all
-    assert playlists.choice(pl, ["a", "b"], ["b", "a"]).holds_all
+    assert (got.missing, got.held) == (("a", "c"), ("b",))
+    assert got.holds_part and not got.holds_all
+    whole = playlists.choice(pl, ["a", "b", "a"], ["b", "a"])
+    assert whole.held == ("b", "a") and whole.holds_all and not whole.holds_part
+    none = playlists.choice(pl, [], ["a"])
+    assert not none.holds_part and not none.holds_all

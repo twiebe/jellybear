@@ -1,4 +1,4 @@
-"""Adding a title to the user's Jellyfin playlists: what can go in, and into which.
+"""A title in the user's Jellyfin playlists: what can go in, and which ones hold it.
 
 Jellyfin keeps a playlist as a list of single items. A folder added to it is copied as its
 items of that moment, so only finished sets go in: an album. A series or season is left
@@ -33,13 +33,19 @@ class Playlist:
 
 @dataclass(frozen=True)
 class Choice:
-    """One playlist in the dialog: ``missing`` the item ids it lacks, in order."""
+    """One playlist in the dialog: ``missing`` the item ids it lacks, ``held`` those it has,
+    both in order."""
     playlist: Playlist
     missing: Tuple[str, ...]
+    held: Tuple[str, ...] = ()
 
     @property
     def holds_all(self) -> bool:
         return not self.missing
+
+    @property
+    def holds_part(self) -> bool:
+        return bool(self.missing and self.held)
 
 
 def fitting(playlists: Sequence[Playlist], media_type: str) -> Tuple[Playlist, ...]:
@@ -50,11 +56,8 @@ def fitting(playlists: Sequence[Playlist], media_type: str) -> Tuple[Playlist, .
 
 
 def choice(playlist: Playlist, held: Sequence[str], ids: Sequence[str]) -> Choice:
-    """The ids of ``ids`` the playlist does not hold yet, without repeats."""
+    """Which of ``ids`` the playlist holds and which it lacks, without repeats."""
     have = set(held)
-    missing = []
-    for item_id in ids:
-        if item_id not in have:
-            have.add(item_id)
-            missing.append(item_id)
-    return Choice(playlist, tuple(missing))
+    once = tuple(dict.fromkeys(ids))
+    return Choice(playlist, tuple(i for i in once if i not in have),
+                  tuple(i for i in once if i in have))

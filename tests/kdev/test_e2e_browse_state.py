@@ -18,7 +18,7 @@ from kdev_helpers import (OURS, _booleans, close_dialogs, context_menu, label, p
 pytestmark = pytest.mark.kdev
 
 MARK_WATCHED, MARK_UNWATCHED, RESET_RESUME = 32223, 32224, 32225
-FAVORITE_ADD, FAVORITE_REMOVE, PLAYLIST_ADD = 32191, 32192, 32203
+FAVORITE_ADD, FAVORITE_REMOVE, PLAYLIST_ENTRY = 32191, 32192, 32203
 KODI_RESET = "Reset resume position"        # Kodi's 38209; kdev workers run en_gb
 NAME, TITLE = "Kdev Show Second", "Second"
 SCAN_SECONDS = 4
@@ -118,9 +118,9 @@ def _walk(worker, url: str, kind: str, depth: int = 0):
 
 @pytest.mark.parametrize("library, kind, wanted", [
     ("Shows", "tvshow", [FAVORITE_ADD]), ("Shows", "season", [FAVORITE_ADD]),
-    ("Shows", "episode", [MARK_WATCHED, PLAYLIST_ADD, FAVORITE_ADD]),
-    ("Music", "album", [PLAYLIST_ADD, FAVORITE_ADD]),
-    ("Music", "song", [PLAYLIST_ADD, FAVORITE_ADD])])
+    ("Shows", "episode", [MARK_WATCHED, PLAYLIST_ENTRY, FAVORITE_ADD]),
+    ("Music", "album", [PLAYLIST_ENTRY, FAVORITE_ADD]),
+    ("Music", "song", [PLAYLIST_ENTRY, FAVORITE_ADD])])
 def test_what_each_kind_offers(worker, kdev, season, library, kind, wanted):
     """tester may not delete here. The entry is the last one of Kodi's menu."""
     root = browse_url(cid_of_tester(worker), worker.seed["libraries"][library])

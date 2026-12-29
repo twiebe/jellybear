@@ -1,10 +1,11 @@
 """The "Jellybear …" context menu of a title, of Kodi's library or of a Browse folder: play
-state (Browse only, Kodi's own entries work in the library), adding it to playlists,
+state (Browse only, Kodi's own entries work in the library), its playlists,
 favourite, deleting it on the server and metadata refresh (library only)."""
 from __future__ import annotations
 
 import sqlite3
-from typing import Callable, List, Optional, Tuple
+from concurrent.futures import ThreadPoolExecutor
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from .. import log, strings
 from ..adapters.kodi import ipc
@@ -16,6 +17,26 @@ from ..ports.ui import UiPort
 from .userdata_service import send_play_state
 
 _LOG = log.get("item_actions")
+PLAYLIST_READERS = 6    # at once: Jellyfin cannot be asked which playlists hold a title
+
+
+def _choices(api: MediaServer, lists: Sequence[playlists.Playlist],
+             ids: Sequence[str]) -> List[playlists.Choice]:
+    """What each playlist holds of ``ids``, in the order of ``lists``. One the server refuses
+    is left out: another user's open playlist, not ours to change."""
+    def read(playlist: playlists.Playlist) -> Optional[playlists.Choice]:
+        try:
+            return playlists.choice(playlist, api.playlist_item_ids(playlist.id), ids)
+        except ServerRefused as exc:
+            _LOG.info("playlist %s not offered: %s", playlist.id, exc)
+            return None
+    if not lists:
+        return []
+    pool = ThreadPoolExecutor(max_workers=min(PLAYLIST_READERS, len(lists)))
+    try:
+        return [c for c in pool.map(read, lists) if c is not None]
+    finally:        # with the server lost, the rest is not asked for any more
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 class ItemActions:
@@ -71,8 +92,8 @@ class ItemActions:
             if state.position_seconds > 0:
                 entries.append((strings.RESET_RESUME, lambda: self._play_state(api, ref, None)))
         if media:
-            entries.append((strings.PLAYLIST_ADD,
-                            lambda: self._add_to_playlist(api, ref, kodi_type)))
+            entries.append((strings.PLAYLIST_ENTRY,
+                            lambda: self._playlists(api, ref, kodi_type, in_library)))
         entries.append((strings.FAVORITE_REMOVE if state.favorite else strings.FAVORITE_ADD,
                         lambda: self._favorite(api, ref, not state.favorite)))
         # only what the server lets this user delete: no entry that ends in a refusal
@@ -84,9 +105,11 @@ class ItemActions:
         if 0 <= pick < len(entries):
             entries[pick][1]()
 
-    def _add_to_playlist(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
-        """Pick playlists of the title's media type, or a new one, and add it to each that
-        lacks it. An album goes in as its songs, in server order, each song once."""
+    def _playlists(self, api: MediaServer, ref: ItemRef, kodi_type: str,
+                   in_library: bool) -> None:
+        """The playlists of the title's media type, those that hold it ticked: a new tick adds
+        it, one taken away removes it. An album goes in and out as its songs, in server order,
+        each once, and counts as held when all of them are."""
         media = playlists.media_of(kodi_type)
         if media is None:
             return
@@ -95,51 +118,51 @@ class ItemActions:
         if not ids:
             self._ui.notify(strings.get(strings.PLAYLIST_NOTHING))
             return
-        choices = []
-        for playlist in playlists.fitting(api.playlists(), media):
-            try:
-                held = api.playlist_item_ids(playlist.id)
-            except ServerRefused as exc:    # another user's open playlist: not ours to change
-                _LOG.info("playlist %s not offered: %s", playlist.id, exc)
-                continue
-            choices.append(playlists.choice(playlist, held, ids))
+        choices = _choices(api, playlists.fitting(api.playlists(), media), ids)
         options = [strings.get(strings.PLAYLIST_NEW)] + [
-            strings.text(strings.PLAYLIST_ALREADY, name=c.playlist.name) if c.holds_all
+            strings.text(strings.PLAYLIST_PART, name=c.playlist.name) if c.holds_part
             else c.playlist.name for c in choices]
-        picks = self._ui.multiselect(strings.get(strings.PLAYLIST_HEADING), options)
-        if not picks:
+        picks = self._ui.multiselect(
+            strings.get(strings.PLAYLIST_HEADING), options,
+            preselect=[i for i, c in enumerate(choices, 1) if c.holds_all])
+        if picks is None:
             return
+        name = self._ui.input(strings.get(strings.PLAYLIST_NAME)).strip() if 0 in picks else ""
         added: List[str] = []
+        removed: List[str] = []
         failed: List[str] = []
-        had_it = False
-        if 0 in picks:
-            name = self._ui.input(strings.get(strings.PLAYLIST_NAME)).strip()
+        try:
             if name:
                 api.add_to_playlist(api.create_playlist(name, media), ids)
                 added.append(name)
-            elif len(picks) == 1:
-                return
-        for c in (choices[i - 1] for i in sorted(picks) if i > 0):
-            if c.holds_all:
-                had_it = True
-                continue
-            try:
-                api.add_to_playlist(c.playlist.id, c.missing)
-                added.append(c.playlist.name)
-            except ServerRefused as exc:
-                _LOG.warning("adding to playlist %s failed: %s", c.playlist.id, exc)
-                failed.append(c.playlist.name)
-        if added:
-            self._drop_listings(ref.connection_id)
+            for i, c in enumerate(choices, 1):
+                if (i in picks) == c.holds_all:
+                    continue
+                try:
+                    if c.holds_all:
+                        api.remove_from_playlist(c.playlist.id, c.held)
+                        removed.append(c.playlist.name)
+                    else:
+                        api.add_to_playlist(c.playlist.id, c.missing)
+                        added.append(c.playlist.name)
+                except ServerRefused as exc:
+                    _LOG.warning("changing playlist %s failed: %s", c.playlist.id, exc)
+                    failed.append(c.playlist.name)
+        finally:        # also when the server is lost halfway
+            if added or removed:
+                self._drop_listings(ref.connection_id)
+        if removed and not in_library:      # the open folder may be that playlist
+            self._ui.refresh()
         if failed:
             self._ui.ok(strings.get(strings.TITLE),
                         strings.text(strings.PLAYLIST_FAILED, names=", ".join(failed)))
-        elif len(added) == 1:
-            self._ui.notify(strings.text(strings.PLAYLIST_ADDED_ONE, name=added[0]))
+        elif len(added) + len(removed) > 1:
+            self._ui.notify(strings.text(strings.PLAYLIST_CHANGED_MANY,
+                                         count=len(added) + len(removed)))
         elif added:
-            self._ui.notify(strings.text(strings.PLAYLIST_ADDED_MANY, count=len(added)))
-        elif had_it:
-            self._ui.notify(strings.get(strings.PLAYLIST_HAD_IT))
+            self._ui.notify(strings.text(strings.PLAYLIST_ADDED_ONE, name=added[0]))
+        elif removed:
+            self._ui.notify(strings.text(strings.PLAYLIST_REMOVED_ONE, name=removed[0]))
 
     def _delete(self, api: MediaServer, ref: ItemRef, kodi_type: str) -> None:
         """Ask, with No as the default, then delete on the server. Kodi's library and the

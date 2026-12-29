@@ -87,8 +87,8 @@ Sync it syncs again.
 - Intros, recaps, credits, previews and commercials from Jellyfin's media segments can be
   skipped automatically, with a button in skins that show one, or not at all, set per kind.
 - "Jellybear …" at the end of Kodi's context menu, on library titles and in Browse folders:
-  add a title to your favourites on the server, put it into one or more of your Jellyfin
-  playlists, or delete it on the server with its files, if your Jellyfin user may (after a
+  add a title to your favourites on the server, put it into your Jellyfin playlists or take
+  it out (those that hold it are ticked), or delete it on the server with its files, if your Jellyfin user may (after a
   question, and only while the setting for it is on). A library title can also have its
   metadata refreshed there.
 - In Browse folders that menu also marks a video as watched or unwatched and resets its

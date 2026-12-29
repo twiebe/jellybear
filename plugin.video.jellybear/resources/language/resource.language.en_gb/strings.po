@@ -409,11 +409,11 @@ msgid "That did not work, please try again"
 msgstr ""
 
 msgctxt "#32203"
-msgid "Add to playlist …"
+msgid "Playlists …"
 msgstr ""
 
 msgctxt "#32204"
-msgid "Add to playlists"
+msgid "Playlists"
 msgstr ""
 
 msgctxt "#32205"
@@ -421,7 +421,7 @@ msgid "New playlist …"
 msgstr ""
 
 msgctxt "#32206"
-msgid "{name} (already in)"
+msgid "{name} (in part)"
 msgstr ""
 
 msgctxt "#32207"
@@ -433,15 +433,15 @@ msgid "Added to {name}"
 msgstr ""
 
 msgctxt "#32209"
-msgid "Added to {count} playlists"
+msgid "{count} playlists changed"
 msgstr ""
 
 msgctxt "#32210"
-msgid "Already in the chosen playlists"
+msgid "Removed from {name}"
 msgstr ""
 
 msgctxt "#32211"
-msgid "Could not add it to: {names}"
+msgid "Could not change: {names}"
 msgstr ""
 
 msgctxt "#32212"

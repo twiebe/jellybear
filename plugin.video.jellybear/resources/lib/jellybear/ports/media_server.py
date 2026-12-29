@@ -65,6 +65,8 @@ class MediaServer(Protocol):
         """The ids in the playlist, in its order (repeats kept)."""
     def create_playlist(self, name: str, media_type: str) -> str:
         """A new empty playlist of the user; its id."""
+    def remove_from_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        """Every entry of these items goes, repeats too."""
     def add_to_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
         """Appended in this order."""
     def child_ids(self, folder_id: str) -> List[str]:

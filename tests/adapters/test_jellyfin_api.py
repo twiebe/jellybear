@@ -360,6 +360,14 @@ def test_create_and_add_to_a_playlist(api, fake):
     assert len(fake.calls) == count
 
 
+def test_remove_from_a_playlist_in_parts(api, fake):
+    fake.answer("/Playlists/P1/Items", None)
+    api.remove_from_playlist("P1", ["a", "b"])
+    assert fake.calls == [Call("DELETE", "/Playlists/P1/Items", {"entryIds": "a,b"}, None)]
+    api.remove_from_playlist("P1", [str(i) for i in range(101)])
+    assert [len(c.params["entryIds"].split(",")) for c in fake.calls[1:]] == [100, 1]
+
+
 def test_a_create_answer_without_an_id_is_connection_lost(api, fake):
     fake.answer("/Playlists", {})
     with pytest.raises(ConnectionLost):

@@ -345,6 +345,12 @@ class JellyfinApi:
             self._client.post("/Playlists/%s/Items" % playlist_id, params={
                 "ids": ",".join(item_ids), "userId": self._user_id})
 
+    def remove_from_playlist(self, playlist_id: str, item_ids: Sequence[str]) -> None:
+        # an entry's id is its item's id; in parts, as the server refuses a request line over 8 KB
+        for start in range(0, len(item_ids), 100):
+            self._client.delete("/Playlists/%s/Items" % playlist_id, params={
+                "entryIds": ",".join(item_ids[start:start + 100])})
+
     def child_ids(self, folder_id: str) -> List[str]:
         answer = self._client.get("/Items", {
             "parentId": folder_id, "userId": self._user_id, "recursive": "true",
