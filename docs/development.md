@@ -65,6 +65,9 @@ so the seed reaches Jellyfin, removes Kodi, seeds as listed above, stops when th
 marks Nightcity's tour done, starts Kodi and runs the file. Output and kodi.log go to
 `kdev-out/`.
 
+Before a release `tools/kdev_core.sh [FILE ...]` is enough: sync, playback, browsing and music on
+both Kodis (about a minute and a half), then the files named, those of what changed.
+
 `tools/kdev_full.sh [PYTEST ARGS]` runs every file on three workers per Kodi version (-0, -1,
 -2, onboarding on -2), about 15 min; under that load a test may time out and pass on its own. A summary lands in
 `kdev-out/full-DATE/summary.txt`.
