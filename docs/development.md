@@ -3,7 +3,7 @@
 ## Unit tests
 
     python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-    .venv/bin/pytest            # runs without Kodi
+    .venv/bin/pytest -n 4       # runs without Kodi
     .venv/bin/pytest -m kdev    # needs a running kodi-dev worker, see below
 
 ## End to end in kodi-dev
