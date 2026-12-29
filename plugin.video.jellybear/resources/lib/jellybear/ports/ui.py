@@ -34,8 +34,9 @@ class UiPort(Protocol):
         (may be empty): exactly those rows carry the marker and ``preselect`` only places
         the focus."""
 
-    def multiselect(self, heading: str, options: Sequence[str]) -> Optional[List[int]]:
-        """The indexes ticked and confirmed, None for back."""
+    def multiselect(self, heading: str, options: Sequence[str],
+                    preselect: Sequence[int] = ()) -> Optional[List[int]]:
+        """The indexes ticked and confirmed, None for back. ``preselect``: ticked at the start."""
 
     def gone(self) -> None:
         """The title the menu was opened on is gone: close its info dialog, list the folder

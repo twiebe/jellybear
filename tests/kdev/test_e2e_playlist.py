@@ -1,5 +1,5 @@
-"""Add to playlist end to end in a kodi-dev worker: from the "Jellybear …" menu of a synced
-movie and of a Browse line, into an existing and a new Jellyfin playlist.
+"""The playlists of a title end to end in a kodi-dev worker: from the "Jellybear …" menu of a synced
+movie and of a Browse line, into an existing and a new Jellyfin playlist, and out again.
 
 Run on one worker at a time (``KDEV_INSTANCE``), seeded with ``tools/kdev_seed.py --add
 "tester:Movies,Shows=browse,Music=browse" --add nopass``. The playlists the tests make are named
@@ -14,7 +14,7 @@ from kdev_helpers import (_booleans, choose, close_dialogs, context_menu, focus_
 
 pytestmark = pytest.mark.kdev
 
-TITLE_ENTRY, PLAYLIST_ADD, PLAYLIST_NEW, PLAYLIST_ALREADY = 32190, 32203, 32205, 32206
+TITLE_ENTRY, PLAYLIST_ENTRY, PLAYLIST_NEW = 32190, 32203, 32205
 PREFIX = "e2e "
 
 
@@ -64,6 +64,13 @@ def _dialog_labels(worker) -> list:
     return [found[k] for k in keys]
 
 
+def _ticked(worker) -> list:
+    names = _dialog_labels(worker)
+    marks = ["Container(3).ListItemAbsolute(%d).IsSelected" % i for i in range(len(names))]
+    found = _booleans(worker, *marks)
+    return [name for name, mark in zip(names, marks) if found[mark]]
+
+
 def _type(worker, text: str) -> None:
     active = "Window.IsActive(virtualkeyboard)"
     wait_for(lambda: _booleans(worker, active)[active], 10, "keyboard", interval=0.3)
@@ -80,7 +87,7 @@ def test_a_synced_movie_goes_into_a_playlist_of_videos_only(worker, kdev, clean)
         focus_in_videos(worker, kdev, library_filter("movies", "Kdev Alpha"), alpha["movieid"])
         wanted = label(worker, TITLE_ENTRY)
         choose(worker, kdev, context_menu(worker, wanted), wanted)
-        pick_in_dialog(worker, label(worker, PLAYLIST_ADD))
+        pick_in_dialog(worker, label(worker, PLAYLIST_ENTRY))
         shown = _dialog_labels(worker)
         assert shown[0] == label(worker, PLAYLIST_NEW)
         assert PREFIX + "videos" in shown and PREFIX + "songs" not in shown
@@ -89,6 +96,14 @@ def test_a_synced_movie_goes_into_a_playlist_of_videos_only(worker, kdev, clean)
         pid = _playlists(worker)[PREFIX + "videos"]
         wait_for(lambda: _ids_in(worker, pid) == [worker.seed["items"]["Kdev Alpha"]], 10,
                  "movie in the playlist", interval=0.5)
+
+        gui_idle(worker)
+        choose(worker, kdev, context_menu(worker, wanted), wanted)
+        pick_in_dialog(worker, label(worker, PLAYLIST_ENTRY))
+        assert _ticked(worker) == [PREFIX + "videos"]
+        pick_in_dialog(worker, PREFIX + "videos")         # takes the tick away
+        _ok_multiselect(worker, kdev)
+        wait_for(lambda: _ids_in(worker, pid) == [], 10, "movie out again", interval=0.5)
     finally:
         close_dialogs(kdev, worker)
 
@@ -120,14 +135,14 @@ def _folder_holding(worker, url: str, wanted: str, depth: int = 0):
     return None
 
 
-def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kdev, clean):
+def test_a_browse_album_goes_into_a_new_playlist_and_is_ticked_after(worker, kdev, clean):
     """From the line's "Jellybear …" menu: a new playlist named on the keyboard gets the album's songs
-    in track order; the next time it shows as already holding it."""
+    in track order; the next time it is ticked."""
     music, album, songs = _album(worker)
     folder = _folder_holding(worker, music, album["Name"])
     assert folder, "album %s not found under Music" % album["Name"]
     name = PREFIX + "album"
-    entry = label(worker, PLAYLIST_ADD)
+    entry = label(worker, PLAYLIST_ENTRY)
     try:
         open_folder(worker, kdev, folder)
         gui_idle(worker)
@@ -150,8 +165,7 @@ def test_a_browse_album_goes_into_a_new_playlist_and_is_marked_after(worker, kde
         gui_idle(worker)
         open_title_menu(worker, kdev, album["Name"])
         pick_in_dialog(worker, entry)
-        marked = label(worker, PLAYLIST_ALREADY).format(name=name)
-        assert marked in _dialog_labels(worker)
+        assert _ticked(worker) == [name]
     finally:
         close_dialogs(kdev, worker)
 
@@ -166,7 +180,7 @@ def test_a_season_line_has_no_playlist_entry(worker, kdev):
     try:
         open_folder(worker, kdev, show["file"])
         gui_idle(worker)
-        assert label(worker, PLAYLIST_ADD) not in open_title_menu(worker, kdev,
+        assert label(worker, PLAYLIST_ENTRY) not in open_title_menu(worker, kdev,
                                                                   seasons[0]["label"])
     finally:
         close_dialogs(kdev, worker)
